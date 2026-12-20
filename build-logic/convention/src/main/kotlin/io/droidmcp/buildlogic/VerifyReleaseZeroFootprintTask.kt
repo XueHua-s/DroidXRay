@@ -1,0 +1,352 @@
+package io.droidmcp.buildlogic
+
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.Locale
+import java.util.zip.ZipFile
+import javax.inject.Inject
+
+abstract class VerifyReleaseZeroFootprintTask
+    @Inject
+    constructor(
+        private val execOperations: ExecOperations,
+    ) : DefaultTask() {
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val sampleAppIntegratedApk: RegularFileProperty
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val sampleAppBaselineApk: RegularFileProperty
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val sampleAppMappingFile: RegularFileProperty
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val sampleBareboneIntegratedApk: RegularFileProperty
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val sampleBareboneBaselineApk: RegularFileProperty
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val sampleBareboneMappingFile: RegularFileProperty
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val droidMcpDebugAar: RegularFileProperty
+
+        @get:Internal
+        abstract val buildToolsDirPath: Property<String>
+
+        @get:Input
+        abstract val maxDexDeltaBytes: Property<Long>
+
+        @get:Input
+        abstract val maxDebugAarBytes: Property<Long>
+
+        @get:Input
+        abstract val maxWebConsoleBytes: Property<Long>
+
+        @TaskAction
+        fun verify() {
+            val toolsDir = File(buildToolsDirPath.get())
+            val exeSuffix =
+                if (System.getProperty("os.name").lowercase(Locale.ROOT).contains("win")) ".exe" else ""
+            val dexdump = File(toolsDir, "dexdump$exeSuffix")
+            val aapt2 = File(toolsDir, "aapt2$exeSuffix")
+
+            if (!dexdump.isFile) {
+                throw GradleException("Missing dexdump at ${dexdump.absolutePath}")
+            }
+            if (!aapt2.isFile) {
+                throw GradleException("Missing aapt2 at ${aapt2.absolutePath}")
+            }
+
+            val failures = mutableListOf<String>()
+            val sampleAppReport =
+                verifySample(
+                    name = "sample-app",
+                    integratedApk = sampleAppIntegratedApk.get().asFile,
+                    baselineApk = sampleAppBaselineApk.get().asFile,
+                    mappingFile = sampleAppMappingFile.get().asFile,
+                    forbidInternetPermission = false,
+                    dexdump = dexdump,
+                    aapt2 = aapt2,
+                    dexDeltaLimit = maxDexDeltaBytes.get(),
+                    failures = failures,
+                )
+            val bareboneReport =
+                verifySample(
+                    name = "sample-barebone",
+                    integratedApk = sampleBareboneIntegratedApk.get().asFile,
+                    baselineApk = sampleBareboneBaselineApk.get().asFile,
+                    mappingFile = sampleBareboneMappingFile.get().asFile,
+                    forbidInternetPermission = true,
+                    dexdump = dexdump,
+                    aapt2 = aapt2,
+                    dexDeltaLimit = maxDexDeltaBytes.get(),
+                    failures = failures,
+                )
+            val aarReport =
+                verifyDebugAar(
+                    aarFile = droidMcpDebugAar.get().asFile,
+                    maxAarBytes = maxDebugAarBytes.get(),
+                    maxWebBytes = maxWebConsoleBytes.get(),
+                    failures = failures,
+                )
+
+            logger.lifecycle("=== DroidMCP Release Zero-Footprint & Size Report ===")
+            logger.lifecycle(sampleAppReport)
+            logger.lifecycle(bareboneReport)
+            logger.lifecycle(aarReport)
+
+            if (failures.isNotEmpty()) {
+                val message =
+                    buildString {
+                        appendLine("Release zero-footprint verification failed:")
+                        failures.forEach { appendLine("  - $it") }
+                    }.trimEnd()
+                throw GradleException(message)
+            }
+        }
+
+        private fun verifySample(
+            name: String,
+            integratedApk: File,
+            baselineApk: File,
+            mappingFile: File,
+            forbidInternetPermission: Boolean,
+            dexdump: File,
+            aapt2: File,
+            dexDeltaLimit: Long,
+            failures: MutableList<String>,
+        ): String {
+            val integratedDexBytes = sumDexBytes(integratedApk)
+            val baselineDexBytes = sumDexBytes(baselineApk)
+            val dexDelta = integratedDexBytes - baselineDexBytes
+
+            val obfuscatedToOriginal = parseR8ClassMapping(mappingFile)
+            val rawDescriptors = collectDexClasses(integratedApk, dexdump)
+            if (rawDescriptors.isEmpty()) {
+                failures.add("$name release APK produced zero DEX class descriptors from dexdump.")
+            }
+
+            val resolvedNames =
+                rawDescriptors.map { descriptor ->
+                    val rawDotName = descriptorToDotName(descriptor)
+                    val deobfuscatedName = obfuscatedToOriginal[rawDotName] ?: rawDotName
+                    rawDotName to deobfuscatedName
+                }
+
+            val internalClasses =
+                resolvedNames
+                    .filter { (rawName, deobfuscatedName) ->
+                        rawName.startsWith(INTERNAL_PACKAGE_PREFIX) ||
+                            deobfuscatedName.startsWith(INTERNAL_PACKAGE_PREFIX)
+                    }.map { (rawName, deobfuscatedName) ->
+                        if (rawName == deobfuscatedName) rawName else "$deobfuscatedName ($rawName)"
+                    }
+
+            val libraryClasses =
+                resolvedNames
+                    .map { (_, deobfuscatedName) -> deobfuscatedName }
+                    .filter {
+                        it.startsWith(DROIDMCP_PACKAGE_PREFIX) && !it.startsWith(SAMPLE_PACKAGE_PREFIX)
+                    }.distinct()
+                    .sorted()
+
+            val manifestTree = dumpBinaryManifest(integratedApk, aapt2)
+            val hasDroidMcpProvider =
+                manifestTree.contains("DroidMcpInitializer") ||
+                    manifestTree.contains("io.droidmcp.internal") ||
+                    manifestTree.contains("androidx.startup.InitializationProvider") ||
+                    manifestTree.contains("androidx-startup")
+            val hasInternetPermission = manifestTree.contains("android.permission.INTERNET")
+
+            if (internalClasses.isNotEmpty()) {
+                failures.add(
+                    "$name release APK contains ${internalClasses.size} io.droidmcp.internal.* classes: $internalClasses",
+                )
+            }
+            if (hasDroidMcpProvider) {
+                failures.add("$name release merged manifest still contains DroidMCP/Startup provider or reference.")
+            }
+            if (forbidInternetPermission && hasInternetPermission) {
+                failures.add("$name release merged manifest unexpectedly contains android.permission.INTERNET.")
+            }
+            if (dexDelta >= dexDeltaLimit) {
+                failures.add(
+                    "$name release DEX delta is $dexDelta bytes (integrated=$integratedDexBytes B, " +
+                        "baseline=$baselineDexBytes B), exceeding limit < $dexDeltaLimit bytes.",
+                )
+            }
+
+            return "[$name] dexClasses=${rawDescriptors.size}, internalClasses=${internalClasses.size}, " +
+                "libraryClasses=$libraryClasses, droidMcpProvider=$hasDroidMcpProvider, " +
+                "internetPermission=$hasInternetPermission, baselineDex=$baselineDexBytes B, " +
+                "integratedDex=$integratedDexBytes B, dexDelta=$dexDelta B (limit < $dexDeltaLimit B)"
+        }
+
+        private fun parseR8ClassMapping(mappingFile: File): Map<String, String> {
+            if (!mappingFile.isFile) {
+                throw GradleException("Missing R8 mapping file: ${mappingFile.absolutePath}")
+            }
+            val map = HashMap<String, String>()
+            mappingFile.useLines(Charsets.UTF_8) { lines ->
+                lines.forEach { line ->
+                    val match = MAPPING_CLASS_REGEX.matchEntire(line)
+                    if (match != null) {
+                        val originalName = match.groupValues[1]
+                        val obfuscatedName = match.groupValues[2]
+                        map[obfuscatedName] = originalName
+                    }
+                }
+            }
+            return map
+        }
+
+        private fun descriptorToDotName(descriptor: String): String {
+            val trimmed =
+                if (descriptor.startsWith('L') && descriptor.endsWith(';')) {
+                    descriptor.substring(1, descriptor.length - 1)
+                } else {
+                    descriptor
+                }
+            return trimmed.replace('/', '.')
+        }
+
+        private fun verifyDebugAar(
+            aarFile: File,
+            maxAarBytes: Long,
+            maxWebBytes: Long,
+            failures: MutableList<String>,
+        ): String {
+            val aarBytes = aarFile.length()
+            if (aarBytes > maxAarBytes) {
+                failures.add(
+                    "droidmcp-debug.aar is $aarBytes bytes, exceeding hard budget <= $maxAarBytes bytes (350 KB).",
+                )
+            }
+
+            var webAssetBytes = -1L
+            var validGzipHeader = false
+            ZipFile(aarFile).use { zip ->
+                val entry = zip.getEntry(EMBEDDED_WEB_ASSET_PATH)
+                if (entry == null) {
+                    failures.add("droidmcp-debug.aar is missing expected asset '$EMBEDDED_WEB_ASSET_PATH'.")
+                } else {
+                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                    webAssetBytes = bytes.size.toLong()
+                    validGzipHeader = bytes.size >= 2 && bytes[0] == 0x1F.toByte() && bytes[1] == 0x8B.toByte()
+                    if (!validGzipHeader) {
+                        failures.add("Asset '$EMBEDDED_WEB_ASSET_PATH' does not start with gzip magic 1f 8b.")
+                    }
+                    if (webAssetBytes > maxWebBytes) {
+                        failures.add(
+                            "Asset '$EMBEDDED_WEB_ASSET_PATH' is $webAssetBytes bytes, exceeding <= $maxWebBytes bytes.",
+                        )
+                    }
+                }
+                Unit
+            }
+
+            return "[droidmcp-debug.aar] size=$aarBytes B (limit <= $maxAarBytes B), " +
+                "asset=$EMBEDDED_WEB_ASSET_PATH ($webAssetBytes B, gzipMagic=$validGzipHeader)"
+        }
+
+        private fun sumDexBytes(apkFile: File): Long {
+            var total = 0L
+            ZipFile(apkFile).use { zip ->
+                val entries = zip.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (!entry.isDirectory && entry.name.matches(DEX_ENTRY_REGEX)) {
+                        total +=
+                            if (entry.size >= 0L) {
+                                entry.size
+                            } else {
+                                zip.getInputStream(entry).use { it.readBytes().size.toLong() }
+                            }
+                    }
+                }
+            }
+            if (total <= 0L) {
+                throw GradleException("No classes*.dex entries found inside ${apkFile.absolutePath}")
+            }
+            return total
+        }
+
+        private fun collectDexClasses(
+            apkFile: File,
+            dexdump: File,
+        ): List<String> {
+            val classes = mutableListOf<String>()
+            val tempDir = File(temporaryDir, "dex-${apkFile.nameWithoutExtension}")
+            tempDir.deleteRecursively()
+            tempDir.mkdirs()
+
+            ZipFile(apkFile).use { zip ->
+                val entries = zip.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (!entry.isDirectory && entry.name.matches(DEX_ENTRY_REGEX)) {
+                        val dexOut = File(tempDir, entry.name)
+                        zip.getInputStream(entry).use { input ->
+                            dexOut.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        val stdout = ByteArrayOutputStream()
+                        execOperations.exec {
+                            commandLine(dexdump.absolutePath, dexOut.absolutePath)
+                            standardOutput = stdout
+                        }
+                        stdout.toString(Charsets.UTF_8.name()).lineSequence().forEach { line ->
+                            val match = CLASS_DESCRIPTOR_REGEX.find(line)
+                            if (match != null) {
+                                classes.add(match.groupValues[1])
+                            }
+                        }
+                    }
+                }
+            }
+            return classes
+        }
+
+        private fun dumpBinaryManifest(
+            apkFile: File,
+            aapt2: File,
+        ): String {
+            val stdout = ByteArrayOutputStream()
+            execOperations.exec {
+                commandLine(aapt2.absolutePath, "dump", "xmltree", apkFile.absolutePath, "--file", "AndroidManifest.xml")
+                standardOutput = stdout
+            }
+            return stdout.toString(Charsets.UTF_8.name())
+        }
+
+        companion object {
+            const val MAX_DEX_DELTA_BYTES: Long = 2_048L
+            const val MAX_DEBUG_AAR_BYTES: Long = 358_400L
+            private const val EMBEDDED_WEB_ASSET_PATH: String = "assets/droidmcp/index.html.gzip"
+            private const val INTERNAL_PACKAGE_PREFIX: String = "io.droidmcp.internal."
+            private const val DROIDMCP_PACKAGE_PREFIX: String = "io.droidmcp."
+            private const val SAMPLE_PACKAGE_PREFIX: String = "io.droidmcp.sample."
+            private val DEX_ENTRY_REGEX: Regex = Regex("^classes\\d*\\.dex$")
+            private val CLASS_DESCRIPTOR_REGEX: Regex = Regex("Class descriptor\\s+:\\s+'([^']+)'")
+            private val MAPPING_CLASS_REGEX: Regex = Regex("^([^\\s#][^\\s]*) -> ([^\\s:]+):$")
+        }
+    }
