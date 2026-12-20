@@ -1,0 +1,24 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc,css}"
+      run: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+    spotless:
+      glob: "*.{kt,kts}"
+      run: ./gradlew spotlessCheck
+    file-lines:
+      run: python3 .agents/skills/atomic-development/scripts/check_file_lines.py --changed-only
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}
+
+pre-push:
+  parallel: true
+  commands:
+    typecheck:
+      run: pnpm typecheck
+    noop-api-parity:
+      run: ./gradlew verifyNoopApiParity
