@@ -128,4 +128,5 @@ dependencies {
     // JVM unit test dependencies
     testImplementation(libs.junit4)
     testImplementation(libs.org.json)
+    testImplementation(libs.okhttp)
 }
