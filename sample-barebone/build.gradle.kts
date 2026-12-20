@@ -12,6 +12,17 @@ android {
         versionName = "0.1.0"
     }
 
+    flavorDimensions += "footprint"
+    productFlavors {
+        create("integrated") {
+            dimension = "footprint"
+            isDefault = true
+        }
+        create("baseline") {
+            dimension = "footprint"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -25,7 +36,11 @@ android {
     }
 }
 
+val integratedDebugImplementation by configurations.creating
+val integratedReleaseImplementation by configurations.creating
+
 dependencies {
-    debugImplementation(project(":droidmcp"))
-    releaseImplementation(project(":droidmcp-noop"))
+    // Strictly zero third-party dependencies.
+    integratedDebugImplementation(project(":droidmcp"))
+    integratedReleaseImplementation(project(":droidmcp-noop"))
 }
