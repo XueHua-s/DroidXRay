@@ -13,6 +13,7 @@ export interface EventStreamOptions {
   maxRetryMs?: number;
   onStateChange?: (state: ConnectionState) => void;
   onEvent?: (event: DroidMcpEvent) => void;
+  onUnauthorized?: () => void;
 }
 
 function parseEventData(raw: string): unknown {
@@ -34,11 +35,11 @@ export class DroidMcpEventStream {
   private readonly maxRetryMs: number;
   private readonly onStateChange?: (state: ConnectionState) => void;
   private readonly onEvent?: (event: DroidMcpEvent) => void;
+  private readonly onUnauthorized?: () => void;
 
   private active = false;
   private retryMs: number;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
-  private eventSource: EventSource | null = null;
   private fetchController: AbortController | null = null;
 
   constructor(options: EventStreamOptions = {}) {
@@ -50,6 +51,7 @@ export class DroidMcpEventStream {
     this.retryMs = this.initialRetryMs;
     this.onStateChange = options.onStateChange;
     this.onEvent = options.onEvent;
+    this.onUnauthorized = options.onUnauthorized;
   }
 
   start(): void {
@@ -82,61 +84,31 @@ export class DroidMcpEventStream {
     }
     this.cleanupConnection();
     this.onStateChange?.("connecting");
-
-    const token = this.getToken();
-    if (token) {
-      void this.connectWithFetch(token);
-      return;
-    }
-
-    this.connectWithEventSource();
+    void this.connectWithFetch();
   }
 
-  private connectWithEventSource(): void {
-    const source = new EventSource(this.endpoint);
-    this.eventSource = source;
-
-    source.onopen = () => {
-      this.retryMs = this.initialRetryMs;
-      this.onStateChange?.("connected");
-    };
-
-    for (const topic of KNOWN_TOPICS) {
-      source.addEventListener(topic, (rawEvent) => {
-        const msg = rawEvent as MessageEvent<string>;
-        this.emit(topic, msg.data);
-      });
-    }
-
-    source.onmessage = (msg) => {
-      this.emit("message", msg.data);
-    };
-
-    source.onerror = () => {
-      source.close();
-      if (this.eventSource === source) {
-        this.eventSource = null;
-      }
-      this.scheduleReconnect("disconnected");
-    };
-  }
-
-  private async connectWithFetch(token: string): Promise<void> {
+  private async connectWithFetch(): Promise<void> {
     const controller = new AbortController();
     this.fetchController = controller;
+
+    const headers: Record<string, string> = {
+      Accept: "text/event-stream",
+    };
+    const token = this.getToken();
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
 
     try {
       const response = await fetch(this.endpoint, {
         method: "GET",
-        headers: {
-          Accept: "text/event-stream",
-          Authorization: `Bearer ${token}`,
-        },
+        headers,
         signal: controller.signal,
       });
 
       if (response.status === 401 || response.status === 403) {
         this.onStateChange?.("unauthorized");
+        this.onUnauthorized?.();
         return;
       }
 
@@ -229,10 +201,6 @@ export class DroidMcpEventStream {
     if (this.retryTimer !== null) {
       clearTimeout(this.retryTimer);
       this.retryTimer = null;
-    }
-    if (this.eventSource) {
-      this.eventSource.close();
-      this.eventSource = null;
     }
     if (this.fetchController) {
       this.fetchController.abort();
