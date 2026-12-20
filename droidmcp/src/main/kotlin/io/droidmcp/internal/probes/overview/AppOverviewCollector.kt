@@ -14,7 +14,7 @@ internal enum class ProbeStatus(
     UNAVAILABLE("UNAVAILABLE"),
 }
 
-internal data class ProbeActivationEntry(
+internal class ProbeActivationEntry(
     val status: ProbeStatus,
     val reason: String,
     val details: Map<String, String> = emptyMap(),
@@ -35,14 +35,14 @@ internal data class ProbeActivationEntry(
     }
 }
 
-internal data class AppIdentity(
+internal class AppIdentity(
     val packageName: String,
     val versionName: String?,
     val versionCode: Long,
     val debuggable: Boolean,
 )
 
-internal data class ProcessInfo(
+internal class ProcessInfo(
     val pid: Int,
     val processName: String?,
     val isMainProcess: Boolean,
@@ -51,7 +51,7 @@ internal data class ProcessInfo(
     val deviceModel: String,
 )
 
-internal data class MemoryWaterline(
+internal class MemoryWaterline(
     val usedBytes: Long,
     val allocatedBytes: Long,
     val maxBytes: Long,
@@ -82,7 +82,7 @@ internal data class MemoryWaterline(
     }
 }
 
-internal data class DiscoveredStores(
+internal class DiscoveredStores(
     val sqliteDatabases: List<String>,
     val sharedPreferences: List<String>,
     val dataStores: List<String>,
@@ -100,7 +100,7 @@ internal data class DiscoveredStores(
             )
 }
 
-internal data class AppOverviewSnapshot(
+internal class AppOverviewSnapshot(
     val app: AppIdentity,
     val process: ProcessInfo,
     val foregroundActivity: String?,

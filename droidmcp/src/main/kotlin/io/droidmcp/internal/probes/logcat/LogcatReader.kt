@@ -2,12 +2,15 @@ package io.droidmcp.internal.probes.logcat
 
 import android.os.Build
 import android.os.Process
+import io.droidmcp.internal.util.SafeCatcher
 import java.io.BufferedReader
 import java.io.Closeable
 import java.io.IOException
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -31,6 +34,7 @@ internal class LogcatReader(
     private val onErrorEntry: ((LogEntry) -> Unit)? = null,
 ) {
     private val running = AtomicBoolean(false)
+    private val sessionGen = AtomicLong(0L)
     private val activeSource = AtomicReference<LogcatLineSource?>(null)
     private val readerThread = AtomicReference<Thread?>(null)
 
@@ -38,9 +42,10 @@ internal class LogcatReader(
         if (!running.compareAndSet(false, true)) {
             return
         }
+        val myGen = sessionGen.incrementAndGet()
         val thread =
             Thread(
-                { runReadLoop() },
+                { runReadLoop(myGen) },
                 "DroidMCP-Logcat",
             ).apply {
                 isDaemon = true
@@ -51,19 +56,25 @@ internal class LogcatReader(
     }
 
     fun stop() {
-        if (!running.compareAndSet(true, false)) {
-            return
-        }
+        sessionGen.incrementAndGet()
+        running.set(false)
         closeQuietly(activeSource.getAndSet(null))
         readerThread.getAndSet(null)?.interrupt()
     }
 
     fun isRunning(): Boolean = running.get()
 
-    internal fun consumeFromSource(source: LogcatLineSource) {
+    private fun consumeFromSource(
+        source: LogcatLineSource,
+        myGen: Long,
+    ) {
+        if (sessionGen.get() != myGen) {
+            closeQuietly(source)
+            return
+        }
         activeSource.set(source)
         try {
-            while (running.get() && !Thread.currentThread().isInterrupted) {
+            while (running.get() && sessionGen.get() == myGen && !Thread.currentThread().isInterrupted) {
                 val line = source.readLine() ?: break
                 handleLine(line)
             }
@@ -81,20 +92,24 @@ internal class LogcatReader(
         }
         ringBuffer.append(entry)
         if (entry.level.priority >= LogLevel.ERROR.priority) {
-            onErrorEntry?.invoke(entry)
+            SafeCatcher.runIsolated {
+                onErrorEntry?.invoke(entry)
+            }
         }
     }
 
-    private fun runReadLoop() {
+    private fun runReadLoop(myGen: Long) {
         try {
             val source = sourceFactory(targetPid) ?: return
-            consumeFromSource(source)
+            consumeFromSource(source, myGen)
         } catch (_: IOException) {
             // Expected when the subprocess stream closes during stop().
         } catch (_: SecurityException) {
             // Restricted environments without logcat execution permission degrade cleanly.
         } finally {
-            running.set(false)
+            if (sessionGen.get() == myGen) {
+                running.set(false)
+            }
         }
     }
 
@@ -102,26 +117,29 @@ internal class LogcatReader(
         if (closeable == null) {
             return
         }
-        try {
-            closeable.close()
-        } catch (_: IOException) {
-            // Ignore stream close failures during shutdown.
-        }
+        SafeCatcher.runIsolated { closeable.close() }
     }
 
+    /**
+     * Destroys the subprocess and closes its raw stdout [InputStream] directly on [close] without
+     * touching [BufferedReader.close], preventing monitor deadlock against a blocked `readLine()`.
+     */
     private class ProcessLogcatSource(
         private val process: java.lang.Process,
     ) : LogcatLineSource {
-        private val reader =
-            BufferedReader(InputStreamReader(process.inputStream, StandardCharsets.UTF_8))
+        private val rawStream: InputStream = process.inputStream
+        private val reader = BufferedReader(InputStreamReader(rawStream, StandardCharsets.UTF_8))
 
         override fun readLine(): String? = reader.readLine()
 
         override fun close() {
             try {
-                reader.close()
-            } finally {
                 process.destroy()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && process.isAlive) {
+                    process.destroyForcibly()
+                }
+            } finally {
+                SafeCatcher.runIsolated { rawStream.close() }
             }
         }
     }
@@ -142,14 +160,10 @@ internal class LogcatReader(
         private fun openSystemLogcat(pid: Int): LogcatLineSource? {
             val sdkInt = Build.VERSION.SDK_INT
             val command = buildLogcatCommand(pid = pid, sdkInt = sdkInt)
-            return try {
+            return SafeCatcher.runIsolatedOrNull {
                 Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
                 val process = ProcessBuilder(command).redirectErrorStream(true).start()
                 ProcessLogcatSource(process)
-            } catch (_: IOException) {
-                null
-            } catch (_: SecurityException) {
-                null
             }
         }
     }

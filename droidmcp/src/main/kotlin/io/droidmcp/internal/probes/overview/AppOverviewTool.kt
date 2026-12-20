@@ -15,7 +15,7 @@ import io.droidmcp.internal.util.ClassPresenceGate
 import io.droidmcp.internal.util.SafeCatcher
 import java.io.File
 
-internal data class OverviewRuntimeState(
+internal class OverviewRuntimeState(
     val foregroundActivityName: String?,
     val activePort: Int,
     val allowLanAccess: Boolean,

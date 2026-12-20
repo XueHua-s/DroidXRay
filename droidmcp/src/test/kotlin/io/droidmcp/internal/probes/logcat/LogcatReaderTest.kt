@@ -87,4 +87,97 @@ class LogcatReaderTest {
         assertTrue(api24Cmd.contains("--pid=4321"))
         assertFalse(api23Cmd.contains("--pid=4321"))
     }
+
+    @Test
+    fun `isolates onErrorEntry callback exceptions without killing reader loop`() {
+        val ringBuffer = LogRingBuffer(maxEntries = 10)
+        val done = CountDownLatch(1)
+        val lines =
+            listOf(
+                "12-20 10:00:00.001 1234 1234 E CrashTag: first error",
+                "12-20 10:00:00.002 1234 1234 W FollowUp: still captured",
+            )
+        var idx = 0
+        val reader =
+            LogcatReader(
+                targetPid = 1234,
+                ringBuffer = ringBuffer,
+                sourceFactory = {
+                    object : LogcatLineSource {
+                        override fun readLine(): String? =
+                            if (idx < lines.size) {
+                                lines[idx++]
+                            } else {
+                                done.countDown()
+                                null
+                            }
+
+                        override fun close() = Unit
+                    }
+                },
+                onErrorEntry = { error("downstream listener boom") },
+            )
+
+        reader.start()
+        assertTrue(done.await(2, TimeUnit.SECONDS))
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1)
+        while (ringBuffer.size() < 2 && System.nanoTime() < deadline) {
+            Thread.sleep(5)
+        }
+        reader.stop()
+
+        val entries = ringBuffer.query(minLevel = LogLevel.VERBOSE, limit = 10).entries
+        assertEquals(listOf("first error", "still captured"), entries.map { it.message })
+    }
+
+    @Test
+    fun `restart is not clobbered by a slow-exiting previous reader thread`() {
+        val ringBuffer = LogRingBuffer(maxEntries = 10)
+        val firstReadEntered = CountDownLatch(1)
+        val allowFirstExit = CountDownLatch(1)
+        val secondReadStarted = CountDownLatch(1)
+        var callCount = 0
+
+        val reader =
+            LogcatReader(
+                targetPid = 1234,
+                ringBuffer = ringBuffer,
+                sourceFactory = {
+                    val session = ++callCount
+                    if (session == 1) {
+                        object : LogcatLineSource {
+                            override fun readLine(): String? {
+                                firstReadEntered.countDown()
+                                allowFirstExit.await(2, TimeUnit.SECONDS)
+                                return null
+                            }
+
+                            override fun close() = Unit
+                        }
+                    } else {
+                        object : LogcatLineSource {
+                            override fun readLine(): String? {
+                                secondReadStarted.countDown()
+                                Thread.sleep(200)
+                                return null
+                            }
+
+                            override fun close() = Unit
+                        }
+                    }
+                },
+            )
+
+        reader.start()
+        assertTrue(firstReadEntered.await(2, TimeUnit.SECONDS))
+        reader.stop()
+        reader.start()
+        assertTrue(secondReadStarted.await(2, TimeUnit.SECONDS))
+
+        // Let the stale first thread exit its finally block; must NOT clear running=true for session 2.
+        allowFirstExit.countDown()
+        Thread.sleep(30)
+        assertTrue("Second reader session should still be running", reader.isRunning())
+        reader.stop()
+    }
 }

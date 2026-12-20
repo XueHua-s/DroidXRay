@@ -93,4 +93,41 @@ class CrashSnapshotStoreTest {
         assertNotNull(store.lastPersistenceError)
         assertNotNull("In-memory snapshot should still be captured", store.readLastCrash())
     }
+
+    @Test
+    fun `does not persist after uninstall when wrapped by a third-party crash SDK`() {
+        val cacheDir = tempFolder.newFolder("cache-wrapped")
+        val store = CrashSnapshotStore(cacheDir = cacheDir, pidProvider = { 909 })
+        val originalDefault = Thread.getDefaultUncaughtExceptionHandler()
+        var previousInvocations = 0
+        val previous =
+            Thread.UncaughtExceptionHandler { _, _ ->
+                previousInvocations += 1
+            }
+
+        try {
+            Thread.setDefaultUncaughtExceptionHandler(previous)
+            store.install()
+            val droidMcpHandler = Thread.getDefaultUncaughtExceptionHandler()!!
+
+            // Simulate a 3rd-party crash SDK wrapping DroidMCP's handler.
+            val sdkWrapper =
+                Thread.UncaughtExceptionHandler { thread, throwable ->
+                    droidMcpHandler.uncaughtException(thread, throwable)
+                }
+            Thread.setDefaultUncaughtExceptionHandler(sdkWrapper)
+
+            // Uninstall must NOT clobber sdkWrapper, and stale DroidMCP closure must stop persisting.
+            store.uninstall()
+            assertSame(sdkWrapper, Thread.getDefaultUncaughtExceptionHandler())
+
+            sdkWrapper.uncaughtException(Thread.currentThread(), RuntimeException("after uninstall"))
+            assertEquals(1, previousInvocations)
+            assertFalse("Uninstalled handler must not write crash file", store.snapshotFile.exists())
+            assertFalse(store.hasLastCrash())
+        } finally {
+            store.uninstall()
+            Thread.setDefaultUncaughtExceptionHandler(originalDefault)
+        }
+    }
 }

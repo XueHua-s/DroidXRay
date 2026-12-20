@@ -4,7 +4,7 @@ import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
 
-internal data class LogQueryResult(
+internal class LogQueryResult(
     val bufferedCount: Int,
     val matchedCount: Int,
     val entries: List<LogEntry>,

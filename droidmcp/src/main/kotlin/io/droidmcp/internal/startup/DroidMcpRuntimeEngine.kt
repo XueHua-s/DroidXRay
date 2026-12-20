@@ -26,6 +26,9 @@ import java.util.concurrent.ExecutorService
 /**
  * Platform-independent runtime coordinator wiring public DroidMCP facades to [McpServerHost],
  * [McpToolRegistry], [LogRingBuffer], [CrashSnapshotStore], [LogcatReader], and built-in probes.
+ *
+ * Threading invariant: [stateLock] protects only in-memory desired state and is never held across
+ * I/O; [ioLock] is acquired exclusively on [ioExecutor] to serialize socket/logcat lifecycle work.
  */
 internal class DroidMcpRuntimeEngine(
     private val serverHost: McpServerHost = McpServerHost(DroidMcpDispatchers.shared),
@@ -47,7 +50,7 @@ internal class DroidMcpRuntimeEngine(
     },
     private val logcatSourceFactory: ((Int) -> LogcatLineSource?)? = null,
 ) {
-    internal data class BannerInfo(
+    internal class BannerInfo(
         val host: String,
         val requestedPort: Int,
         val boundPort: Int,
@@ -63,7 +66,8 @@ internal class DroidMcpRuntimeEngine(
         fun collectOverview(state: OverviewRuntimeState): AppOverviewSnapshot
     }
 
-    private val lifecycleLock = Any()
+    private val stateLock = Any()
+    private val ioLock = Any()
     private val startupCoordinator = DeferredStartupCoordinator()
     private val dataStores = ConcurrentHashMap<String, Any>()
     private val sqliteDatabases = ConcurrentHashMap<String, Any>()
@@ -86,28 +90,25 @@ internal class DroidMcpRuntimeEngine(
     @Volatile
     private var shouldBeRunning: Boolean = false
 
-    private var runGeneration: Long = 0L
+    private var stateGeneration: Long = 0L
 
     val isRunning: Boolean
-        get() = serverHost.isAlive()
+        get() = shouldBeRunning && serverHost.isAlive()
 
     val activePort: Int
-        get() = serverHost.boundPort
+        get() = if (shouldBeRunning) serverHost.boundPort else McpServerHost.UNBOUND_PORT
 
     internal val registry: McpToolRegistry
         get() = toolRegistry
 
     fun configure(config: DroidMcpConfig) {
-        val previous = currentConfig
-        currentConfig = config
-        val needsRebind =
-            previous.port != config.port ||
-                previous.allowLanAccess != config.allowLanAccess ||
-                previous.maxMcpResponseBytes != config.maxMcpResponseBytes
-        if (needsRebind && shouldBeRunning && serverHost.isAlive()) {
-            ioExecutor.execute {
-                SafeCatcher.runIsolated { restartIfNeeded(forceRestart = true, configOverride = config) }
+        val dispatchReconcile =
+            synchronized(stateLock) {
+                currentConfig = config
+                shouldBeRunning
             }
+        if (dispatchReconcile) {
+            ioExecutor.execute { SafeCatcher.runIsolated { reconcileRunningStateOnIo() } }
         }
     }
 
@@ -115,7 +116,9 @@ internal class DroidMcpRuntimeEngine(
         environment: RuntimeEnvironment,
         postEndOfFrame: (() -> Unit) -> Unit,
     ): Boolean {
-        activeEnvironment = environment
+        synchronized(stateLock) {
+            activeEnvironment = environment
+        }
         return startupCoordinator.scheduleAutoStart(
             isMainProcess = true,
             postEndOfFrame = postEndOfFrame,
@@ -124,31 +127,31 @@ internal class DroidMcpRuntimeEngine(
     }
 
     fun start(environment: RuntimeEnvironment) {
-        activeEnvironment = environment
         startupCoordinator.recordManualStart()
         dispatchStart(environment)
     }
 
     fun onForegroundReturn() {
-        if (!shouldBeRunning) {
-            return
-        }
-        ioExecutor.execute {
-            SafeCatcher.runIsolated { restartIfNeeded(forceRestart = false, configOverride = null) }
+        val active = synchronized(stateLock) { shouldBeRunning }
+        if (active) {
+            ioExecutor.execute { SafeCatcher.runIsolated { reconcileRunningStateOnIo() } }
         }
     }
 
+    /**
+     * Marks the runtime stopped immediately without blocking the caller thread on socket or
+     * subprocess teardown; actual resource cleanup executes asynchronously on [ioExecutor].
+     */
     fun stop() {
         startupCoordinator.recordExplicitStop()
-        synchronized(lifecycleLock) {
-            shouldBeRunning = false
-            runGeneration += 1L
-            serverHost.stop()
-            logcatReader?.stop()
-            logcatReader = null
-            crashSnapshotStore?.uninstall()
-            crashSnapshotStore = null
-            logRingBuffer.clear()
+        val stopGeneration =
+            synchronized(stateLock) {
+                shouldBeRunning = false
+                stateGeneration += 1L
+                stateGeneration
+            }
+        ioExecutor.execute {
+            SafeCatcher.runIsolated { teardownOnIo(stopGeneration) }
         }
     }
 
@@ -210,71 +213,93 @@ internal class DroidMcpRuntimeEngine(
     }
 
     private fun dispatchStart(environment: RuntimeEnvironment) {
-        val expectedGen =
-            synchronized(lifecycleLock) {
-                shouldBeRunning = true
-                runGeneration += 1L
-                runGeneration
-            }
-        ioExecutor.execute {
-            SafeCatcher.runIsolated { startOnIo(environment, expectedGen) }
+        synchronized(stateLock) {
+            activeEnvironment = environment
+            shouldBeRunning = true
+            stateGeneration += 1L
         }
+        ioExecutor.execute { SafeCatcher.runIsolated { reconcileRunningStateOnIo() } }
     }
 
-    private fun startOnIo(
-        environment: RuntimeEnvironment,
-        expectedGeneration: Long,
-    ) {
-        synchronized(lifecycleLock) {
-            if (!shouldBeRunning || runGeneration != expectedGeneration || serverHost.isAlive()) {
-                return
+    /**
+     * Unified background reconciliation for initial start, live `configure()` rebind, and
+     * foreground return self-healing. Always initializes crash snapshot, logcat reader, and
+     * built-in tools before starting or restarting [serverHost].
+     */
+    private fun reconcileRunningStateOnIo() {
+        synchronized(ioLock) {
+            val env: RuntimeEnvironment
+            val desired: McpServerConfig
+            synchronized(stateLock) {
+                val activeEnv = activeEnvironment
+                if (!shouldBeRunning || activeEnv == null) {
+                    return
+                }
+                env = activeEnv
+                desired =
+                    McpServerConfig(
+                        port = currentConfig.port,
+                        allowLanAccess = currentConfig.allowLanAccess,
+                        maxMcpResponseBytes = currentConfig.maxMcpResponseBytes,
+                        consoleAssetPath = ConsoleAssetSource.DEFAULT_CONSOLE_ASSET_PATH,
+                    )
             }
-            val crashStore = ensureCrashStoreLocked(environment.cacheDir)
+
+            val crashStore = ensureCrashStoreLocked(env.cacheDir)
             ensureLogcatReaderLocked()
-            ensureBuiltInToolsLocked(environment, crashStore)
+            ensureBuiltInToolsLocked(env, crashStore)
 
-            val serverConfig =
-                McpServerConfig(
-                    port = currentConfig.port,
-                    allowLanAccess = currentConfig.allowLanAccess,
-                    maxMcpResponseBytes = currentConfig.maxMcpResponseBytes,
-                    consoleAssetPath = ConsoleAssetSource.DEFAULT_CONSOLE_ASSET_PATH,
-                )
-            val boundPort = serverHost.start(serverConfig, environment.assetSource, toolRegistry)
+            val existingConfig = serverHost.currentConfig
+            val configChanged =
+                existingConfig != null &&
+                    (
+                        existingConfig.port != desired.port ||
+                            existingConfig.allowLanAccess != desired.allowLanAccess ||
+                            existingConfig.maxMcpResponseBytes != desired.maxMcpResponseBytes
+                    )
+
+            val boundPort =
+                when {
+                    !serverHost.isAlive() && existingConfig == null ->
+                        serverHost.start(desired, env.assetSource, toolRegistry)
+                    configChanged ->
+                        serverHost.restart(desired, env.assetSource, toolRegistry)
+                    !serverHost.isAlive() ->
+                        // Self-heal without overriding existing config so McpServerHost preserves LAN token.
+                        serverHost.restart(config = null, assetSource = env.assetSource, registry = toolRegistry)
+                    else -> McpServerHost.UNBOUND_PORT
+                }
+
             if (boundPort != McpServerHost.UNBOUND_PORT) {
-                emitBanner(serverConfig, boundPort)
+                emitBanner(desired, boundPort)
             }
         }
     }
 
-    private fun restartIfNeeded(
-        forceRestart: Boolean,
-        configOverride: DroidMcpConfig?,
-    ) {
-        synchronized(lifecycleLock) {
-            val env = activeEnvironment
-            val shouldRestart = shouldBeRunning && env != null && (forceRestart || !serverHost.isAlive())
-            if (!shouldRestart) {
+    private fun teardownOnIo(stopGeneration: Long) {
+        synchronized(ioLock) {
+            val supersededByStart =
+                synchronized(stateLock) {
+                    shouldBeRunning && stateGeneration > stopGeneration
+                }
+            if (supersededByStart) {
                 return
             }
-            val cfg = configOverride ?: currentConfig
-            val serverConfig =
-                McpServerConfig(
-                    port = cfg.port,
-                    allowLanAccess = cfg.allowLanAccess,
-                    maxMcpResponseBytes = cfg.maxMcpResponseBytes,
-                    consoleAssetPath = ConsoleAssetSource.DEFAULT_CONSOLE_ASSET_PATH,
-                )
-            val boundPort = serverHost.restart(serverConfig, env!!.assetSource, toolRegistry)
-            if (boundPort != McpServerHost.UNBOUND_PORT) {
-                emitBanner(serverConfig, boundPort)
-            }
+            serverHost.stop()
+            logcatReader?.stop()
+            logcatReader = null
+            crashSnapshotStore?.uninstall()
+            crashSnapshotStore = null
+            logRingBuffer.clear()
         }
     }
 
     private fun ensureCrashStoreLocked(cacheDir: File): CrashSnapshotStore {
         val existing = crashSnapshotStore
         if (existing != null) {
+            if (!existing.isInstalled()) {
+                existing.install()
+            }
             return existing
         }
         val store =
@@ -325,7 +350,7 @@ internal class DroidMcpRuntimeEngine(
                 val state =
                     OverviewRuntimeState(
                         foregroundActivityName = foregroundActivityNameProvider(),
-                        activePort = serverHost.boundPort,
+                        activePort = activePort,
                         allowLanAccess = cfg.allowLanAccess,
                         lastCrash = crashStore.readLastCrash(),
                         registeredToolNames = toolRegistry.listTools().mapTo(linkedSetOf()) { it.name },

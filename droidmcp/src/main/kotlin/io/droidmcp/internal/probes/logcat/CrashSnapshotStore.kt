@@ -9,6 +9,7 @@ import java.io.PrintWriter
 import java.io.StringWriter
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Chained [Thread.UncaughtExceptionHandler] that records the latest crash synchronously to memory
@@ -23,12 +24,10 @@ internal class CrashSnapshotStore(
     internal val snapshotFile: File = File(cacheDir, SNAPSHOT_FILE_NAME)
 
     private val installed = AtomicBoolean(false)
+    private val installedHandler = AtomicReference<Thread.UncaughtExceptionHandler?>(null)
 
     @Volatile
     private var previousHandler: Thread.UncaughtExceptionHandler? = null
-
-    @Volatile
-    private var installedHandler: Thread.UncaughtExceptionHandler? = null
 
     @Volatile
     private var inMemorySnapshot: CrashSnapshot? = null
@@ -42,12 +41,19 @@ internal class CrashSnapshotStore(
             return
         }
         val existing = Thread.getDefaultUncaughtExceptionHandler()
-        val chainedHandler =
+        lateinit var chainedHandler: Thread.UncaughtExceptionHandler
+        chainedHandler =
             Thread.UncaughtExceptionHandler { thread, throwable ->
-                handleUncaughtException(thread, throwable, existing)
+                val isActiveInstance = installed.get() && installedHandler.get() === chainedHandler
+                handleUncaughtException(
+                    thread = thread,
+                    throwable = throwable,
+                    delegate = existing,
+                    shouldCapture = isActiveInstance,
+                )
             }
         previousHandler = existing
-        installedHandler = chainedHandler
+        installedHandler.set(chainedHandler)
         Thread.setDefaultUncaughtExceptionHandler(chainedHandler)
     }
 
@@ -55,12 +61,12 @@ internal class CrashSnapshotStore(
         if (!installed.compareAndSet(true, false)) {
             return
         }
-        val currentDefault = Thread.getDefaultUncaughtExceptionHandler()
-        if (currentDefault === installedHandler) {
-            Thread.setDefaultUncaughtExceptionHandler(previousHandler)
-        }
-        installedHandler = null
+        val active = installedHandler.getAndSet(null)
+        val previous = previousHandler
         previousHandler = null
+        if (Thread.getDefaultUncaughtExceptionHandler() === active) {
+            Thread.setDefaultUncaughtExceptionHandler(previous)
+        }
     }
 
     fun isInstalled(): Boolean = installed.get()
@@ -69,11 +75,14 @@ internal class CrashSnapshotStore(
         thread: Thread,
         throwable: Throwable,
         delegate: Thread.UncaughtExceptionHandler?,
+        shouldCapture: Boolean = true,
     ) {
         try {
-            val snapshot = captureSnapshot(thread, throwable)
-            inMemorySnapshot = snapshot
-            persistSnapshot(snapshot)
+            if (shouldCapture) {
+                val snapshot = captureSnapshot(thread, throwable)
+                inMemorySnapshot = snapshot
+                persistSnapshot(snapshot)
+            }
         } finally {
             delegate?.uncaughtException(thread, throwable)
         }

@@ -41,7 +41,7 @@ internal enum class LogLevel(
     }
 }
 
-internal data class LogEntry(
+internal class LogEntry(
     val timestamp: String,
     val pid: Int,
     val tid: Int,
@@ -65,7 +65,7 @@ internal data class LogEntry(
     }
 }
 
-internal data class CrashSnapshot(
+internal class CrashSnapshot(
     val timestampMs: Long,
     val threadName: String,
     val exceptionClass: String,

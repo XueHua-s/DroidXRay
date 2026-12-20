@@ -227,7 +227,71 @@ class DroidMcpRuntimeEngineTest {
             engine.stop()
             assertFalse(engine.isRunning)
             assertEquals(-1, engine.activePort)
-            assertEquals(0, ringBuffer.size())
+            assertTrue("Expected async teardown to clear ring buffer", waitUntil { ringBuffer.size() == 0 })
+        } finally {
+            engine.stop()
+            rawDispatchers.shutdownIfIsolated()
+            ioExec.shutdownNow()
+            Thread.setDefaultUncaughtExceptionHandler(originalHandler)
+        }
+    }
+
+    @Test
+    fun `stop returns immediately without blocking on busy ioExecutor and foreground self-heal revives probes`() {
+        val rawDispatchers = DroidMcpDispatchers.createIsolated("test-rt-3")
+        val reusableDispatchers =
+            object : ServerDispatchers by rawDispatchers {
+                override fun shutdownIfIsolated() = Unit
+            }
+        val ioExec: ExecutorService = Executors.newSingleThreadExecutor()
+        var logcatStarts = 0
+        val registry = McpToolRegistry()
+        val engine =
+            DroidMcpRuntimeEngine(
+                serverHost = McpServerHost(reusableDispatchers),
+                toolRegistry = registry,
+                ioExecutor = ioExec,
+                pidProvider = { 7777 },
+                bannerLogger = {},
+                logcatSourceFactory = {
+                    logcatStarts += 1
+                    null
+                },
+            )
+
+        val originalHandler = Thread.getDefaultUncaughtExceptionHandler()
+        try {
+            val env = fakeEnvironment(tempFolder.newFolder("cache3"))
+            val port = allocateFreePort()
+            engine.configure(DroidMcpConfig.Builder().apply { this.port = port }.build())
+            engine.start(env)
+            assertTrue(waitUntil { engine.isRunning })
+            assertNotNull(registry.get("app_get_overview"))
+            assertNotNull(registry.get("logs_query_recent"))
+            val initialLogcatStarts = logcatStarts
+            assertTrue(initialLogcatStarts >= 1)
+
+            // Foreground return when logcat exited revives LogcatReader as well as checking socket.
+            engine.onForegroundReturn()
+            assertTrue(waitUntil { logcatStarts > initialLogcatStarts })
+
+            // Block ioExecutor to prove stop() never blocks the caller thread on ioLock.
+            val ioBlocked = java.util.concurrent.CountDownLatch(1)
+            val releaseIo = java.util.concurrent.CountDownLatch(1)
+            ioExec.execute {
+                ioBlocked.countDown()
+                releaseIo.await(2, TimeUnit.SECONDS)
+            }
+            assertTrue(ioBlocked.await(2, TimeUnit.SECONDS))
+
+            val startNs = System.nanoTime()
+            engine.stop()
+            val stopElapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
+            assertTrue("stop() must be non-blocking (< 50ms), took ${stopElapsedMs}ms", stopElapsedMs < 50.0)
+            assertFalse(engine.isRunning)
+            assertEquals(-1, engine.activePort)
+
+            releaseIo.countDown()
         } finally {
             engine.stop()
             rawDispatchers.shutdownIfIsolated()

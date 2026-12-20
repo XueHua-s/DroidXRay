@@ -119,7 +119,7 @@ internal class LogsQueryRecentTool(
         return LimitParseResult(value = parsed)
     }
 
-    private data class QueryParams(
+    private class QueryParams(
         val minLevel: LogLevel,
         val tagContains: String?,
         val messageContains: String?,
@@ -127,12 +127,12 @@ internal class LogsQueryRecentTool(
         val limit: Int,
     )
 
-    private data class ParsedArgs(
+    private class ParsedArgs(
         val query: QueryParams? = null,
         val error: McpToolResult? = null,
     )
 
-    private data class LimitParseResult(
+    private class LimitParseResult(
         val value: Int,
         val error: McpToolResult? = null,
     )
