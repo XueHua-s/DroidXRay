@@ -133,6 +133,21 @@ class McpServerHostIntegrationTest {
                     body = """{"jsonrpc":"2.0","id":1,"method":"ping"}""",
                 )
             assertEquals(403, evilHostResp.statusCode)
+
+            // Expect: 100-continue on an unauthorized request must return 403 directly without 100 Continue.
+            Socket("127.0.0.1", port).use { socket ->
+                socket.soTimeout = 3_000
+                val rawReq =
+                    "POST /mcp HTTP/1.1\r\n" +
+                        "Host: evil.rebind.network:$port\r\n" +
+                        "Expect: 100-continue\r\n" +
+                        "Content-Length: 1024\r\n\r\n"
+                socket.getOutputStream().write(rawReq.toByteArray(Charsets.US_ASCII))
+                socket.getOutputStream().flush()
+                val firstLine = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8)).readLine()
+                assertNotNull(firstLine)
+                assertTrue("Expected 403 without 100 Continue, got '$firstLine'", firstLine.startsWith("HTTP/1.1 403"))
+            }
         } finally {
             host.stop()
         }
