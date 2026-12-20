@@ -37,6 +37,9 @@ tasks.register<VerifyReleaseZeroFootprintTask>("verifyReleaseZeroFootprint") {
     sampleAppBaselineApk.set(
         layout.projectDirectory.file("sample-app/build/outputs/apk/baseline/release/sample-app-baseline-release.apk"),
     )
+    sampleAppMappingFile.set(
+        layout.projectDirectory.file("sample-app/build/outputs/mapping/integratedRelease/mapping.txt"),
+    )
     sampleBareboneIntegratedApk.set(
         layout.projectDirectory.file(
             "sample-barebone/build/outputs/apk/integrated/release/sample-barebone-integrated-release.apk",
@@ -46,6 +49,9 @@ tasks.register<VerifyReleaseZeroFootprintTask>("verifyReleaseZeroFootprint") {
         layout.projectDirectory.file(
             "sample-barebone/build/outputs/apk/baseline/release/sample-barebone-baseline-release.apk",
         ),
+    )
+    sampleBareboneMappingFile.set(
+        layout.projectDirectory.file("sample-barebone/build/outputs/mapping/integratedRelease/mapping.txt"),
     )
     droidMcpDebugAar.set(
         layout.projectDirectory.file("droidmcp/build/outputs/aar/droidmcp-debug.aar"),

@@ -2,9 +2,15 @@ package io.droidmcp
 
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-/** Release no-op facade: erased by R8 via consumer-rules.pro. */
+/**
+ * Release no-op mirror of [DroidMcpSqlite]. Registration calls are erased by R8 via `consumer-rules.pro`.
+ */
 @Suppress("UNUSED_PARAMETER", "UnusedParameter")
 public object DroidMcpSqlite {
+    /**
+     * No-op in Release builds (erased by R8). In Debug, registers a custom-path, in-memory, or
+     * SQLCipher-encrypted [SupportSQLiteDatabase].
+     */
     public fun register(
         name: String,
         database: SupportSQLiteDatabase,
@@ -12,6 +18,7 @@ public object DroidMcpSqlite {
         // Release no-op.
     }
 
+    /** No-op in Release builds (erased by R8). */
     public fun unregister(name: String) {
         // Release no-op.
     }

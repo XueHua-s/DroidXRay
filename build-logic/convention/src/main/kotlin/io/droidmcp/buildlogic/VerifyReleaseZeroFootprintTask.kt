@@ -32,11 +32,19 @@ abstract class VerifyReleaseZeroFootprintTask
 
         @get:InputFile
         @get:PathSensitive(PathSensitivity.NONE)
+        abstract val sampleAppMappingFile: RegularFileProperty
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
         abstract val sampleBareboneIntegratedApk: RegularFileProperty
 
         @get:InputFile
         @get:PathSensitive(PathSensitivity.NONE)
         abstract val sampleBareboneBaselineApk: RegularFileProperty
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val sampleBareboneMappingFile: RegularFileProperty
 
         @get:InputFile
         @get:PathSensitive(PathSensitivity.NONE)
@@ -75,6 +83,7 @@ abstract class VerifyReleaseZeroFootprintTask
                     name = "sample-app",
                     integratedApk = sampleAppIntegratedApk.get().asFile,
                     baselineApk = sampleAppBaselineApk.get().asFile,
+                    mappingFile = sampleAppMappingFile.get().asFile,
                     forbidInternetPermission = false,
                     dexdump = dexdump,
                     aapt2 = aapt2,
@@ -86,6 +95,7 @@ abstract class VerifyReleaseZeroFootprintTask
                     name = "sample-barebone",
                     integratedApk = sampleBareboneIntegratedApk.get().asFile,
                     baselineApk = sampleBareboneBaselineApk.get().asFile,
+                    mappingFile = sampleBareboneMappingFile.get().asFile,
                     forbidInternetPermission = true,
                     dexdump = dexdump,
                     aapt2 = aapt2,
@@ -119,6 +129,7 @@ abstract class VerifyReleaseZeroFootprintTask
             name: String,
             integratedApk: File,
             baselineApk: File,
+            mappingFile: File,
             forbidInternetPermission: Boolean,
             dexdump: File,
             aapt2: File,
@@ -129,12 +140,35 @@ abstract class VerifyReleaseZeroFootprintTask
             val baselineDexBytes = sumDexBytes(baselineApk)
             val dexDelta = integratedDexBytes - baselineDexBytes
 
-            val allClasses = collectDexClasses(integratedApk, dexdump)
-            val internalClasses = allClasses.filter { it.startsWith("Lio/droidmcp/internal/") }
-            val libraryClasses =
-                allClasses.filter {
-                    it.startsWith("Lio/droidmcp/") && !it.startsWith("Lio/droidmcp/sample/")
+            val obfuscatedToOriginal = parseR8ClassMapping(mappingFile)
+            val rawDescriptors = collectDexClasses(integratedApk, dexdump)
+            if (rawDescriptors.isEmpty()) {
+                failures.add("$name release APK produced zero DEX class descriptors from dexdump.")
+            }
+
+            val resolvedNames =
+                rawDescriptors.map { descriptor ->
+                    val rawDotName = descriptorToDotName(descriptor)
+                    val deobfuscatedName = obfuscatedToOriginal[rawDotName] ?: rawDotName
+                    rawDotName to deobfuscatedName
                 }
+
+            val internalClasses =
+                resolvedNames
+                    .filter { (rawName, deobfuscatedName) ->
+                        rawName.startsWith(INTERNAL_PACKAGE_PREFIX) ||
+                            deobfuscatedName.startsWith(INTERNAL_PACKAGE_PREFIX)
+                    }.map { (rawName, deobfuscatedName) ->
+                        if (rawName == deobfuscatedName) rawName else "$deobfuscatedName ($rawName)"
+                    }
+
+            val libraryClasses =
+                resolvedNames
+                    .map { (_, deobfuscatedName) -> deobfuscatedName }
+                    .filter {
+                        it.startsWith(DROIDMCP_PACKAGE_PREFIX) && !it.startsWith(SAMPLE_PACKAGE_PREFIX)
+                    }.distinct()
+                    .sorted()
 
             val manifestTree = dumpBinaryManifest(integratedApk, aapt2)
             val hasDroidMcpProvider =
@@ -145,7 +179,9 @@ abstract class VerifyReleaseZeroFootprintTask
             val hasInternetPermission = manifestTree.contains("android.permission.INTERNET")
 
             if (internalClasses.isNotEmpty()) {
-                failures.add("$name release APK contains ${internalClasses.size} io.droidmcp.internal.* classes: $internalClasses")
+                failures.add(
+                    "$name release APK contains ${internalClasses.size} io.droidmcp.internal.* classes: $internalClasses",
+                )
             }
             if (hasDroidMcpProvider) {
                 failures.add("$name release merged manifest still contains DroidMCP/Startup provider or reference.")
@@ -160,10 +196,38 @@ abstract class VerifyReleaseZeroFootprintTask
                 )
             }
 
-            return "[$name] internalClasses=${internalClasses.size}, libraryClasses=$libraryClasses, " +
-                "droidMcpProvider=$hasDroidMcpProvider, internetPermission=$hasInternetPermission, " +
-                "baselineDex=$baselineDexBytes B, integratedDex=$integratedDexBytes B, " +
-                "dexDelta=$dexDelta B (limit < $dexDeltaLimit B)"
+            return "[$name] dexClasses=${rawDescriptors.size}, internalClasses=${internalClasses.size}, " +
+                "libraryClasses=$libraryClasses, droidMcpProvider=$hasDroidMcpProvider, " +
+                "internetPermission=$hasInternetPermission, baselineDex=$baselineDexBytes B, " +
+                "integratedDex=$integratedDexBytes B, dexDelta=$dexDelta B (limit < $dexDeltaLimit B)"
+        }
+
+        private fun parseR8ClassMapping(mappingFile: File): Map<String, String> {
+            if (!mappingFile.isFile) {
+                throw GradleException("Missing R8 mapping file: ${mappingFile.absolutePath}")
+            }
+            val map = HashMap<String, String>()
+            mappingFile.useLines(Charsets.UTF_8) { lines ->
+                lines.forEach { line ->
+                    val match = MAPPING_CLASS_REGEX.matchEntire(line)
+                    if (match != null) {
+                        val originalName = match.groupValues[1]
+                        val obfuscatedName = match.groupValues[2]
+                        map[obfuscatedName] = originalName
+                    }
+                }
+            }
+            return map
+        }
+
+        private fun descriptorToDotName(descriptor: String): String {
+            val trimmed =
+                if (descriptor.startsWith('L') && descriptor.endsWith(';')) {
+                    descriptor.substring(1, descriptor.length - 1)
+                } else {
+                    descriptor
+                }
+            return trimmed.replace('/', '.')
         }
 
         private fun verifyDebugAar(
@@ -278,7 +342,11 @@ abstract class VerifyReleaseZeroFootprintTask
             const val MAX_DEX_DELTA_BYTES: Long = 2_048L
             const val MAX_DEBUG_AAR_BYTES: Long = 358_400L
             private const val EMBEDDED_WEB_ASSET_PATH: String = "assets/droidmcp/index.html.gzip"
+            private const val INTERNAL_PACKAGE_PREFIX: String = "io.droidmcp.internal."
+            private const val DROIDMCP_PACKAGE_PREFIX: String = "io.droidmcp."
+            private const val SAMPLE_PACKAGE_PREFIX: String = "io.droidmcp.sample."
             private val DEX_ENTRY_REGEX: Regex = Regex("^classes\\d*\\.dex$")
             private val CLASS_DESCRIPTOR_REGEX: Regex = Regex("Class descriptor\\s+:\\s+'([^']+)'")
+            private val MAPPING_CLASS_REGEX: Regex = Regex("^([^\\s#][^\\s]*) -> ([^\\s:]+):$")
         }
     }
