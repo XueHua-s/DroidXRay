@@ -1,13 +1,18 @@
 package io.droidmcp.internal
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import io.droidmcp.DroidMcpConfig
+import io.droidmcp.internal.probes.files.SandboxRootsProvider
+import io.droidmcp.internal.probes.kv.KvProbeModule
 import io.droidmcp.internal.probes.overview.AppOverviewSnapshot
 import io.droidmcp.internal.probes.overview.AppOverviewTool
 import io.droidmcp.internal.probes.overview.OverviewRuntimeState
+import io.droidmcp.internal.probes.sqlite.SqliteProbeModule
+import io.droidmcp.internal.probes.ui.UiProbeModule
 import io.droidmcp.internal.server.ConsoleAssetSource
 import io.droidmcp.internal.startup.DroidMcpRuntimeEngine
 import io.droidmcp.internal.startup.ForegroundActivityTracker
@@ -45,7 +50,7 @@ internal object DroidMcpRuntime {
     internal fun scheduleAutoStart(context: Context) {
         val appContext = context.applicationContext ?: context
         attachLifecycleTracker(appContext)
-        val env = AndroidRuntimeEnvironment(appContext)
+        val env = AndroidRuntimeEnvironment(appContext) { foregroundTracker.currentActivity() }
         engine.scheduleAutoStart(
             environment = env,
             postEndOfFrame = { task ->
@@ -57,7 +62,7 @@ internal object DroidMcpRuntime {
     fun start(context: Context) {
         val appContext = context.applicationContext ?: context
         attachLifecycleTracker(appContext)
-        engine.start(AndroidRuntimeEnvironment(appContext))
+        engine.start(AndroidRuntimeEnvironment(appContext) { foregroundTracker.currentActivity() })
     }
 
     fun stop() {
@@ -115,6 +120,7 @@ internal object DroidMcpRuntime {
 
     private class AndroidRuntimeEnvironment(
         private val appContext: Context,
+        private val foregroundActivityProvider: () -> Activity?,
     ) : DroidMcpRuntimeEngine.RuntimeEnvironment {
         override val cacheDir: File
             get() = appContext.cacheDir
@@ -123,6 +129,17 @@ internal object DroidMcpRuntime {
             ConsoleAssetSource { assetPath ->
                 SafeCatcher.runIsolatedOrNull { appContext.assets.open(assetPath) }
             }
+
+        override val sandboxRootsProvider: SandboxRootsProvider =
+            SandboxRootsProvider.fromContext(appContext)
+
+        override fun createSqliteProbeModule(registeredDatabasesProvider: () -> Map<String, Any>): SqliteProbeModule =
+            SqliteProbeModule(appContext, registeredDatabasesProvider)
+
+        override fun createKvProbeModule(registeredDataStoresProvider: () -> Map<String, Any>): KvProbeModule =
+            KvProbeModule(appContext, registeredDataStoresProvider)
+
+        override fun createUiProbeModule(): UiProbeModule = UiProbeModule(foregroundActivityProvider)
 
         override fun collectOverview(state: OverviewRuntimeState): AppOverviewSnapshot =
             AppOverviewTool.collectAndroidSnapshot(appContext, state)

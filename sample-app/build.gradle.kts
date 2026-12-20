@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.droidmcp.android.application)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.droidmcp.quality)
 }
 
@@ -10,6 +11,10 @@ android {
         applicationId = "io.droidmcp.sample"
         versionCode = 1
         versionName = "0.1.0"
+    }
+
+    buildFeatures {
+        compose = true
     }
 
     flavorDimensions += "footprint"
@@ -41,6 +46,15 @@ val integratedReleaseImplementation by configurations.creating
 
 dependencies {
     implementation(libs.okhttp)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.sqlite)
+    implementation(libs.androidx.sqlite.framework)
+    implementation(libs.mmkv)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.sample.compose.ui)
+    implementation(libs.sample.compose.foundation)
+    implementation(libs.kotlinx.coroutines.android)
+
     integratedDebugImplementation(project(":droidmcp"))
     integratedReleaseImplementation(project(":droidmcp-noop"))
 }

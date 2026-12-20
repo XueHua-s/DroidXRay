@@ -2,18 +2,25 @@ package io.droidmcp.internal.startup
 
 import android.os.Process
 import io.droidmcp.DroidMcpConfig
+import io.droidmcp.internal.console.ConsoleFilesHttpHandler
 import io.droidmcp.internal.mcp.McpTool
 import io.droidmcp.internal.mcp.McpToolRegistry
 import io.droidmcp.internal.mcp.McpToolResult
+import io.droidmcp.internal.probes.files.FilesProbeModule
+import io.droidmcp.internal.probes.files.SandboxRootsProvider
+import io.droidmcp.internal.probes.kv.KvProbeModule
 import io.droidmcp.internal.probes.logcat.CrashSnapshotStore
 import io.droidmcp.internal.probes.logcat.LogEntry
 import io.droidmcp.internal.probes.logcat.LogRingBuffer
 import io.droidmcp.internal.probes.logcat.LogcatLineSource
 import io.droidmcp.internal.probes.logcat.LogcatReader
 import io.droidmcp.internal.probes.logcat.LogsQueryRecentTool
+import io.droidmcp.internal.probes.network.NetworkProbeModule
 import io.droidmcp.internal.probes.overview.AppOverviewSnapshot
 import io.droidmcp.internal.probes.overview.AppOverviewTool
 import io.droidmcp.internal.probes.overview.OverviewRuntimeState
+import io.droidmcp.internal.probes.sqlite.SqliteProbeModule
+import io.droidmcp.internal.probes.ui.UiProbeModule
 import io.droidmcp.internal.server.ConsoleAssetSource
 import io.droidmcp.internal.server.McpServerConfig
 import io.droidmcp.internal.server.McpServerHost
@@ -62,6 +69,16 @@ internal class DroidMcpRuntimeEngine(
     internal interface RuntimeEnvironment {
         val cacheDir: File
         val assetSource: ConsoleAssetSource
+        val sandboxRootsProvider: SandboxRootsProvider
+            get() = SandboxRootsProvider.fromDirectories(filesDir = null, cacheDir = cacheDir)
+
+        fun createSqliteProbeModule(registeredDatabasesProvider: () -> Map<String, Any>): SqliteProbeModule =
+            SqliteProbeModule(context = null, registeredDatabasesProvider = registeredDatabasesProvider)
+
+        fun createKvProbeModule(registeredDataStoresProvider: () -> Map<String, Any>): KvProbeModule =
+            KvProbeModule(context = null, registeredDataStoresProvider = registeredDataStoresProvider)
+
+        fun createUiProbeModule(): UiProbeModule = UiProbeModule(foregroundActivityProvider = { null })
 
         fun collectOverview(state: OverviewRuntimeState): AppOverviewSnapshot
     }
@@ -75,6 +92,14 @@ internal class DroidMcpRuntimeEngine(
     @Volatile
     private var currentConfig: DroidMcpConfig = DroidMcpConfig.Builder().build()
 
+    // Eagerly initialized so DroidMcpOkHttp.interceptor() works in Application.onCreate()
+    // before the deferred end-of-frame ServerSocket startup executes.
+    private val networkProbeModule: NetworkProbeModule =
+        NetworkProbeModule(
+            configProvider = { currentConfig },
+            eventPublisher = { topic, payload -> serverHost.publishConsoleEvent(topic, payload) },
+        )
+
     @Volatile
     private var activeEnvironment: RuntimeEnvironment? = null
 
@@ -84,8 +109,8 @@ internal class DroidMcpRuntimeEngine(
     @Volatile
     private var logcatReader: LogcatReader? = null
 
-    @Volatile
-    private var okHttpInterceptorFactory: (() -> Any)? = null
+    private var boundToolsEnvironment: RuntimeEnvironment? = null
+    private var boundToolsCrashStore: CrashSnapshotStore? = null
 
     @Volatile
     private var shouldBeRunning: Boolean = false
@@ -186,7 +211,7 @@ internal class DroidMcpRuntimeEngine(
         toolRegistry.registerCustom(tool)
     }
 
-    fun resolveOkHttpInterceptor(): Any? = okHttpInterceptorFactory?.invoke()
+    fun resolveOkHttpInterceptor(): Any? = networkProbeModule.resolveOkHttpInterceptor()
 
     fun registerDataStore(
         name: String,
@@ -248,6 +273,7 @@ internal class DroidMcpRuntimeEngine(
             val crashStore = ensureCrashStoreLocked(env.cacheDir)
             ensureLogcatReaderLocked()
             ensureBuiltInToolsLocked(env, crashStore)
+            val filesHandler = ConsoleFilesHttpHandler(env.sandboxRootsProvider)
 
             val existingConfig = serverHost.currentConfig
             val configChanged =
@@ -261,12 +287,17 @@ internal class DroidMcpRuntimeEngine(
             val boundPort =
                 when {
                     !serverHost.isAlive() && existingConfig == null ->
-                        serverHost.start(desired, env.assetSource, toolRegistry)
+                        serverHost.start(desired, env.assetSource, toolRegistry, filesHandler)
                     configChanged ->
-                        serverHost.restart(desired, env.assetSource, toolRegistry)
+                        serverHost.restart(desired, env.assetSource, toolRegistry, filesHandler)
                     !serverHost.isAlive() ->
                         // Self-heal without overriding existing config so McpServerHost preserves LAN token.
-                        serverHost.restart(config = null, assetSource = env.assetSource, registry = toolRegistry)
+                        serverHost.restart(
+                            config = null,
+                            assetSource = env.assetSource,
+                            registry = toolRegistry,
+                            filesHandler = filesHandler,
+                        )
                     else -> McpServerHost.UNBOUND_PORT
                 }
 
@@ -290,7 +321,10 @@ internal class DroidMcpRuntimeEngine(
             logcatReader = null
             crashSnapshotStore?.uninstall()
             crashSnapshotStore = null
+            boundToolsEnvironment = null
+            boundToolsCrashStore = null
             logRingBuffer.clear()
+            networkProbeModule.clear()
         }
     }
 
@@ -344,6 +378,14 @@ internal class DroidMcpRuntimeEngine(
         environment: RuntimeEnvironment,
         crashStore: CrashSnapshotStore,
     ) {
+        if (boundToolsEnvironment === environment && boundToolsCrashStore === crashStore) {
+            return
+        }
+        val sqliteProbeModule = environment.createSqliteProbeModule { sqliteDatabases.toMap() }
+        val kvProbeModule = environment.createKvProbeModule { dataStores.toMap() }
+        val filesProbeModule = FilesProbeModule(environment.sandboxRootsProvider)
+        val uiProbeModule = environment.createUiProbeModule()
+
         val overviewTool =
             AppOverviewTool {
                 val cfg = currentConfig
@@ -356,7 +398,8 @@ internal class DroidMcpRuntimeEngine(
                         registeredToolNames = toolRegistry.listTools().mapTo(linkedSetOf()) { it.name },
                         registeredDataStoreNames = dataStores.keys.toList(),
                         registeredSqliteNames = sqliteDatabases.keys.toList(),
-                        isOkHttpAttached = okHttpInterceptorFactory != null,
+                        isOkHttpAttached = networkProbeModule.isAttached(),
+                        discoveredMmkvStoreNames = kvProbeModule.discoverMmkvStoreNames(),
                     )
                 environment.collectOverview(state)
             }.toMcpTool()
@@ -368,7 +411,23 @@ internal class DroidMcpRuntimeEngine(
                 pidProvider = pidProvider,
             ).toMcpTool()
 
-        toolRegistry.registerBuiltIns(listOf(overviewTool, logsTool))
+        val builtInTools =
+            buildList(BUILT_IN_TOOL_COUNT) {
+                add(overviewTool)
+                add(logsTool)
+                addAll(networkProbeModule.tools())
+                addAll(sqliteProbeModule.tools())
+                addAll(kvProbeModule.tools())
+                addAll(filesProbeModule.tools())
+                addAll(uiProbeModule.tools())
+            }
+        toolRegistry.registerBuiltIns(builtInTools)
+        boundToolsEnvironment = environment
+        boundToolsCrashStore = crashStore
+    }
+
+    private companion object {
+        private const val BUILT_IN_TOOL_COUNT: Int = 14
     }
 
     private fun emitBanner(

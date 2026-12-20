@@ -16,7 +16,9 @@
 
 # Suppress R8 warnings for absent optional compileOnly host dependencies
 -dontwarn okhttp3.**
+-dontwarn okio.**
 -dontwarn androidx.datastore.**
 -dontwarn androidx.sqlite.**
 -dontwarn androidx.compose.ui.**
 -dontwarn com.tencent.mmkv.**
+-dontwarn kotlinx.coroutines.**

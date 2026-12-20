@@ -105,6 +105,7 @@ internal object HttpWireCodec {
     private const val MAX_HEADER_COUNT: Int = 100
     private const val MAX_TOTAL_HEADER_BYTES: Int = 32_768
     internal const val DEFAULT_MAX_BODY_BYTES: Int = 2 * 1024 * 1024
+    internal const val FILE_UPLOAD_MAX_BODY_BYTES: Int = 32 * 1024 * 1024
     private const val CR: Int = '\r'.code
     private const val LF: Int = '\n'.code
 
@@ -142,7 +143,18 @@ internal object HttpWireCodec {
             throw HttpProtocolException(505, "HTTP Version Not Supported", "Unsupported protocol '$httpVersion'")
         }
 
+        val (path, queryParams) = splitTarget(rawTarget)
         val headers = readHeaders(input)
+        val effectiveMaxBodyBytes =
+            if (
+                maxBodyBytes == DEFAULT_MAX_BODY_BYTES &&
+                method == HttpRequestRouter.METHOD_POST &&
+                path == HttpRequestRouter.PATH_API_FILES_UPLOAD
+            ) {
+                FILE_UPLOAD_MAX_BODY_BYTES
+            } else {
+                maxBodyBytes
+            }
         val transferEncoding = headers["transfer-encoding"]?.lowercase(Locale.ROOT)
         val isChunked = transferEncoding != null && transferEncoding.contains("chunked")
         val contentLength =
@@ -150,10 +162,9 @@ internal object HttpWireCodec {
                 0
             } else {
                 val rawLength = headers["content-length"]
-                if (rawLength != null) parseContentLength(rawLength, maxBodyBytes) else 0
+                if (rawLength != null) parseContentLength(rawLength, effectiveMaxBodyBytes) else 0
             }
 
-        val (path, queryParams) = splitTarget(rawTarget)
         val headerRequest =
             HttpRequest(
                 method = method,

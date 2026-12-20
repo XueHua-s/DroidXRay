@@ -32,13 +32,13 @@ internal object JsonHelpers {
             parsed
         }
 
-    internal fun obj(block: JsonObjectBuilder.() -> Unit): JSONObject {
+    internal inline fun obj(block: JsonObjectBuilder.() -> Unit): JSONObject {
         val builder = JsonObjectBuilder(JSONObject())
         builder.block()
         return builder.build()
     }
 
-    internal fun arr(block: JsonArrayBuilder.() -> Unit): JSONArray {
+    internal inline fun arr(block: JsonArrayBuilder.() -> Unit): JSONArray {
         val builder = JsonArrayBuilder(JSONArray())
         builder.block()
         return builder.build()
@@ -53,7 +53,7 @@ internal object JsonHelpers {
 }
 
 internal class JsonObjectBuilder(
-    private val target: JSONObject,
+    @PublishedApi internal val target: JSONObject,
 ) {
     internal fun put(
         key: String,
@@ -71,14 +71,14 @@ internal class JsonObjectBuilder(
         }
     }
 
-    internal fun putObject(
+    internal inline fun putObject(
         key: String,
         block: JsonObjectBuilder.() -> Unit,
     ) {
         target.put(key, JsonHelpers.obj(block))
     }
 
-    internal fun putArray(
+    internal inline fun putArray(
         key: String,
         block: JsonArrayBuilder.() -> Unit,
     ) {
@@ -89,17 +89,17 @@ internal class JsonObjectBuilder(
 }
 
 internal class JsonArrayBuilder(
-    private val target: JSONArray,
+    @PublishedApi internal val target: JSONArray,
 ) {
     internal fun add(value: Any?) {
         target.put(value ?: JSONObject.NULL)
     }
 
-    internal fun addObject(block: JsonObjectBuilder.() -> Unit) {
+    internal inline fun addObject(block: JsonObjectBuilder.() -> Unit) {
         target.put(JsonHelpers.obj(block))
     }
 
-    internal fun addArray(block: JsonArrayBuilder.() -> Unit) {
+    internal inline fun addArray(block: JsonArrayBuilder.() -> Unit) {
         target.put(JsonHelpers.arr(block))
     }
 

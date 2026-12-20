@@ -1,5 +1,6 @@
 package io.droidmcp.internal.server
 
+import io.droidmcp.internal.console.ConsoleFilesHttpHandler
 import io.droidmcp.internal.mcp.McpJsonRpcEngine
 import io.droidmcp.internal.mcp.McpOutputGuard
 import io.droidmcp.internal.mcp.McpSessionManager
@@ -40,6 +41,9 @@ internal class McpServerHost(
 
     @Volatile
     private var lastRegistry: McpToolRegistry? = null
+
+    @Volatile
+    private var lastFilesHandler: ConsoleFilesHttpHandler? = null
 
     @Volatile
     private var authToken: String? = null
@@ -84,22 +88,24 @@ internal class McpServerHost(
         config: McpServerConfig,
         assetSource: ConsoleAssetSource,
         registry: McpToolRegistry,
+        filesHandler: ConsoleFilesHttpHandler? = null,
     ): Int =
         synchronized(lifecycleLock) {
             if (isAlive()) {
                 return actualBoundPort
             }
-            startLocked(config, assetSource, registry)
+            startLocked(config, assetSource, registry, filesHandler)
         }
 
     /**
-     * Stops any active listener and rebinds with [config], [assetSource], and [registry]
-     * (defaulting omitted arguments to the last started values for foreground self-healing).
+     * Stops any active listener and rebinds with [config], [assetSource], [registry], and
+     * [filesHandler] (defaulting omitted arguments to the last started values for self-healing).
      */
     internal fun restart(
         config: McpServerConfig? = null,
         assetSource: ConsoleAssetSource? = null,
         registry: McpToolRegistry? = null,
+        filesHandler: ConsoleFilesHttpHandler? = lastFilesHandler,
     ): Int =
         synchronized(lifecycleLock) {
             val preservedToken = authToken
@@ -107,7 +113,13 @@ internal class McpServerHost(
             val resolvedAssets = assetSource ?: lastAssetSource ?: ConsoleAssetSource.EMPTY
             val resolvedRegistry = registry ?: lastRegistry ?: McpToolRegistry()
             stopLocked(clearLastReferences = false)
-            startLocked(resolvedConfig, resolvedAssets, resolvedRegistry, preservedToken = preservedToken)
+            startLocked(
+                config = resolvedConfig,
+                assetSource = resolvedAssets,
+                registry = resolvedRegistry,
+                filesHandler = filesHandler,
+                preservedToken = preservedToken,
+            )
         }
 
     internal fun stop() {
@@ -132,11 +144,13 @@ internal class McpServerHost(
         config: McpServerConfig,
         assetSource: ConsoleAssetSource,
         registry: McpToolRegistry,
+        filesHandler: ConsoleFilesHttpHandler?,
         preservedToken: String? = null,
     ): Int {
         activeConfig = config
         lastAssetSource = assetSource
         lastRegistry = registry
+        lastFilesHandler = filesHandler
 
         val bindAddress = InetAddress.getByName(if (config.allowLanAccess) BIND_ALL_INTERFACES else BIND_LOOPBACK)
         val socket = bindWithFallback(bindAddress, config.candidatePorts()) ?: return UNBOUND_PORT
@@ -166,7 +180,7 @@ internal class McpServerHost(
                 maxClients = config.maxSseClients,
                 keepAliveIntervalMs = config.sseKeepAliveIntervalMs,
             )
-        val router = HttpRequestRouter(config, assetSource, sessionManager, rpcEngine, sseHub)
+        val router = HttpRequestRouter(config, assetSource, sessionManager, rpcEngine, sseHub, filesHandler)
         val registrySubscription = registry.addChangeListener { sseHub.broadcastToolsListChanged() }
 
         val runtime =
@@ -177,6 +191,7 @@ internal class McpServerHost(
                 sessionManager = sessionManager,
                 sseHub = sseHub,
                 router = router,
+                filesHandler = filesHandler,
                 registrySubscription = registrySubscription,
             )
 
@@ -203,6 +218,7 @@ internal class McpServerHost(
             activeConfig = null
             lastAssetSource = null
             lastRegistry = null
+            lastFilesHandler = null
         }
     }
 
@@ -251,19 +267,69 @@ internal class McpServerHost(
                 return
             }
 
-            val bodyResult = SafeCatcher.runIsolated { HttpWireCodec.readRequestBody(head, input, output) }
-            val request =
-                bodyResult.getOrElse { err ->
-                    writeProtocolError(output, err)
-                    return
-                }
-
-            handedOffToSse = runtime.router.route(request, socket, output)
+            handedOffToSse = dispatchAuthorizedRequest(runtime, head, input, output, socket)
         } finally {
             if (!handedOffToSse) {
                 SafeCatcher.runIsolated { socket.close() }
             }
         }
+    }
+
+    private fun dispatchAuthorizedRequest(
+        runtime: ActiveServerRuntime,
+        head: HttpRequestHead,
+        input: BufferedInputStream,
+        output: OutputStream,
+        socket: Socket,
+    ): Boolean {
+        if (head.headerRequest.path == HttpRequestRouter.PATH_API_FILES_UPLOAD) {
+            handleStreamingFileUpload(runtime, head, input, output)
+            return false
+        }
+        val bodyResult = SafeCatcher.runIsolated { HttpWireCodec.readRequestBody(head, input, output) }
+        val request =
+            bodyResult.getOrElse { err ->
+                writeProtocolError(output, err)
+                return false
+            }
+        return runtime.router.route(request, socket, output)
+    }
+
+    private fun handleStreamingFileUpload(
+        runtime: ActiveServerRuntime,
+        head: HttpRequestHead,
+        input: BufferedInputStream,
+        output: OutputStream,
+    ) {
+        val headerRequest = head.headerRequest
+        if (headerRequest.method != HttpRequestRouter.METHOD_POST) {
+            val response =
+                HttpResponse.textError(
+                    statusCode = 405,
+                    reasonPhrase = "Method Not Allowed",
+                    message = "Allowed methods: POST",
+                    extraHeaders = mapOf("Allow" to HttpRequestRouter.METHOD_POST),
+                )
+            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
+            return
+        }
+        val handler = runtime.filesHandler
+        if (handler == null) {
+            val response =
+                HttpResponse.textError(503, "Service Unavailable", "Sandbox file upload is not configured")
+            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
+            return
+        }
+        val expect100Continue =
+            headerRequest.header("expect")?.equals("100-continue", ignoreCase = true) == true
+        handler.streamUpload(
+            queryParams = headerRequest.queryParams,
+            contentLength = head.contentLength.toLong(),
+            isChunked = head.isChunked,
+            rawBodyStream = input,
+            rawOutput = output,
+            expect100Continue = expect100Continue,
+        )
     }
 
     private fun writeProtocolError(
@@ -319,6 +385,7 @@ internal class McpServerHost(
         val sessionManager: McpSessionManager,
         val sseHub: SseEventHub,
         val router: HttpRequestRouter,
+        val filesHandler: ConsoleFilesHttpHandler?,
         private val registrySubscription: AutoCloseable,
     ) {
         @Volatile

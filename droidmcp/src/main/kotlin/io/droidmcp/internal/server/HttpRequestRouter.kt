@@ -1,5 +1,6 @@
 package io.droidmcp.internal.server
 
+import io.droidmcp.internal.console.ConsoleFilesHttpHandler
 import io.droidmcp.internal.console.ConsoleStaticHandler
 import io.droidmcp.internal.mcp.JsonRpcDispatchOutcome
 import io.droidmcp.internal.mcp.McpJsonRpcEngine
@@ -14,6 +15,8 @@ import java.net.Socket
  * - `GET /` (embedded single-file Web Console gzip/gunzip)
  * - `POST /api/v1/rpc` (Web Console JSON-RPC endpoint)
  * - `GET /api/v1/events` (Web Console real-time SSE stream)
+ * - `GET /api/v1/files/download` (streaming binary download)
+ * - `POST /api/v1/files/upload` (streaming binary upload handled before body buffering)
  */
 internal class HttpRequestRouter(
     private val config: McpServerConfig,
@@ -21,6 +24,7 @@ internal class HttpRequestRouter(
     private val sessionManager: McpSessionManager,
     private val rpcEngine: McpJsonRpcEngine,
     private val sseHub: SseEventHub,
+    private val filesHandler: ConsoleFilesHttpHandler? = null,
 ) {
     /**
      * Dispatches [request] and writes the HTTP response to [output].
@@ -38,12 +42,47 @@ internal class HttpRequestRouter(
             PATH_ROOT, PATH_INDEX_HTML -> handleConsoleRoot(request, output)
             PATH_API_RPC -> handleConsoleRpc(request, output)
             PATH_API_EVENTS -> handleConsoleEvents(request, socket, output)
+            PATH_API_FILES_DOWNLOAD -> handleConsoleFilesDownload(request, output)
+            PATH_API_FILES_UPLOAD -> handleConsoleFilesUploadFallback(request, output)
             else -> {
                 val notFound = HttpResponse.textError(404, "Not Found", "Unknown endpoint '${request.path}'")
                 SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, notFound) }
                 false
             }
         }
+
+    private fun handleConsoleFilesDownload(
+        request: HttpRequest,
+        output: OutputStream,
+    ): Boolean {
+        if (request.method != METHOD_GET) {
+            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, methodNotAllowed(METHOD_GET)) }
+            return false
+        }
+        val handler = filesHandler
+        if (handler == null) {
+            val unavailable =
+                HttpResponse.textError(503, "Service Unavailable", "Sandbox file download is not configured")
+            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, unavailable) }
+            return false
+        }
+        handler.streamDownload(request.queryParams, output)
+        return false
+    }
+
+    private fun handleConsoleFilesUploadFallback(
+        request: HttpRequest,
+        output: OutputStream,
+    ): Boolean {
+        val response =
+            if (request.method != METHOD_POST) {
+                methodNotAllowed(METHOD_POST)
+            } else {
+                HttpResponse.textError(503, "Service Unavailable", "Sandbox file upload is not configured")
+            }
+        SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
+        return false
+    }
 
     private fun handleConsoleRoot(
         request: HttpRequest,
@@ -172,6 +211,8 @@ internal class HttpRequestRouter(
         const val PATH_MCP: String = "/mcp"
         const val PATH_API_RPC: String = "/api/v1/rpc"
         const val PATH_API_EVENTS: String = "/api/v1/events"
+        const val PATH_API_FILES_DOWNLOAD: String = "/api/v1/files/download"
+        const val PATH_API_FILES_UPLOAD: String = "/api/v1/files/upload"
 
         const val METHOD_GET: String = "GET"
         const val METHOD_POST: String = "POST"
