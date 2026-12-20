@@ -8,13 +8,19 @@ plugins {
 }
 
 val generatedAssetsDir = layout.buildDirectory.dir("generated/assets")
-val generatedWebConsoleAsset = layout.buildDirectory.file("generated/assets/droidmcp/index.html.gz")
+// Packaged as .gzip (not .gz) because AGP's AssetItem.shouldBeUnGzipped unconditionally
+// gunzips and strips .gz assets during asset merging.
+val generatedWebConsoleAsset = layout.buildDirectory.file("generated/assets/droidmcp/index.html.gzip")
 
 android {
     namespace = "io.droidmcp"
 
     defaultConfig {
         consumerProguardFiles("consumer-rules.pro")
+    }
+
+    androidResources {
+        noCompress += "gzip"
     }
 
     sourceSets {
@@ -54,7 +60,7 @@ val buildWebConsole =
 val verifyWebConsoleSize =
     tasks.register<VerifyWebConsoleSizeTask>("verifyWebConsoleSize") {
         group = "verification"
-        description = "Verifies that generated droidmcp/index.html.gz does not exceed 184,320 bytes (180 KB)."
+        description = "Verifies that generated droidmcp/index.html.gzip does not exceed 184,320 bytes (180 KB)."
         webConsoleAsset.set(buildWebConsole.flatMap { it.outputGzFile })
         maxSizeBytes.set(VerifyWebConsoleSizeTask.MAX_WEB_CONSOLE_BYTES)
         reportFile.set(layout.buildDirectory.file("reports/droidmcp/web-console-size.txt"))
