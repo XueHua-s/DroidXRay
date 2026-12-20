@@ -6,7 +6,35 @@ pre-commit:
       run: pnpm exec biome check --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
     spotless:
       glob: "*.{kt,kts}"
-      run: ./gradlew spotlessCheck
+      run: |
+        if [ -z "${JAVA_HOME:-}" ]; then
+          jdk_ver="$(cat .java-version 2>/dev/null || echo 21)"
+          if command -v jenv >/dev/null 2>&1 && p="$(jenv prefix "$jdk_ver" 2>/dev/null)"; then
+            export JAVA_HOME="$p"
+          elif [ -x /usr/libexec/java_home ] && p="$(/usr/libexec/java_home -v "$jdk_ver" 2>/dev/null)"; then
+            export JAVA_HOME="$p"
+          fi
+        fi
+        java_bin="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+        if ! command -v "$java_bin" >/dev/null 2>&1; then
+          echo "[droidmcp-hook] No usable JDK found (JAVA_HOME='${JAVA_HOME:-}'). Set JAVA_HOME to JDK 17-21 (or .java-version) and retry." >&2
+          exit 1
+        fi
+        java_major="$("$java_bin" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)"
+        if [ -n "$java_major" ] && { [ "$java_major" -lt 17 ] || [ "$java_major" -gt 21 ]; }; then
+          echo "[droidmcp-hook] Gradle requires JDK 17-21 (found JDK $java_major). Set JAVA_HOME to JDK 21 and retry." >&2
+          exit 1
+        fi
+        if [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && [ ! -f local.properties ]; then
+          for d in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
+            [ -d "$d" ] && export ANDROID_HOME="$d" && break
+          done
+        fi
+        if [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && [ ! -f local.properties ]; then
+          echo "[droidmcp-hook] ANDROID_HOME is not set and local.properties is missing. Export ANDROID_HOME and retry." >&2
+          exit 1
+        fi
+        ./gradlew spotlessCheck
     file-lines:
       run: python3 .agents/skills/atomic-development/scripts/check_file_lines.py --changed-only
 
@@ -21,4 +49,32 @@ pre-push:
     typecheck:
       run: pnpm typecheck
     noop-api-parity:
-      run: ./gradlew verifyNoopApiParity
+      run: |
+        if [ -z "${JAVA_HOME:-}" ]; then
+          jdk_ver="$(cat .java-version 2>/dev/null || echo 21)"
+          if command -v jenv >/dev/null 2>&1 && p="$(jenv prefix "$jdk_ver" 2>/dev/null)"; then
+            export JAVA_HOME="$p"
+          elif [ -x /usr/libexec/java_home ] && p="$(/usr/libexec/java_home -v "$jdk_ver" 2>/dev/null)"; then
+            export JAVA_HOME="$p"
+          fi
+        fi
+        java_bin="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+        if ! command -v "$java_bin" >/dev/null 2>&1; then
+          echo "[droidmcp-hook] No usable JDK found (JAVA_HOME='${JAVA_HOME:-}'). Set JAVA_HOME to JDK 17-21 (or .java-version) and retry." >&2
+          exit 1
+        fi
+        java_major="$("$java_bin" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)"
+        if [ -n "$java_major" ] && { [ "$java_major" -lt 17 ] || [ "$java_major" -gt 21 ]; }; then
+          echo "[droidmcp-hook] Gradle requires JDK 17-21 (found JDK $java_major). Set JAVA_HOME to JDK 21 and retry." >&2
+          exit 1
+        fi
+        if [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && [ ! -f local.properties ]; then
+          for d in "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
+            [ -d "$d" ] && export ANDROID_HOME="$d" && break
+          done
+        fi
+        if [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && [ ! -f local.properties ]; then
+          echo "[droidmcp-hook] ANDROID_HOME is not set and local.properties is missing. Export ANDROID_HOME and retry." >&2
+          exit 1
+        fi
+        ./gradlew verifyNoopApiParity
