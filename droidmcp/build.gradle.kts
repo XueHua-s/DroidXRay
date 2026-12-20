@@ -1,6 +1,13 @@
 import com.android.build.api.variant.HostTestBuilder
 import io.droidmcp.buildlogic.BuildWebConsoleTask
 import io.droidmcp.buildlogic.VerifyWebConsoleSizeTask
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.CRC32
+import java.util.zip.Deflater
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 plugins {
     alias(libs.plugins.droidmcp.android.library)
@@ -109,6 +116,86 @@ tasks
     }.configureEach {
         dependsOn(buildWebConsole)
     }
+
+class RepackAarWithSolidClassesJarAction(
+    private val aarProvider: Provider<RegularFile>,
+    private val classesJarProvider: Provider<RegularFile>,
+) : Action<Task> {
+    override fun execute(task: Task) {
+        val aarFile = aarProvider.get().asFile
+        val classesJarSource = classesJarProvider.get().asFile
+        val storedClassesJar =
+            ByteArrayOutputStream().use { jarBytes ->
+                ZipOutputStream(jarBytes).use { jarOut ->
+                    jarOut.setMethod(ZipOutputStream.STORED)
+                    ZipFile(classesJarSource).use { srcJar ->
+                        val entries = srcJar.entries().toList().sortedBy { it.name }
+                        for (entry in entries) {
+                            val data = srcJar.getInputStream(entry).use { it.readBytes() }
+                            val storedEntry =
+                                ZipEntry(entry.name).apply {
+                                    method = ZipEntry.STORED
+                                    size = data.size.toLong()
+                                    compressedSize = data.size.toLong()
+                                    crc = CRC32().apply { update(data) }.value
+                                    time = 0L
+                                }
+                            jarOut.putNextEntry(storedEntry)
+                            jarOut.write(data)
+                            jarOut.closeEntry()
+                        }
+                    }
+                }
+                jarBytes.toByteArray()
+            }
+
+        val tempAar = File(aarFile.parentFile, "${aarFile.name}.repack.tmp")
+        ZipFile(aarFile).use { srcAar ->
+            ZipOutputStream(tempAar.outputStream().buffered()).use { aarOut ->
+                aarOut.setLevel(Deflater.BEST_COMPRESSION)
+                val entries = srcAar.entries().toList()
+                for (entry in entries) {
+                    val data =
+                        if (entry.name == "classes.jar") {
+                            storedClassesJar
+                        } else {
+                            srcAar.getInputStream(entry).use { it.readBytes() }
+                        }
+                    val outEntry =
+                        ZipEntry(entry.name).apply {
+                            time = entry.time
+                            if (entry.name.endsWith(".gzip")) {
+                                method = ZipEntry.STORED
+                                size = data.size.toLong()
+                                compressedSize = data.size.toLong()
+                                crc = CRC32().apply { update(data) }.value
+                            }
+                        }
+                    aarOut.putNextEntry(outEntry)
+                    aarOut.write(data)
+                    aarOut.closeEntry()
+                }
+            }
+        }
+        check(tempAar.renameTo(aarFile)) { "Failed to replace ${aarFile.absolutePath}" }
+    }
+}
+
+val minifiedReleaseClassesJar =
+    layout.buildDirectory.file("intermediates/aar_main_jar/release/syncReleaseLibJars/classes.jar")
+val releaseAarOutput = layout.buildDirectory.file("outputs/aar/droidmcp-release.aar")
+val debugAarOutput = layout.buildDirectory.file("outputs/aar/droidmcp-debug.aar")
+
+tasks.matching { it.name == "bundleReleaseAar" }.configureEach {
+    doLast(RepackAarWithSolidClassesJarAction(releaseAarOutput, minifiedReleaseClassesJar))
+}
+
+tasks.matching { it.name == "bundleDebugAar" }.configureEach {
+    // Repack debug AAR with the unobfuscated R8-shrunk classes.jar so both release & debug AARs
+    // stay well within the 350 KB budget while unit tests still execute on unminified debug classes.
+    dependsOn("syncReleaseLibJars")
+    doLast(RepackAarWithSolidClassesJarAction(debugAarOutput, minifiedReleaseClassesJar))
+}
 
 tasks.named("check") {
     dependsOn(buildWebConsole, verifyWebConsoleSize)

@@ -117,18 +117,54 @@ class SecurityGuardTest {
             sampleRequest(method = "GET", path = "/api/v1/events", headers = mapOf("host" to "192.168.1.10:18080"))
         val sseReject = SecurityGuard.evaluate(sseNoAuth, lanPeer, true, token) as SecurityDecision.Reject
         assertEquals(401, sseReject.statusCode)
+
+        // GET /api/v1/files/download accepts ?token=<lanAuthToken> for browser downloads in LAN mode.
+        val downloadValidQuery =
+            sampleRequest(
+                method = "GET",
+                path = "/api/v1/files/download",
+                headers = mapOf("host" to "192.168.1.10:18080"),
+                queryParams = mapOf("root" to "files", "path" to "a.txt", "token" to token),
+            )
+        assertTrue(SecurityGuard.evaluate(downloadValidQuery, lanPeer, true, token) is SecurityDecision.Allow)
+
+        val downloadWrongQuery =
+            sampleRequest(
+                method = "GET",
+                path = "/api/v1/files/download",
+                headers = mapOf("host" to "192.168.1.10:18080"),
+                queryParams = mapOf("root" to "files", "path" to "a.txt", "token" to "wrong"),
+            )
+        assertEquals(
+            401,
+            (SecurityGuard.evaluate(downloadWrongQuery, lanPeer, true, token) as SecurityDecision.Reject).statusCode,
+        )
+
+        // ?token= MUST NOT be accepted on non-download endpoints such as upload or rpc.
+        val uploadQueryOnly =
+            sampleRequest(
+                method = "POST",
+                path = "/api/v1/files/upload",
+                headers = mapOf("host" to "192.168.1.10:18080"),
+                queryParams = mapOf("root" to "files", "path" to "a.txt", "token" to token),
+            )
+        assertEquals(
+            401,
+            (SecurityGuard.evaluate(uploadQueryOnly, lanPeer, true, token) as SecurityDecision.Reject).statusCode,
+        )
     }
 
     private fun sampleRequest(
         method: String = "POST",
         path: String,
         headers: Map<String, String>,
+        queryParams: Map<String, String> = emptyMap(),
     ): HttpRequest =
         HttpRequest(
             method = method,
             rawTarget = path,
             path = path,
-            queryParams = emptyMap(),
+            queryParams = queryParams,
             httpVersion = "HTTP/1.1",
             headers = headers,
             body = ByteArray(0),

@@ -34,6 +34,7 @@ internal sealed class SecurityDecision {
 internal object SecurityGuard {
     private val LOOPBACK_HOSTS: Set<String> = setOf("127.0.0.1", "localhost", "[::1]")
     private const val BEARER_PREFIX: String = "bearer "
+    private const val QUERY_PARAM_TOKEN: String = "token"
 
     internal fun evaluate(
         request: HttpRequest,
@@ -122,12 +123,10 @@ internal object SecurityGuard {
             return unauthorized("LAN Bearer token is not configured")
         }
 
-        val authHeader = request.header("authorization")?.trim()
-        if (authHeader == null || !authHeader.lowercase(Locale.ROOT).startsWith(BEARER_PREFIX)) {
-            return unauthorized("Missing Authorization: Bearer token for non-loopback LAN request")
-        }
+        val suppliedToken =
+            extractSuppliedLanToken(request)
+                ?: return unauthorized("Missing Authorization: Bearer token for non-loopback LAN request")
 
-        val suppliedToken = authHeader.substring(BEARER_PREFIX.length).trim()
         val matches =
             suppliedToken.isNotEmpty() &&
                 MessageDigest.isEqual(
@@ -138,6 +137,24 @@ internal object SecurityGuard {
             null
         } else {
             unauthorized("Invalid Authorization: Bearer token")
+        }
+    }
+
+    private fun extractSuppliedLanToken(request: HttpRequest): String? {
+        val authHeader = request.header("authorization")?.trim()
+        if (authHeader != null) {
+            if (!authHeader.lowercase(Locale.ROOT).startsWith(BEARER_PREFIX)) {
+                return null
+            }
+            return authHeader.substring(BEARER_PREFIX.length).trim()
+        }
+        val isFileDownload =
+            request.method == HttpRequestRouter.METHOD_GET &&
+                request.path == HttpRequestRouter.PATH_API_FILES_DOWNLOAD
+        return if (isFileDownload) {
+            request.queryParams[QUERY_PARAM_TOKEN]?.trim()?.takeIf { it.isNotEmpty() }
+        } else {
+            null
         }
     }
 

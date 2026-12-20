@@ -24,6 +24,7 @@ internal class OverviewRuntimeState(
     val registeredDataStoreNames: Collection<String>,
     val registeredSqliteNames: Collection<String>,
     val isOkHttpAttached: Boolean,
+    val discoveredMmkvStoreNames: Collection<String> = emptyList(),
 )
 
 /**
@@ -115,7 +116,7 @@ internal class AppOverviewTool(
                         sqliteDatabases = sqliteList,
                         sharedPreferences = sharedPrefs,
                         dataStores = state.registeredDataStoreNames.sorted(),
-                        mmkvStores = emptyList(),
+                        mmkvStores = state.discoveredMmkvStoreNames.distinct().sorted(),
                     ),
                 probes =
                     OverviewDiscovery.buildProbeMatrix(
