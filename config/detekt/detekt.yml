@@ -1,0 +1,53 @@
+build:
+  maxIssues: 0
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+complexity:
+  LongMethod:
+    threshold: 80
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 10
+  TooManyFunctions:
+    thresholdInFiles: 20
+    thresholdInClasses: 20
+    thresholdInInterfaces: 15
+    thresholdInObjects: 20
+
+exceptions:
+  active: true
+  # Guardrail (docs/08 §1.4): forbid raw catch(Throwable) / catch(Error) everywhere
+  # except SafeCatcher.kt, which enforces CancellationException + fatal Error rethrow.
+  TooGenericExceptionCaught:
+    active: true
+    excludes: ['**/internal/util/SafeCatcher.kt']
+    exceptionNames:
+      - 'Error'
+      - 'Throwable'
+    allowedExceptionNameRegex: '^$'
+  TooGenericExceptionThrown:
+    active: true
+    exceptionNames:
+      - 'Error'
+      - 'Throwable'
+  SwallowedException:
+    active: true
+  PrintStackTrace:
+    active: true
+
+style:
+  ForbiddenComment:
+    active: false
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    maxLineLength: 120
+  ReturnCount:
+    max: 4
+    excludeGuardClauses: true
+  WildcardImport:
+    active: true
+    excludeImports: []

@@ -1,0 +1,6 @@
+-keep class io.droidmcp.internal.startup.DroidMcpInitializer { *; }
+-dontwarn okhttp3.**
+-dontwarn androidx.datastore.**
+-dontwarn androidx.sqlite.**
+-dontwarn androidx.compose.ui.**
+-dontwarn com.tencent.mmkv.**
