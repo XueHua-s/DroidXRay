@@ -95,7 +95,7 @@ DroidMcpSqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase
 
 | 文档 | 核心主题 |
 | :--- | :--- |
-| [AGENTS.md](AGENTS.md) | 仓库级 AI 编码宪章、绝对工程红线与并发纪律（`CLAUDE.md` 软链接指向此文件） |
+| [AGENTS.md](AGENTS.md) | 仓库级 AI 编码宪章、北极星愿景、绝对工程红线与 `.agents/skills/` 技能索引（`CLAUDE.md` 软链接指向此文件） |
 | [docs/README.md](docs/README.md) | 文档中心总览、上下游依赖拓扑与分角色阅读路线 |
 | [docs/01-PRD-and-Scope.md](docs/01-PRD-and-Scope.md) | 产品背景、MVP V1.0 范围、反目标清单与核心 SLO 指标 |
 | [docs/02-Public-API-and-DX.md](docs/02-Public-API-and-DX.md) | 冻结的公开 Kotlin API 契约、桥接类物理拆分原则与错误分级 |

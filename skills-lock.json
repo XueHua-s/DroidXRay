@@ -1,0 +1,61 @@
+{
+  "skills": {
+    "anr-audit-and-fix": {
+      "commit": "8e780adf75c24cefcd8d0f239c4b9cd0a4227724",
+      "computedHash": "ab13efcb3b7816b3a0bcbe54245383c85973c87173cb60f3087ee31f2619a54e",
+      "skillPath": "performance/anr-audit-and-fix/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "kotlin-api-design": {
+      "commit": "63bde7b55e7b7ea72bdb34b3c5be22264b026506",
+      "computedHash": "06b6e79a06851f2e7c20ac2a35b67cbc31759e3b1816fc4d477f8276feeef3bb",
+      "skillPath": "skills/kotlin-api-design/SKILL.md",
+      "source": "chrisbanes/skills",
+      "sourceType": "github"
+    },
+    "mcp-builder": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285",
+      "skillPath": "skills/mcp-builder/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "r8-analyzer": {
+      "commit": "8e780adf75c24cefcd8d0f239c4b9cd0a4227724",
+      "computedHash": "eb942c0d84fc4022878f040dceb11be044d9ce8a8cf5d14bf5aebed867a3ac96",
+      "skillPath": "performance/r8-analyzer/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "release-kotlin-library": {
+      "commit": "63bde7b55e7b7ea72bdb34b3c5be22264b026506",
+      "computedHash": "855dda568e812343800b0ae77ec79a54295d457e04a362bf3dd85b5994933bbd",
+      "skillPath": "skills/release-kotlin-library/SKILL.md",
+      "source": "chrisbanes/skills",
+      "sourceType": "github"
+    },
+    "software-design-philosophy": {
+      "commit": "a060189f9381540537d899f44761ed08e5e7fa53",
+      "computedHash": "f2f5a2f4e131cc7b8b29e05c80321b56b933ef6a00189725306a745e7b5dc122",
+      "skillPath": "software-design-philosophy/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
+    },
+    "vite": {
+      "commit": "33347c73b1227a4e15ee653fc4d617ac2e820b86",
+      "computedHash": "db9eea82d8bf6ce0f60a4a1d94a626c718df7d97160b5f1d5b150647e0c401b3",
+      "skillPath": "skills/vite/SKILL.md",
+      "source": "antfu/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

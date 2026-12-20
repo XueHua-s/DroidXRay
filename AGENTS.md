@@ -1,42 +1,42 @@
 # DroidMCP 全局编码宪章 (AGENTS.md)
 
-本文件适用于人类开发者及所有 AI 编码代理（Claude Code / Cursor / Codex / Windsurf / Gemini）。在修改或新增任何代码前，必须严格遵守以下工程边界与架构铁律。
+本文件适用于人类开发者与所有 AI 编码代理（Claude Code / Cursor / Codex / Windsurf / Gemini）。遵循“短指令 + 按需加载技能”原则：本文件仅保留项目北极星愿景、不可违背的工程红线与无法从代码推断的仓库约定；领域工作流按需读取 `.agents/skills/`。
 
-## 1. 项目一句话定位
+## 1. 项目愿景与北极星
 
-`DroidMCP` 是一个通过 `debugImplementation` 零侵入嵌入 Android 应用进程内部的调试运行时：同时向 AI 编程助手暴露标准 **MCP (Model Context Protocol)** 工具集端点，并向人类开发者提供单文件 **现代 Web 调试工作台**（实时检视与操控 Network & Mock、SQLite/Room、SharedPreferences/DataStore/MMKV、沙盒文件、Logcat 与 View/Compose 语义树）。
+`DroidMCP` 是一行 `debugImplementation` 即可嵌入 Android 应用进程内部的轻量调试运行时（Release 包使用无负担空壳 `droidmcp-noop`）。应用启动后免 Root 通过 `adb forward`（或可选局域网鉴权）在同一端口同时提供：
+
+* **给 AI 编程助手的进程内“透视眼”（MCP Streamable HTTP）**：让 Claude Code / Cursor 直接检视 Room/SQLite 实时表数据、读写 DataStore/MMKV/SP 键值、拉取失败 OkHttp 完整报文、检视 View/Compose 语义树并现场注入接口 Mock，终结外部 `adb` 只能慢速截屏的“半盲”调试。
+* **给人类开发者的现代本地调试台（单文件 Web Inspector）**：浏览器即开即用的现代版 `Android-Debug-Database`，零桌面端安装、零原生 C++ 依赖冲突。
+* **首屏 5 秒北极星验收**：用户在真机点击登录无响应 → 终端对 AI 说“刚点登录没反应，帮我查原因” → AI 通过 DroidMCP 在秒级抓出 OkHttp `401` 与 MMKV 过期/空 Token，现场定位并修复代码。完整原始愿景见 `.agents/skills/droidmcp-project/references/origin-vision.md`。
 
 ## 2. 绝对工程红线（违反即阻断合并）
 
-1. **生产环境零泄漏（Zero Production Footprint）**
-   * `:droidmcp-noop` 模块严禁包含任何网络 Socket、反射、磁盘 I/O、线程创建、`AndroidManifest` 权限/组件声明或运行时第三方传递依赖。
-   * `:droidmcp`（Debug 核心包）与 `:droidmcp-noop`（Release 空壳包）的 **Public Kotlin/Java 二进制签名（`.api` 文件）必须 100% 字节级一致**，任何 API 变更必须通过 `./gradlew verifyNoopApiParity`。
-2. **宿主绝对免崩溃与可选依赖类隔离（Host Never Crashes & Classpath Isolation）**
-   * 所有对宿主可选框架（`OkHttp`、`Room/AndroidX SQLite`、`DataStore`、`MMKV`、`Compose UI`）的引用必须声明为 Gradle `compileOnly`。
-   * **严禁在核心入口类 `DroidMcp` 的方法签名中直接暴露任何 `compileOnly` 第三方类型**！涉及第三方类型的公开桥接 API 必须拆分至独立的门面类（`DroidMcpOkHttp`、`DroidMcpDataStore`、`DroidMcpSqlite`），内部探针实现也必须经过 `ClassPresenceGate` 预检后再按需加载独立桥接类，彻底杜绝宿主缺失某库时触发 `NoClassDefFoundError` 或 `VerifyError`。
-   * 严禁吞掉协程 `CancellationException`；严禁捕获 `OutOfMemoryError` / `StackOverflowError` 等致命 JVM `Error`，但必须隔离捕获 `LinkageError` 子类中的 `NoClassDefFoundError` / `NoSuchMethodError`（防宿主三方库版本极端不兼容）并将对应探针优雅降级为 `UNAVAILABLE`。
-3. **零强制第三方传递依赖冲突**
-   * `:droidmcp` 的公开与传递 `implementation` 依赖仅限 Kotlin 标准库与 `androidx.startup:startup-runtime`。
-   * 嵌入式 HTTP/SSE/WebSocket 服务与 JSON 序列化必须采用基于 JDK / Android 原生 API（`java.net.ServerSocket`、`org.json.*`）的零外部依赖实现，严禁引入 Ktor、Netty、Gson、Jackson 或 `kotlinx-serialization` 污染宿主依赖树。
-4. **安全回环绑定与防 DNS Rebinding 攻击**
-   * 内置服务端默认仅绑定 `127.0.0.1`（通过 `adb forward tcp:18080 tcp:18080` 访问）。
-   * **强制校验 `Host` 与 `Origin` 请求头**：回环模式下仅接受 `Host` 为 `localhost` / `127.0.0.1` / `[::1]`（含端口），且当存在 `Origin` 头时必须同样匹配本地源，防止恶意外部网页通过浏览器发起本地端口跨站请求（DNS Rebinding / CSRF）。
-   * 仅当显式配置 `allowLanAccess = true` 时才绑定 `0.0.0.0`，此时所有 `/mcp` 与 `/api/*` 请求强制校验启动期随机生成的 Bearer Token。
-5. **大模型上下文窗口保护（Context Window Guard）**
-   * 任何 MCP Tool 返回的单次文本负载严格 `<= 32 KB`（`32_768` UTF-8 字节，可配置）。超出部分必须结构化截断并返回分页游标（`nextOffset` / `nextCursor`）与 `truncated = true` 标记。
+1. **生产环境绝对零泄漏（Zero Production Footprint）**：`:droidmcp-noop` 严禁包含网络 Socket、反射、磁盘 I/O、线程创建、任何 `AndroidManifest` 权限/组件声明或运行时第三方传递依赖；经 R8 压缩后宿主 DEX 增量 `< 2 KB`。`:droidmcp` 与 `:droidmcp-noop` 的 `.api` 二进制公共签名必须 100% 字节级一致（`./gradlew verifyNoopApiParity`）。
+2. **宿主免崩溃与 `compileOnly` 物理隔离**：可选三方生态库（OkHttp、Room/AndroidX SQLite、DataStore、MMKV、Compose UI）一律声明为 `compileOnly`。主入口 `DroidMcp` / `DroidMcpConfig` 严禁在方法签名中暴露任何三方类型；三方桥接必须拆分至独立门面类（`DroidMcpOkHttp`、`DroidMcpDataStore`、`DroidMcpSqlite`），内部探针须经 `ClassPresenceGate` 预检后再按需加载。严禁吞掉 `CancellationException` 或捕获致命 JVM `Error`（仅隔离 `NoClassDefFoundError` / `NoSuchMethodError` 并优雅降级为 `UNAVAILABLE`）。
+3. **零强制第三方传递依赖**：`:droidmcp` 的运行时 `implementation` 依赖仅限 Kotlin 标准库与 `androidx.startup:startup-runtime`；嵌入式 HTTP/SSE 微内核与 JSON 编解码采用 `java.net.ServerSocket` 与原生 `org.json.*` 自研实现，严禁引入 Ktor、Netty、Gson、Jackson 或 `kotlinx-serialization`。
+4. **安全回环绑定与防 DNS Rebinding**：默认仅绑定 `127.0.0.1`（冲突时 `18080..18099` 自动顺延），强制校验 `Host` 与 `Origin` 为本地源以阻断浏览器跨站访问；仅在 `allowLanAccess = true` 时绑定 `0.0.0.0` 并对非回环请求强制校验随机 Bearer Token。
+5. **大模型上下文窗口护栏**：任何 MCP Tool 返回的单次文本负载严格 `<= 32 KB`（`32_768` UTF-8 字节，可配置），超限必须结构化截断并附带分页游标与 `truncated = true`。
 
-## 3. Monorepo 模块职责速查
+## 3. 仓库关键约定（不可从代码自动推断）
 
-| 模块路径 | 产物类型 | 依赖与体积约束 |
-| :--- | :--- | :--- |
-| `:droidmcp` | Debug 核心 AAR | `implementation` 仅含 Kotlin Stdlib + App Startup；可选生态库一律 `compileOnly`；总 AAR `<= 350 KB` |
-| `:droidmcp-noop` | Release 空壳 AAR | `AndroidManifest.xml` 无组件无权限；经 R8 压缩后宿主增量 `< 2 KB` |
-| `web-console/` | 单文件内联 Web 调试台 | Preact + Tailwind + Vite 单文件打包并 Gzip 预压缩为 `index.html.gz`，硬上限 `<= 180 KB` |
-| `tools/mcp-stdio-bridge/` | 可选本地辅助脚本 | 零依赖 Node.js 单文件脚本，供仅支持 `stdio` 模式的旧版 MCP 客户端自动执行 `adb forward` 并桥接至 HTTP |
-| `:sample-app` | 全栈宿主验收工程 | 完整集成 Room、DataStore、MMKV、OkHttp、Compose UI 的演练与 E2E 测试宿主 |
-| `:sample-barebone` | 纯净零三方库宿主 | 不引入任何三方库的最小 Android 壳工程，专用于 CI 验证“缺失全部可选依赖时绝不崩溃” |
+* **规格驱动（SSOT）**：`docs/01`~`08` 为唯一需求、API、Schema 与验收事实来源（见 `docs/README.md`）。修改公开 API 或 MCP 工具契约前先核对 `docs/02-Public-API-and-DX.md` 与 `docs/06-Domain-Contracts-Spec.md`。
+* **编译与并发纪律**：Kotlin 2.0+ 强制开启 `explicitApi()`，`minSdk = 23` / `compileSdk = 35`。所有 Socket/文件/数据库操作运行于 `DroidMcpDispatchers.io`（4 线程后台守护池）；仅 UI 树快照限时切入主线程（目标 `< 8ms`，硬超时 `1500ms`，严禁主线程 JSON 序列化）；`DroidMcpInitializer` 通过主线程首帧末尾异步投递启动（冷启动主线程耗时 `< 3ms`）。
+* **体积硬上限**：`:droidmcp` AAR `<= 350 KB`，内嵌 Gzip 单文件 Web 控制台 `index.html.gz <= 180 KB`；网络缓存受条数与 `4 MB` 字节双封顶。
+* **原子化开发与文件行数红线**：单个生产业务代码文件**不得超过 500 行（`<= 500 LOC`）**；按深模块的知识边界拆分，切勿为了凑行数制造浅层透传文件。
+* **阶段交接优先于长会话压缩**：完成一个 Milestone 或分叉并行开发（如 Android 运行时 vs `web-console/`）时，将目标、已验证决策与精确文件路径写入简短交接备忘并开启新会话，避免长线程有损压缩。
 
-## 4. 代码风格与并发约定
+## 4. 项目技能索引（按需加载）
 
-* 语言与编译：Kotlin 2.0+，强制开启 `explicitApi()` 严格模式；`minSdk = 23`，`compileSdk = 35`。
-* 线程纪律：所有 Socket 监听、文件 I/O 与数据库查询必须在独立守护线程池 `DroidMcpDispatchers.io`（固定 4 线程，后台优先级）中运行；仅 UI 树快照允许限时切入主线程（单次主线程同步采集目标耗时 `< 8ms`，硬超时 `1500ms`，且严禁在主线程执行 JSON 序列化）。
+所有技能统一维护于 `.agents/skills/`（`.claude/skills` 软链接指向此处），仅在任务匹配时加载：
+
+* `droidmcp-project`：DroidMCP 原始愿景、文档按需路由、Milestone 1–5 垂直切片执行与阶段交接模板。
+* `atomic-development`：原子化垂直切片开发与单业务文件 `<= 500` 行约束及校验脚本。
+* `software-design-philosophy`：《软件设计的哲学》深模块设计、信息隐藏与复杂度诊断框架。
+* `kotlin-api-design`：Kotlin 显式公开 API 设计、双包 `.api` 镜像一致与 `compileOnly` 门面隔离。
+* `mcp-builder`：零依赖 Kotlin MCP Streamable HTTP 服务端与工具 Schema 设计及协议验证。
+* `r8-analyzer`：Android R8 混淆/裁剪规则审查与 Release 零体积残留校验。
+* `anr-audit-and-fix`：Android 主线程阻塞、ANR 风险静态审计与堆栈定位。
+* `vite`：`web-console/` 的 Vite + Preact + `vite-plugin-singlefile` 单文件打包与 Gzip 体积控制。
+* `frontend-design`：高密度暗黑 Web 调试台视觉规范与渲染截图自检流程。
+* `release-kotlin-library`：Maven Central 发版前校验、人工审批门禁与产物回读验证。
