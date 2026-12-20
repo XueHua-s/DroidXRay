@@ -43,5 +43,9 @@ gradlePlugin {
             id = "droidmcp.api.validation"
             implementationClass = "io.droidmcp.buildlogic.DroidMcpApiValidationPlugin"
         }
+        register("droidmcpMavenPublish") {
+            id = "droidmcp.maven.publish"
+            implementationClass = "io.droidmcp.buildlogic.DroidMcpMavenPublishPlugin"
+        }
     }
 }

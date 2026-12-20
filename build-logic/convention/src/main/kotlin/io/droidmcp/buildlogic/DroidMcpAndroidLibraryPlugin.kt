@@ -20,6 +20,7 @@ class DroidMcpAndroidLibraryPlugin : Plugin<Project> {
             }
 
             configureKotlinAndroid(project = this, strictExplicitApi = true)
+            pluginManager.apply(DroidMcpMavenPublishPlugin::class.java)
         }
     }
 }
