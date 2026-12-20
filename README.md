@@ -1,33 +1,60 @@
+<div align="center">
+
 # DroidMCP
 
-**In-process MCP debugging bridge and zero-footprint Web inspector for Android debug builds.**
+**Chrome DevTools MCP & Local Web Inspector, embedded right inside your Android Debug app.**
 
-> *Chrome DevTools MCP & Local Web Inspector, embedded right inside your Android Debug app.*
+**English** | [简体中文](README.zh-CN.md)
 
-`DroidMCP` 是一个通过 `debugImplementation` 零侵入嵌入 Android 应用进程内部的调试运行时：在同一本地回环端口（默认 `127.0.0.1:18080`）上，同时向 **Claude Code / Cursor / Windsurf / Cline** 等 AI 编程助手暴露标准 **MCP (Model Context Protocol) Streamable HTTP** 工具端点，并向人类开发者提供单文件内联 **Web 调试工作台**。
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Android API](https://img.shields.io/badge/API-23%2B-3DDC84.svg?logo=android&logoColor=white)](docs/01-PRD-and-Scope.md)
+[![Release Footprint](https://img.shields.io/badge/Release%20Footprint-%3C%202%20KB%20DEX-brightgreen.svg)](docs/07-Golden-Verification.md)
+[![MCP](https://img.shields.io/badge/MCP-Streamable%20HTTP-7C3AED.svg)](docs/06-Domain-Contracts-Spec.md)
 
-> **当前仓库状态**：已完成前期规格驱动设计（Spec-Driven Docs 基线冻结与工程宪章归档），准备进入 **Milestone 1** 脚手架与核心闭环实现阶段。
-
----
-
-## 核心定位与设计亮点
-
-- **进程内真实上下文（AI 不再“盲调”）**：突破外部 `adb` 只能截屏和拉取噪音日志的局限，直接向 AI 代理开放 6 大调试域、**14 个内置标准 MCP 工具**及宿主自定义业务工具扩展槽：
-  - **App 概览与单进程 Logcat**：进程运行态健康面板、单 PID 过滤日志与链式未捕获崩溃快照。
-  - **Network 抓包与运行时 Mock**：OkHttp 环形缓冲抓包、敏感 Header/JSON 字段脱敏、动态改状态码/报文/注入延迟。
-  - **SQLite / Room 数据库**：自动发现数据库 + 注册加密/自定义 `SupportSQLiteDatabase`，支持 DDL 内省、只读 SQL 安全查询与防全表误删事务修改。
-  - **Key-Value 存储**：统一读写原生 `SharedPreferences`、**Jetpack Preferences DataStore** 与 **Tencent MMKV**。
-  - **Sandbox 沙盒文件**：Canonical Path 防路径穿越的文件浏览、文本分段预览、二进制上传/下载与测试文件写入删除。
-  - **UI 语义树快照**：融合传统 Android `View` 树与 **Jetpack Compose Semantics** 节点树导出。
-- **生产包绝对零残留（Zero Production Footprint）**：Release 构建通过 `:droidmcp-noop` 空壳镜像实现零网络、零权限、零反射与零第三方传递依赖，经 R8 压缩后 DEX 增量 `< 2 KB`。
-- **零第三方依赖冲突与按需类隔离**：`:droidmcp` 运行时仅依赖 Kotlin Stdlib 与 `androidx.startup:startup-runtime`（自研 `ServerSocket` HTTP/SSE 微内核 + 原生 `org.json`）；可选生态库全部声明为 `compileOnly`，并通过物理拆分门面类（`DroidMcpOkHttp` / `DroidMcpDataStore` / `DroidMcpSqlite`）与 `ClassPresenceGate` 彻底杜绝 `NoClassDefFoundError`。
-- **安全默认与上下文护栏**：默认仅绑定 `127.0.0.1` 并强制校验 `Host` / `Origin` 防御 DNS Rebinding（启用局域网访问时强制 Bearer Token 鉴权）；所有 MCP 返回负载硬控 `<= 32 KB` 并自动结构化分页截断。
+</div>
 
 ---
 
-## 接入预览（API 契约已冻结）
+## Why DroidMCP?
 
-### 1. 零代码基础接入（自动启用 SQLite / SP / MMKV / Files / Logcat / UI Tree）
+When writing web apps with Claude Code or Cursor, your AI coding agent has **Chrome DevTools MCP** — it can inspect failing HTTP responses, read local storage, and walk the DOM directly.
+
+When writing Android apps, AI agents are still **half-blind**:
+- **External `adb` MCP servers** can only take slow screenshots, dump noisy global Logcat, or tap coordinates through Accessibility XML. They cannot see your in-process OkHttp payloads, Room/SQLite tables, DataStore/MMKV keys, or Compose semantics.
+- **Legacy local debuggers fall short**: `Android-Debug-Database` (8.6k stars) has been unmaintained for years and lacks Jetpack DataStore, Tencent MMKV, sandbox file upload, and live HTTP mocking. Flipper requires a heavy desktop app and frequently introduces native C++ dependency conflicts.
+
+**DroidMCP** solves both in one line of `debugImplementation` (with a zero-footprint `droidmcp-noop` stub for Release): once your app launches, a zero-dependency embedded server binds to `127.0.0.1:18080` (no root required) and serves **both** a standard **MCP Streamable HTTP** endpoint (`/mcp`) for AI agents **and** a single-file **Local Web Inspector** (`/`) for human developers.
+
+---
+
+## 5-Second Hero Demo
+
+> **Scenario**: You tap **Login** on a real device and nothing happens. Instead of hunting through Logcat or adding temporary log statements, you tell Claude Code:
+>
+> *"Just tapped Login and nothing happened, check the device and fix it."*
+
+```text
+You ──▶ Claude Code: "Just tapped Login and nothing happened, check the device and fix it."
+          │
+          ├─ 1. network_list_recent(onlyErrors = true)            [< 100 ms]
+          │     └─ Found POST /api/v1/profile -> HTTP 401 {"code":"TOKEN_EXPIRED"}
+          │
+          ├─ 2. kv_list_stores_and_keys(engine = "MMKV", storeName = "auth")
+          │     └─ Found refresh_token = "" (empty string!)
+          │
+          ├─ 3. Diagnoses AuthRepository.kt missing token persistence & patches the bug.
+          │
+          └─ 4. network_upsert_mock_rule(urlPattern = "/api/v1/profile", statusCode = 401, ...)
+                └─ Verifies the session-expired fallback dialog live on-device without recompiling!
+```
+
+---
+
+## 30-Second Quickstart
+
+### 1. Add Gradle Dependencies
+
+Zero extra code is needed to enable **SQLite / Room**, **SharedPreferences**, **MMKV**, **Sandbox Files**, **Single-PID Logs**, and **View + Compose UI Hierarchy** via AndroidX `App Startup`:
 
 ```kotlin
 dependencies {
@@ -36,7 +63,7 @@ dependencies {
 }
 ```
 
-App 启动后，Logcat 将打印可直接复制的连接引导面板：
+Launch your Debug app — Logcat prints a ready-to-copy connection card:
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
@@ -51,15 +78,22 @@ App 启动后，Logcat 将打印可直接复制的连接引导面板：
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-### 2. 进阶接入（OkHttp 抓包/Mock、DataStore/加密库注册与全局配置）
+### 2. Optional 1-Liners (OkHttp, DataStore, Encrypted SQLite & Custom AI Tools)
+
+All optional ecosystem bridges live in physically isolated facades (`compileOnly`) so hosts without OkHttp, DataStore, or SQLite never hit `NoClassDefFoundError`. In Release builds (`droidmcp-noop`), every call compiles down to a stateless no-op:
 
 ```kotlin
-// 1. 挂载 OkHttp 抓包与运行时在线 Mock 拦截器（独立桥接类，Release 下为直通空操作）
+// 1. Capture OkHttp traffic + enable live runtime HTTP mocking
 val okHttpClient = OkHttpClient.Builder()
     .addInterceptor(DroidMcpOkHttp.interceptor())
     .build()
 
-// 2. （可选）在 Application.onCreate 中定制端口、脱敏规则或业务自定义 AI 工具
+// 2. Register Jetpack Preferences DataStore or encrypted/in-memory Room/SQLite DBs
+//    (Standard unencrypted Room/SQLite DBs in context.databaseList() are auto-discovered!)
+DroidMcpDataStore.register("user_prefs", context.userPreferencesDataStore)
+DroidMcpSqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase)
+
+// 3. Customize port, redaction rules, or LAN access in Application.onCreate()
 DroidMcp.configure {
     port = 18080
     allowLanAccess = false
@@ -68,58 +102,156 @@ DroidMcp.configure {
     redactJsonKeys("password", "access_token", "refresh_token")
 }
 
-// 3. （可选）注册 Jetpack Preferences DataStore 或加密/内存 Room 数据库实例
-DroidMcpDataStore.register("user_prefs", context.userPreferencesDataStore)
-DroidMcpSqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase)
+// 4. Expose domain-specific debug actions directly to your AI agent & Web Console
+DroidMcp.registerCustomTool(
+    name = "app_switch_env",
+    description = "Switch API environment (staging / prod) and clear auth cache",
+    inputJsonSchema = """{"type":"object","properties":{"env":{"type":"string"}},"required":["env"]}""",
+) { argsJson ->
+    // Your debug-only helper logic
+    """{"status":"switched"}"""
+}
 ```
 
-完整公开 API 签名与错误分级规范请参见 [docs/02-Public-API-and-DX.md](docs/02-Public-API-and-DX.md)。
+### 3. Connect Your AI Coding Agent
+
+Forward the device port once per USB session:
+
+```bash
+adb forward tcp:18080 tcp:18080
+```
+
+**Claude Code (Streamable HTTP):**
+
+```bash
+claude mcp add --transport http droidmcp http://localhost:18080/mcp
+```
+
+**Cursor / Windsurf (`mcp.json`):**
+
+```json
+{
+  "mcpServers": {
+    "droidmcp": {
+      "url": "http://localhost:18080/mcp"
+    }
+  }
+}
+```
+
+**Stdio Bridge Fallback (for stdio-only MCP clients):**
+
+Build the zero-dependency Node.js bridge (`pnpm --filter @droidmcp/mcp-stdio-bridge build`) and point your client at `tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs`:
+
+```json
+{
+  "mcpServers": {
+    "droidmcp": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/DroidMCP/tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs",
+        "--url",
+        "http://127.0.0.1:18080/mcp"
+      ]
+    }
+  }
+}
+```
+
+*(Pass `--token <bearer-token>` or set `DROIDMCP_TOKEN` when connecting over LAN with `allowLanAccess = true`.)*
+
+### 4. Open the Local Web Inspector
+
+Open **`http://localhost:18080`** in your browser — served directly from an embedded single-file bundle (`<= 180 KB` gzipped) with **7 dedicated panels**:
+
+1. **Overview** — Process health, PID, foreground Activity, JVM heap, active probes, and quick diagnostics.
+2. **Network & Live Mock** — Real-time SSE request stream, redacted headers/bodies, and runtime mock rule editor (override status code, body, headers, or inject latency without recompiling).
+3. **SQLite Studio** — Auto-discovered & registered Room/SQLite databases, DDL schema browser, safe SQL runner, and inline row editing.
+4. **Unified KV Inspector** — Inspect and mutate `SharedPreferences`, **Jetpack Preferences DataStore**, and **Tencent MMKV** side by side.
+5. **Sandbox Files** — Browse `filesDir`, `cacheDir`, and `externalFilesDir` with drag-and-drop binary upload, download, and text/hex preview.
+6. **UI Hierarchy Wireframe** — Interactive wireframe of the foreground Activity merging classic Android `View` trees with **Jetpack Compose Semantics** (`testTag`, bounds, clickability, text).
+7. **Single-PID Logs & Crash** — Noise-free current-process Logcat stream with level/tag filtering and persisted last uncaught crash trace.
 
 ---
 
-## 核心 SLO 基线指标
+## Built-in MCP Tools Reference (14 Tools Across 6 Domains)
 
-| 维度 | 硬性指标 |
+In addition to any dynamic tools registered via `DroidMcp.registerCustomTool(...)`, DroidMCP V1.0 ships **14 built-in MCP tools** (see [docs/06-Domain-Contracts-Spec.md](docs/06-Domain-Contracts-Spec.md) for full JSON Schemas):
+
+| Domain | Tool Name | Description |
+| :--- | :--- | :--- |
+| **Diagnostics & Logs** | `app_get_overview` | Process metadata, PID, foreground Activity, JVM memory, crash indicator, discovered DBs/KV stores, and probe status. |
+| | `logs_query_recent` | Query current-PID ring-buffered Logcat by level/tag/message plus last uncaught crash stack trace. |
+| **Network & Live Mock** | `network_list_recent` | List recent OkHttp transactions (compact summaries) with URL, method, status code, and `onlyErrors` filters. |
+| | `network_get_detail` | Fetch full redacted request/response headers, timing, and chunked body slices (`bodyOffset`) for a `requestId`. |
+| | `network_upsert_mock_rule` | Create or update a live runtime HTTP mock rule (substring or `regex:` URL match, status, body, delay, one-shot `times`). |
+| | `network_remove_mock_rules` | List active mock rules, remove a specific `ruleId`, or clear all rules (`clearAll = true`). |
+| **SQLite / Room** | `db_inspect_schema` | List all discovered/registered databases or return table/view/index DDL for a specific `dbName`. |
+| | `db_execute_query` | Execute safe read-only SQL (`SELECT`, `EXPLAIN`, whitelisted read-only `PRAGMA`) with parameterized `bindArgs` and pagination. |
+| | `db_execute_mutation` | Execute transactional `INSERT` / `UPDATE` / `DELETE` (blocks `UPDATE`/`DELETE` without `WHERE` by default). |
+| **Key-Value Storage** | `kv_list_stores_and_keys` | Enumerate `SP`, `DATASTORE`, and `MMKV` stores or paginate key-value entries with substring filtering. |
+| | `kv_mutate_entry` | `SET`, `REMOVE`, or `CLEAR_STORE` entries in SharedPreferences, Preferences DataStore, or MMKV. |
+| **Sandbox Filesystem** | `fs_list_or_read` | List private sandbox directories (`files`, `cache`, `external_files`) or read text/hex slices with canonical-path isolation. |
+| | `fs_write_or_delete` | Write UTF-8 text or Base64 test files (up to `512 KB`) or delete files/empty dirs (blocks `databases` & `shared_prefs`). |
+| **UI Semantics Tree** | `ui_dump_hierarchy` | Export the foreground Activity's merged `View` + **Jetpack Compose Semantics** hierarchy (bounds, `testTag`, text, state). |
+
+---
+
+## Production Zero-Footprint & Security Guarantees
+
+| Guarantee | Enforcement Mechanism |
 | :--- | :--- |
-| **Release 包体积增量** | `< 2 KB`（开启 R8 后趋近 `0 Bytes`，且零新增权限与组件） |
-| **Debug AAR 总包体积** | `<= 350 KB`（内嵌 Gzip 单文件 Web 控制台 `index.html.gz <= 180 KB`） |
-| **App 冷启动主线程耗时** | `< 3 ms`（主线程首帧末尾异步投递后台线程绑定 Socket） |
-| **运行时常驻内存增量** | `<= 8 MB`（网络环形缓冲条数与 `4 MB` 字节总水位双重封顶） |
-| **Android 兼容范围** | Android 6.0 (`API 23`) ~ Android 16 (`API 36`) |
+| **Byte-Identical Public API Parity** | Kotlin Binary Compatibility Validator `.api` files for `:droidmcp` and `:droidmcp-noop` are verified 100% byte-identical (`./gradlew verifyNoopApiParity`). |
+| **`< 2 KB` R8 Release DEX Delta** | `:droidmcp-noop` contains zero sockets, reflection, disk I/O, threads, Manifest permissions/providers, or transitive runtime dependencies beyond `kotlin-stdlib`. Verified by `./gradlew verifyReleaseZeroFootprint`. |
+| **Zero Dependency Bloat** | `:droidmcp` depends only on `kotlin-stdlib` and `androidx.startup:startup-runtime` (custom `ServerSocket` HTTP/SSE micro-server + native `org.json`). All optional libraries (`okhttp`, `datastore`, `sqlite`, `mmkv`, `compose`) are strictly `compileOnly` and never leak into published POMs. |
+| **Loopback & DNS-Rebinding Shield** | Binds strictly to `127.0.0.1` by default (auto-fallback `18080..18099`). Validates both `Host` and `Origin` headers to block cross-site browser attacks (`403 Forbidden`). |
+| **Optional LAN Bearer Auth** | When `allowLanAccess = true`, binds `0.0.0.0` and enforces a random `Authorization: Bearer <token>` on all non-loopback requests (`401 Unauthorized`). |
+| **Automatic Credential Redaction** | Built-in + configurable header and JSON key redaction (`Authorization`, `Cookie`, `password`, `access_token`, `refresh_token`, etc.) before data leaves the device. |
+| **32 KB Context Window Guard** | Every MCP tool payload is strictly capped at `32_768` UTF-8 bytes (configurable) with structured truncation metadata and pagination cursors. |
+| **Memory & Main-Thread Budgets** | Network ring buffer enforces both count and `4 MB` byte caps; cold start `< 3 ms` on main thread; UI tree capture hard-times-out at `1500 ms` with zero main-thread JSON serialization. |
 
----
+### Core SLO Targets
 
-## 规格驱动文档导航（Spec-Driven Docs）
-
-在编写或修改任何代码前，人类开发者与 AI 编码代理请先阅读 [AGENTS.md](AGENTS.md) 与 [文档中心导读](docs/README.md)：
-
-| 文档 | 核心主题 |
+| Metric | Target |
 | :--- | :--- |
-| [AGENTS.md](AGENTS.md) | 仓库级 AI 编码宪章、北极星愿景、绝对工程红线与 `.agents/skills/` 技能索引（`CLAUDE.md` 软链接指向此文件） |
-| [docs/README.md](docs/README.md) | 文档中心总览、上下游依赖拓扑与分角色阅读路线 |
-| [docs/01-PRD-and-Scope.md](docs/01-PRD-and-Scope.md) | 产品背景、MVP V1.0 范围、反目标清单与核心 SLO 指标 |
-| [docs/02-Public-API-and-DX.md](docs/02-Public-API-and-DX.md) | 冻结的公开 Kotlin API 契约、桥接类物理拆分原则与错误分级 |
-| [docs/03-Monorepo-Topology.md](docs/03-Monorepo-Topology.md) | Monorepo 模块拓扑、`compileOnly` 基线与 Gradle + pnpm 构建流水线 |
-| [docs/04-Technical-Architecture.md](docs/04-Technical-Architecture.md) | 运行时分层架构、嵌入式 HTTP/SSE 微内核、线程隔离与生命周期治理 |
-| [docs/05-ADR-Log.md](docs/05-ADR-Log.md) | 架构关键决策记录（ADR-001 ~ ADR-006） |
-| [docs/06-Domain-Contracts-Spec.md](docs/06-Domain-Contracts-Spec.md) | HTTP 路由、安全中间件、14 个内置 MCP 工具精确 Schema 与探针防坑细则 |
-| [docs/07-Golden-Verification.md](docs/07-Golden-Verification.md) | 黄金测试语料夹具、纯净宿主/压测 E2E 与 Release 零残留验收清单 |
-| [docs/08-Engineering-Guardrails.md](docs/08-Engineering-Guardrails.md) | 自动化 CI 门禁、R8 混淆规则与五阶段垂直切片开发里程碑 |
+| Release APK DEX delta (R8) | `< 2 KB` (zero added permissions or components) |
+| Debug AAR size | `<= 350 KB` (embedded `index.html.gzip <= 180 KB`) |
+| Cold-start main-thread overhead | `< 3 ms` |
+| Runtime resident memory overhead | `<= 8 MB` (`4 MB` hard cap on network buffer) |
+| Android compatibility | Android 6.0 (`API 23`) – Android 16 (`API 36`) |
 
 ---
 
-## 开发里程碑（Vertical Slices）
+## Local Development & Verification
 
-详细完成判定（DoD）见 [docs/08-Engineering-Guardrails.md](docs/08-Engineering-Guardrails.md)：
+Prerequisites: JDK 21, Android SDK (`compileSdk 35`, `build-tools 35.0.0`), Node.js `>= 22.12`, and `pnpm 10`.
 
-1. **Milestone 1（Day 1–3）**：Monorepo 骨架、双包 API 镜像锁（`verifyNoopApiParity`）、Release 零残留校验、HTTP/MCP 微服务器与首批基础工具（`app_get_overview`、`logs_query_recent`）。
-2. **Milestone 2（Day 4–6）**：`DroidMcpOkHttp` 抓包环形缓冲、流式/媒体跳过、敏感信息脱敏与运行时在线 Mock（4 个 `network_*` 工具）。
-3. **Milestone 3（Day 7–10）**：`ClassPresenceGate` 全栈存储与沙盒文件探针（SQLite/Room、SP/DataStore/MMKV、沙盒文件共 7 个工具）及 `:sample-barebone` 免崩验收。
-4. **Milestone 4（Day 11–14）**：`View` / Compose 语义树融合探针（`ui_dump_hierarchy`）与单文件内嵌 Web 调试台（`index.html.gz <= 180 KB`）。
-5. **Milestone 5（Day 15–17）**：`mcp-stdio-bridge` 零依赖兼容脚本、Maven Central 发布流水线、首屏演示物料与社区首发。
+```bash
+# 1. Install JS workspace dependencies (web-console + mcp-stdio-bridge)
+pnpm install --frozen-lockfile
+
+# 2. Lint, typecheck, build, and verify web-console + stdio bridge
+pnpm check
+
+# 3. Run full Android unit tests, Spotless, Detekt, API parity, and Release zero-footprint checks
+./gradlew check verifyReleaseZeroFootprint
+
+# 4. Stage Maven publications locally and verify POM dependency purity
+./gradlew publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity
+```
+
+### Architecture & Spec-Driven Docs
+
+Before contributing, read [AGENTS.md](AGENTS.md) and the Spec-Driven Docs in [docs/README.md](docs/README.md):
+
+- [docs/01-PRD-and-Scope.md](docs/01-PRD-and-Scope.md) — Product scope, non-goals, and SLO targets
+- [docs/02-Public-API-and-DX.md](docs/02-Public-API-and-DX.md) — Frozen Kotlin public API & isolated facade rules
+- [docs/04-Technical-Architecture.md](docs/04-Technical-Architecture.md) — Embedded HTTP/SSE engine & concurrency model
+- [docs/06-Domain-Contracts-Spec.md](docs/06-Domain-Contracts-Spec.md) — HTTP routes, security middleware, and all 14 MCP tool schemas
+- [docs/07-Golden-Verification.md](docs/07-Golden-Verification.md) — Golden fixtures, E2E matrix, and zero-footprint verification
 
 ---
 
 ## License
 
-本项目基于 [Apache License 2.0](LICENSE) 开源。
+Licensed under the [Apache License 2.0](LICENSE).
