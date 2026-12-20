@@ -8,6 +8,8 @@ import io.droidmcp.internal.util.DroidMcpDispatchers
 import io.droidmcp.internal.util.SafeCatcher
 import io.droidmcp.internal.util.ServerDispatchers
 import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.OutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -227,25 +229,19 @@ internal class McpServerHost(
         var handedOffToSse = false
         try {
             socket.soTimeout = runtime.config.socketTimeoutMs
-            val input = socket.getInputStream()
+            val input = BufferedInputStream(socket.getInputStream())
             val output = socket.getOutputStream()
 
-            val parseResult = SafeCatcher.runIsolated { HttpWireCodec.readRequest(input, output) }
-            val request =
-                parseResult.getOrElse { err ->
-                    val response =
-                        if (err is HttpProtocolException) {
-                            HttpResponse.textError(err.statusCode, err.reasonPhrase, err.message ?: err.reasonPhrase)
-                        } else {
-                            HttpResponse.textError(400, "Bad Request", "Malformed HTTP request")
-                        }
-                    SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
+            val headResult = SafeCatcher.runIsolated { HttpWireCodec.readRequestHead(input) }
+            val head =
+                headResult.getOrElse { err ->
+                    writeProtocolError(output, err)
                     return
                 } ?: return
 
             val security =
                 SecurityGuard.evaluate(
-                    request = request,
+                    request = head.headerRequest,
                     remoteAddress = remoteAddressResolver(socket),
                     allowLanAccess = runtime.config.allowLanAccess,
                     expectedBearerToken = runtime.authToken,
@@ -255,12 +251,32 @@ internal class McpServerHost(
                 return
             }
 
+            val bodyResult = SafeCatcher.runIsolated { HttpWireCodec.readRequestBody(head, input, output) }
+            val request =
+                bodyResult.getOrElse { err ->
+                    writeProtocolError(output, err)
+                    return
+                }
+
             handedOffToSse = runtime.router.route(request, socket, output)
         } finally {
             if (!handedOffToSse) {
                 SafeCatcher.runIsolated { socket.close() }
             }
         }
+    }
+
+    private fun writeProtocolError(
+        output: OutputStream,
+        err: Throwable,
+    ) {
+        val response =
+            if (err is HttpProtocolException) {
+                HttpResponse.textError(err.statusCode, err.reasonPhrase, err.message ?: err.reasonPhrase)
+            } else {
+                HttpResponse.textError(400, "Bad Request", "Malformed HTTP request")
+            }
+        SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
     }
 
     private fun bindWithFallback(

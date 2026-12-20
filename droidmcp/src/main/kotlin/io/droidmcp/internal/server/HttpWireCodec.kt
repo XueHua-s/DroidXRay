@@ -83,6 +83,12 @@ internal data class HttpResponse(
     }
 }
 
+internal class HttpRequestHead(
+    val headerRequest: HttpRequest,
+    val isChunked: Boolean,
+    val contentLength: Int,
+)
+
 internal class HttpProtocolException(
     val statusCode: Int,
     val reasonPhrase: String,
@@ -98,7 +104,7 @@ internal object HttpWireCodec {
     private const val MAX_REQUEST_LINE_BYTES: Int = 8_192
     private const val MAX_HEADER_COUNT: Int = 100
     private const val MAX_TOTAL_HEADER_BYTES: Int = 32_768
-    private const val DEFAULT_MAX_BODY_BYTES: Int = 2 * 1024 * 1024
+    internal const val DEFAULT_MAX_BODY_BYTES: Int = 2 * 1024 * 1024
     private const val CR: Int = '\r'.code
     private const val LF: Int = '\n'.code
 
@@ -108,6 +114,18 @@ internal object HttpWireCodec {
         maxBodyBytes: Int = DEFAULT_MAX_BODY_BYTES,
     ): HttpRequest? {
         val input = if (rawInput is BufferedInputStream) rawInput else BufferedInputStream(rawInput)
+        val head = readRequestHead(input, maxBodyBytes) ?: return null
+        return readRequestBody(head, input, rawOutput, maxBodyBytes)
+    }
+
+    /**
+     * Parses the request line and headers and enforces `Content-Length <= maxBodyBytes` before
+     * sending `100 Continue` or reading any body bytes so callers can run `SecurityGuard` first.
+     */
+    internal fun readRequestHead(
+        input: BufferedInputStream,
+        maxBodyBytes: Int = DEFAULT_MAX_BODY_BYTES,
+    ): HttpRequestHead? {
         val requestLine = readLineCrlf(input, MAX_REQUEST_LINE_BYTES) ?: return null
         if (requestLine.isEmpty()) {
             return null
@@ -125,24 +143,53 @@ internal object HttpWireCodec {
         }
 
         val headers = readHeaders(input)
-        val expect = headers["expect"]
+        val transferEncoding = headers["transfer-encoding"]?.lowercase(Locale.ROOT)
+        val isChunked = transferEncoding != null && transferEncoding.contains("chunked")
+        val contentLength =
+            if (isChunked) {
+                0
+            } else {
+                val rawLength = headers["content-length"]
+                if (rawLength != null) parseContentLength(rawLength, maxBodyBytes) else 0
+            }
+
+        val (path, queryParams) = splitTarget(rawTarget)
+        val headerRequest =
+            HttpRequest(
+                method = method,
+                rawTarget = rawTarget,
+                path = path,
+                queryParams = queryParams,
+                httpVersion = httpVersion,
+                headers = headers,
+                body = ByteArray(0),
+            )
+        return HttpRequestHead(
+            headerRequest = headerRequest,
+            isChunked = isChunked,
+            contentLength = contentLength,
+        )
+    }
+
+    internal fun readRequestBody(
+        head: HttpRequestHead,
+        input: BufferedInputStream,
+        rawOutput: OutputStream,
+        maxBodyBytes: Int = DEFAULT_MAX_BODY_BYTES,
+    ): HttpRequest {
+        val expect = head.headerRequest.headers["expect"]
         if (expect != null && expect.equals("100-continue", ignoreCase = true)) {
             rawOutput.write("HTTP/1.1 100 Continue\r\n\r\n".toByteArray(Charsets.US_ASCII))
             rawOutput.flush()
         }
 
-        val body = readBody(input, headers, maxBodyBytes)
-        val (path, queryParams) = splitTarget(rawTarget)
-
-        return HttpRequest(
-            method = method,
-            rawTarget = rawTarget,
-            path = path,
-            queryParams = queryParams,
-            httpVersion = httpVersion,
-            headers = headers,
-            body = body,
-        )
+        val body =
+            when {
+                head.isChunked -> readChunkedBody(input, maxBodyBytes)
+                head.contentLength > 0 -> readExactBytes(input, head.contentLength)
+                else -> ByteArray(0)
+            }
+        return head.headerRequest.copy(body = body)
     }
 
     internal fun writeResponse(
@@ -249,33 +296,19 @@ internal object HttpWireCodec {
         return name to value
     }
 
-    private fun readBody(
-        input: InputStream,
-        headers: Map<String, String>,
-        maxBodyBytes: Int,
-    ): ByteArray {
-        val transferEncoding = headers["transfer-encoding"]?.lowercase(Locale.ROOT)
-        if (transferEncoding != null && transferEncoding.contains("chunked")) {
-            return readChunkedBody(input, maxBodyBytes)
-        }
-
-        val contentLengthRaw = headers["content-length"] ?: return ByteArray(0)
-        val contentLength = parseContentLength(contentLengthRaw, maxBodyBytes)
-        return if (contentLength == 0) ByteArray(0) else readExactBytes(input, contentLength)
-    }
-
     private fun parseContentLength(
         rawValue: String,
         maxBodyBytes: Int,
     ): Int {
-        val parsed = rawValue.trim().toIntOrNull()
-        if (parsed == null || parsed < 0) {
+        val trimmed = rawValue.trim()
+        if (trimmed.isEmpty() || !trimmed.all { it in '0'..'9' }) {
             throw HttpProtocolException(400, "Bad Request", "Invalid Content-Length header")
         }
-        if (parsed > maxBodyBytes) {
+        val parsed = trimmed.toLongOrNull()
+        if (parsed == null || parsed > maxBodyBytes.toLong()) {
             throw HttpProtocolException(413, "Payload Too Large", "Request body exceeds $maxBodyBytes bytes")
         }
-        return parsed
+        return parsed.toInt()
     }
 
     private fun readChunkedBody(
@@ -284,13 +317,11 @@ internal object HttpWireCodec {
     ): ByteArray {
         val buffer = ByteArrayOutputStream()
         while (true) {
-            val chunkSize = readNextChunkSize(input)
+            val remainingBytes = (maxBodyBytes - buffer.size()).toLong()
+            val chunkSize = readNextChunkSize(input, remainingBytes, maxBodyBytes)
             if (chunkSize == 0) {
                 consumeTrailers(input)
                 break
-            }
-            if (buffer.size() + chunkSize > maxBodyBytes) {
-                throw HttpProtocolException(413, "Payload Too Large", "Chunked body exceeds $maxBodyBytes bytes")
             }
             buffer.write(readExactBytes(input, chunkSize))
             val terminator = readLineCrlf(input, 4)
@@ -301,16 +332,27 @@ internal object HttpWireCodec {
         return buffer.toByteArray()
     }
 
-    private fun readNextChunkSize(input: InputStream): Int {
-        val sizeLine =
-            readLineCrlf(input, MAX_REQUEST_LINE_BYTES)
-                ?: throw HttpProtocolException(400, "Bad Request", "Unexpected EOF in chunked body")
-        val hexPart = sizeLine.substringBefore(';').trim()
-        val chunkSize = hexPart.toIntOrNull(16)
-        if (chunkSize == null || chunkSize < 0) {
-            throw HttpProtocolException(400, "Bad Request", "Invalid chunk size '$hexPart'")
+    private fun readNextChunkSize(
+        input: InputStream,
+        remainingBytes: Long,
+        maxBodyBytes: Int,
+    ): Int {
+        val sizeLine = readLineCrlf(input, MAX_REQUEST_LINE_BYTES)
+        val hexPart = sizeLine?.substringBefore(';')?.trim()
+        if (hexPart.isNullOrEmpty() || !hexPart.all { isHexDigit(it) }) {
+            throw HttpProtocolException(400, "Bad Request", "Invalid chunk size '${hexPart ?: "<eof>"}'")
         }
-        return chunkSize
+        val parsed = hexPart.toLongOrNull(16)
+        if (parsed == null || parsed > remainingBytes) {
+            throw HttpProtocolException(413, "Payload Too Large", "Chunked body exceeds $maxBodyBytes bytes")
+        }
+        return parsed.toInt()
+    }
+
+    private fun isHexDigit(ch: Char): Boolean {
+        val isDigit = ch in '0'..'9'
+        val isHexAlpha = ch in 'a'..'f' || ch in 'A'..'F'
+        return isDigit || isHexAlpha
     }
 
     private fun consumeTrailers(input: InputStream) {
