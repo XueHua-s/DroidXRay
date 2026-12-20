@@ -51,6 +51,10 @@ class SafeCatcherAndUtilTest {
         val ok = SafeCatcher.runSuspendIsolated { "hello-suspend" }
         assertEquals("hello-suspend", ok.getOrNull())
 
+        val isolated = SafeCatcher.runSuspendIsolated { throw NoClassDefFoundError("missing/SuspendDep") }
+        assertTrue(isolated.isFailure)
+        assertTrue(SafeCatcher.isUnavailableError(isolated.exceptionOrNull()!!))
+
         try {
             SafeCatcher.runSuspendIsolated { throw CancellationException("suspend-cancel") }
             fail("Expected CancellationException to propagate")

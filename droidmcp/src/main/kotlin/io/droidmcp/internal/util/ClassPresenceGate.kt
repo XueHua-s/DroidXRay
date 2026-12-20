@@ -19,7 +19,10 @@ internal object ClassPresenceGate {
         }
         val defaultLoader = defaultClassLoader()
         if (classLoader === defaultLoader) {
-            return cache.computeIfAbsent(className) { checkClass(it, classLoader) }
+            return cache[className]
+                ?: checkClass(className, classLoader).also { present ->
+                    cache.putIfAbsent(className, present)
+                }
         }
         return checkClass(className, classLoader)
     }

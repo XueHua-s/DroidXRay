@@ -1,0 +1,180 @@
+package io.droidmcp.internal.server
+
+import io.droidmcp.internal.console.ConsoleStaticHandler
+import io.droidmcp.internal.mcp.JsonRpcDispatchOutcome
+import io.droidmcp.internal.mcp.McpJsonRpcEngine
+import io.droidmcp.internal.mcp.McpSessionManager
+import io.droidmcp.internal.util.SafeCatcher
+import java.io.OutputStream
+import java.net.Socket
+
+/**
+ * HTTP endpoint router for DroidMCP's single-port server (docs/06 §1.1):
+ * - `POST /mcp`, `GET /mcp`, `DELETE /mcp` (MCP Streamable HTTP)
+ * - `GET /` (embedded single-file Web Console gzip/gunzip)
+ * - `POST /api/v1/rpc` (Web Console JSON-RPC endpoint)
+ * - `GET /api/v1/events` (Web Console real-time SSE stream)
+ */
+internal class HttpRequestRouter(
+    private val config: McpServerConfig,
+    private val assetSource: ConsoleAssetSource,
+    private val sessionManager: McpSessionManager,
+    private val rpcEngine: McpJsonRpcEngine,
+    private val sseHub: SseEventHub,
+) {
+    /**
+     * Dispatches [request] and writes the HTTP response to [output].
+     *
+     * @return `true` if [socket] was handed off to [SseEventHub] and must remain open;
+     *         `false` if the caller should close [socket].
+     */
+    internal fun route(
+        request: HttpRequest,
+        socket: Socket,
+        output: OutputStream,
+    ): Boolean =
+        when (request.path) {
+            PATH_MCP -> handleMcpRoute(request, socket, output)
+            PATH_ROOT, PATH_INDEX_HTML -> handleConsoleRoot(request, output)
+            PATH_API_RPC -> handleConsoleRpc(request, output)
+            PATH_API_EVENTS -> handleConsoleEvents(request, socket, output)
+            else -> {
+                val notFound = HttpResponse.textError(404, "Not Found", "Unknown endpoint '${request.path}'")
+                SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, notFound) }
+                false
+            }
+        }
+
+    private fun handleConsoleRoot(
+        request: HttpRequest,
+        output: OutputStream,
+    ): Boolean {
+        val response =
+            if (request.method == METHOD_GET) {
+                ConsoleStaticHandler.handle(request, assetSource, config.consoleAssetPath)
+            } else {
+                methodNotAllowed("GET")
+            }
+        SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
+        return false
+    }
+
+    private fun handleConsoleRpc(
+        request: HttpRequest,
+        output: OutputStream,
+    ): Boolean {
+        val response =
+            if (request.method == METHOD_POST) {
+                dispatchJsonRpc(request)
+            } else {
+                methodNotAllowed("POST")
+            }
+        SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
+        return false
+    }
+
+    private fun handleConsoleEvents(
+        request: HttpRequest,
+        socket: Socket,
+        output: OutputStream,
+    ): Boolean {
+        if (request.method != METHOD_GET) {
+            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, methodNotAllowed("GET")) }
+            return false
+        }
+        return openSseStream(SseChannel.CONSOLE, socket, output, sessionId = null)
+    }
+
+    private fun handleMcpRoute(
+        request: HttpRequest,
+        socket: Socket,
+        output: OutputStream,
+    ): Boolean =
+        when (request.method) {
+            METHOD_POST -> {
+                val response = dispatchJsonRpc(request)
+                SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
+                false
+            }
+            METHOD_GET -> {
+                val sessionId = request.header(McpSessionManager.HEADER_SESSION_ID)
+                openSseStream(SseChannel.MCP, socket, output, sessionId = sessionId)
+            }
+            METHOD_DELETE -> {
+                val sessionId = request.header(McpSessionManager.HEADER_SESSION_ID)
+                if (!sessionId.isNullOrBlank()) {
+                    sessionManager.deleteSession(sessionId)
+                    sseHub.closeSession(sessionId)
+                }
+                SafeCatcher.runIsolated {
+                    HttpWireCodec.writeResponse(output, HttpResponse.empty(204, "No Content"))
+                }
+                false
+            }
+            else -> {
+                SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, methodNotAllowed("GET, POST, DELETE")) }
+                false
+            }
+        }
+
+    private fun dispatchJsonRpc(request: HttpRequest): HttpResponse {
+        val sessionId = request.header(McpSessionManager.HEADER_SESSION_ID)
+        return when (val outcome = rpcEngine.handle(request.bodyAsUtf8(), sessionId)) {
+            is JsonRpcDispatchOutcome.Accepted -> HttpResponse.empty(202, "Accepted")
+            is JsonRpcDispatchOutcome.JsonResponse -> {
+                val headers =
+                    if (outcome.issuedSessionId != null) {
+                        mapOf(McpSessionManager.HEADER_SESSION_ID to outcome.issuedSessionId)
+                    } else {
+                        emptyMap()
+                    }
+                HttpResponse.json(bodyJson = outcome.bodyJson, extraHeaders = headers)
+            }
+        }
+    }
+
+    private fun openSseStream(
+        channel: SseChannel,
+        socket: Socket,
+        output: OutputStream,
+        sessionId: String?,
+    ): Boolean {
+        val extraHeaders =
+            if (!sessionId.isNullOrBlank()) {
+                mapOf(McpSessionManager.HEADER_SESSION_ID to sessionId)
+            } else {
+                emptyMap()
+            }
+        val wroteHeaders =
+            SafeCatcher
+                .runIsolated {
+                    HttpWireCodec.writeSseHandshakeHeaders(output, extraHeaders)
+                    true
+                }.getOrDefault(false)
+        if (!wroteHeaders) {
+            return false
+        }
+        sseHub.register(channel = channel, socket = socket, outputStream = output, sessionId = sessionId)
+        return true
+    }
+
+    private fun methodNotAllowed(allowed: String): HttpResponse =
+        HttpResponse.textError(
+            statusCode = 405,
+            reasonPhrase = "Method Not Allowed",
+            message = "Allowed methods: $allowed",
+            extraHeaders = mapOf("Allow" to allowed),
+        )
+
+    internal companion object {
+        const val PATH_ROOT: String = "/"
+        const val PATH_INDEX_HTML: String = "/index.html"
+        const val PATH_MCP: String = "/mcp"
+        const val PATH_API_RPC: String = "/api/v1/rpc"
+        const val PATH_API_EVENTS: String = "/api/v1/events"
+
+        const val METHOD_GET: String = "GET"
+        const val METHOD_POST: String = "POST"
+        const val METHOD_DELETE: String = "DELETE"
+    }
+}

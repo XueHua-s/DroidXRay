@@ -1,5 +1,8 @@
 package io.droidmcp.internal.server
 
+import io.droidmcp.internal.mcp.McpJsonRpcEngine
+import io.droidmcp.internal.mcp.McpOutputGuard
+import io.droidmcp.internal.mcp.McpSessionManager
 import io.droidmcp.internal.mcp.McpToolRegistry
 import io.droidmcp.internal.util.DroidMcpDispatchers
 import io.droidmcp.internal.util.SafeCatcher
@@ -8,7 +11,9 @@ import org.json.JSONObject
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.security.SecureRandom
+import java.util.concurrent.Future
 
 /**
  * Lifecycle host for the embedded DroidMCP HTTP/1.1 + SSE + MCP Streamable HTTP micro-kernel.
@@ -18,11 +23,12 @@ import java.security.SecureRandom
  */
 internal class McpServerHost(
     private val dispatchers: ServerDispatchers = DroidMcpDispatchers.shared,
+    private val remoteAddressResolver: (Socket) -> InetAddress = { it.inetAddress },
 ) {
     private val lifecycleLock = Any()
 
     @Volatile
-    private var serverSocket: ServerSocket? = null
+    private var activeRuntime: ActiveServerRuntime? = null
 
     @Volatile
     private var activeConfig: McpServerConfig? = null
@@ -58,8 +64,11 @@ internal class McpServerHost(
             return port != UNBOUND_PORT && config.port != 0 && port != config.port
         }
 
+    internal val activeSseConnectionCount: Int
+        get() = activeRuntime?.sseHub?.activeConnectionCount() ?: 0
+
     internal fun isAlive(): Boolean {
-        val socket = serverSocket ?: return false
+        val socket = activeRuntime?.serverSocket ?: return false
         return !socket.isClosed && socket.isBound
     }
 
@@ -91,11 +100,12 @@ internal class McpServerHost(
         registry: McpToolRegistry? = null,
     ): Int =
         synchronized(lifecycleLock) {
+            val preservedToken = authToken
             val resolvedConfig = config ?: activeConfig ?: McpServerConfig()
             val resolvedAssets = assetSource ?: lastAssetSource ?: ConsoleAssetSource.EMPTY
             val resolvedRegistry = registry ?: lastRegistry ?: McpToolRegistry()
             stopLocked(clearLastReferences = false)
-            startLocked(resolvedConfig, resolvedAssets, resolvedRegistry)
+            startLocked(resolvedConfig, resolvedAssets, resolvedRegistry, preservedToken = preservedToken)
         }
 
     internal fun stop() {
@@ -113,16 +123,14 @@ internal class McpServerHost(
         topic: String,
         payload: JSONObject,
     ) {
-        // Wired to SseEventHub in Phase B.
-        if (topic.isBlank() || payload.length() < 0) {
-            return
-        }
+        activeRuntime?.sseHub?.publishConsoleEvent(topic, payload)
     }
 
     private fun startLocked(
         config: McpServerConfig,
         assetSource: ConsoleAssetSource,
         registry: McpToolRegistry,
+        preservedToken: String? = null,
     ): Int {
         activeConfig = config
         lastAssetSource = assetSource
@@ -131,29 +139,127 @@ internal class McpServerHost(
         val bindAddress = InetAddress.getByName(if (config.allowLanAccess) BIND_ALL_INTERFACES else BIND_LOOPBACK)
         val socket = bindWithFallback(bindAddress, config.candidatePorts()) ?: return UNBOUND_PORT
 
-        serverSocket = socket
-        actualBoundPort = socket.localPort
-        authToken =
+        val resolvedToken =
             if (config.allowLanAccess) {
-                config.lanAuthToken?.takeIf { it.isNotBlank() } ?: generateRandomToken()
+                config.lanAuthToken?.takeIf { it.isNotBlank() }
+                    ?: preservedToken?.takeIf { it.isNotBlank() }
+                    ?: generateRandomToken()
             } else {
                 null
             }
+
+        val sessionManager = McpSessionManager()
+        val outputGuard = McpOutputGuard(config.maxMcpResponseBytes)
+        val rpcEngine =
+            McpJsonRpcEngine(
+                registry = registry,
+                sessionManager = sessionManager,
+                outputGuard = outputGuard,
+                serverName = config.serverName,
+                serverVersion = config.serverVersion,
+            )
+        val sseHub =
+            SseEventHub(
+                writerExecutor = dispatchers.sseWriter,
+                maxClients = config.maxSseClients,
+                keepAliveIntervalMs = config.sseKeepAliveIntervalMs,
+            )
+        val router = HttpRequestRouter(config, assetSource, sessionManager, rpcEngine, sseHub)
+        val registrySubscription = registry.addChangeListener { sseHub.broadcastToolsListChanged() }
+
+        val runtime =
+            ActiveServerRuntime(
+                serverSocket = socket,
+                config = config,
+                authToken = resolvedToken,
+                sessionManager = sessionManager,
+                sseHub = sseHub,
+                router = router,
+                registrySubscription = registrySubscription,
+            )
+
+        activeRuntime = runtime
+        actualBoundPort = socket.localPort
+        authToken = resolvedToken
+        sseHub.startKeepAlive()
+
+        runtime.acceptFuture =
+            SafeCatcher.runIsolatedOrNull {
+                dispatchers.acceptor.submit { acceptLoop(runtime) }
+            }
+
         return actualBoundPort
     }
 
     private fun stopLocked(clearLastReferences: Boolean) {
-        val socket = serverSocket
-        serverSocket = null
+        val runtime = activeRuntime
+        activeRuntime = null
         actualBoundPort = UNBOUND_PORT
         authToken = null
-        if (socket != null) {
-            SafeCatcher.runIsolated { socket.close() }
-        }
+        runtime?.shutdown()
         if (clearLastReferences) {
             activeConfig = null
             lastAssetSource = null
             lastRegistry = null
+        }
+    }
+
+    private fun acceptLoop(runtime: ActiveServerRuntime) {
+        val serverSocket = runtime.serverSocket
+        while (!runtime.stopped && !serverSocket.isClosed) {
+            val client = SafeCatcher.runIsolatedOrNull { serverSocket.accept() } ?: continue
+            val dispatched =
+                SafeCatcher
+                    .runIsolated {
+                        dispatchers.io.execute { handleConnection(runtime, client) }
+                        true
+                    }.getOrDefault(false)
+            if (!dispatched) {
+                SafeCatcher.runIsolated { client.close() }
+            }
+        }
+    }
+
+    private fun handleConnection(
+        runtime: ActiveServerRuntime,
+        socket: Socket,
+    ) {
+        var handedOffToSse = false
+        try {
+            socket.soTimeout = runtime.config.socketTimeoutMs
+            val input = socket.getInputStream()
+            val output = socket.getOutputStream()
+
+            val parseResult = SafeCatcher.runIsolated { HttpWireCodec.readRequest(input, output) }
+            val request =
+                parseResult.getOrElse { err ->
+                    val response =
+                        if (err is HttpProtocolException) {
+                            HttpResponse.textError(err.statusCode, err.reasonPhrase, err.message ?: err.reasonPhrase)
+                        } else {
+                            HttpResponse.textError(400, "Bad Request", "Malformed HTTP request")
+                        }
+                    SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
+                    return
+                } ?: return
+
+            val security =
+                SecurityGuard.evaluate(
+                    request = request,
+                    remoteAddress = remoteAddressResolver(socket),
+                    allowLanAccess = runtime.config.allowLanAccess,
+                    expectedBearerToken = runtime.authToken,
+                )
+            if (security is SecurityDecision.Reject) {
+                SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, security.toHttpResponse()) }
+                return
+            }
+
+            handedOffToSse = runtime.router.route(request, socket, output)
+        } finally {
+            if (!handedOffToSse) {
+                SafeCatcher.runIsolated { socket.close() }
+            }
         }
     }
 
@@ -190,10 +296,36 @@ internal class McpServerHost(
         return builder.toString()
     }
 
+    private class ActiveServerRuntime(
+        val serverSocket: ServerSocket,
+        val config: McpServerConfig,
+        val authToken: String?,
+        val sessionManager: McpSessionManager,
+        val sseHub: SseEventHub,
+        val router: HttpRequestRouter,
+        private val registrySubscription: AutoCloseable,
+    ) {
+        @Volatile
+        var stopped: Boolean = false
+
+        @Volatile
+        var acceptFuture: Future<*>? = null
+
+        fun shutdown() {
+            stopped = true
+            SafeCatcher.runIsolated { registrySubscription.close() }
+            SafeCatcher.runIsolated { serverSocket.close() }
+            acceptFuture?.cancel(true)
+            sseHub.closeAll()
+            sessionManager.clear()
+        }
+    }
+
     internal companion object {
         const val UNBOUND_PORT: Int = -1
         const val BIND_LOOPBACK: String = "127.0.0.1"
         const val BIND_ALL_INTERFACES: String = "0.0.0.0"
+
         private const val ACCEPT_BACKLOG: Int = 32
         private const val LAN_TOKEN_BYTES: Int = 16
         private val HEX_CHARS: CharArray = "0123456789abcdef".toCharArray()
