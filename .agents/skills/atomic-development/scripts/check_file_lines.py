@@ -40,20 +40,30 @@ def is_ignored(rel_path: Path, include_tests: bool) -> bool:
 def collect_files(root: Path, changed_only: bool, include_tests: bool) -> list[Path]:
     if changed_only:
         proc = subprocess.run(
-            ["git", "-C", str(root), "status", "--porcelain"],
+            ["git", "-C", str(root), "status", "--porcelain", "-z", "-uall"],
             capture_output=True,
-            text=True,
             check=False,
         )
         if proc.returncode != 0:
-            print(f"error: git status failed: {proc.stderr.strip()}", file=sys.stderr)
+            err = proc.stderr.decode("utf-8", errors="replace").strip()
+            print(f"error: git status failed: {err}", file=sys.stderr)
             sys.exit(2)
         candidates: list[Path] = []
-        for line in proc.stdout.splitlines():
-            if not line or line.startswith(" D") or line.startswith("D "):
+        entries = proc.stdout.split(b"\0")
+        idx = 0
+        while idx < len(entries):
+            raw = entries[idx]
+            idx += 1
+            if not raw or len(raw) < 4:
                 continue
-            raw_path = line[3:].split(" -> ")[-1].strip()
-            rel = Path(raw_path)
+            status = raw[:2].decode("ascii", errors="replace")
+            path_bytes = raw[3:]
+            # For renames/copies in -z mode, the next NUL token is the original path.
+            if status[0] in ("R", "C") or status[1] in ("R", "C"):
+                idx += 1
+            if "D" in status:
+                continue
+            rel = Path(path_bytes.decode("utf-8", errors="surrogateescape"))
             full = root / rel
             if full.is_file() and not is_ignored(rel, include_tests):
                 candidates.append(rel)

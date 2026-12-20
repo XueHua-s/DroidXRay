@@ -1,249 +1,41 @@
-# MCP Server Best Practices
+# MCP Server Best Practices (DroidMCP Reference)
 
-## Quick Reference
+## Naming Conventions
 
-### Server Naming
-- **Python**: `{service}_mcp` (e.g., `slack_mcp`)
-- **Node/TypeScript**: `{service}-mcp-server` (e.g., `slack-mcp-server`)
+- **Tool names**: Use `snake_case` with domain prefix `{domain}_{action}_{target}` (e.g., `network_list_recent`, `db_execute_query`, `kv_mutate_entry`, `fs_write_or_delete`, `ui_dump_hierarchy`).
+- **Frozen V1 surface**: Keep DroidMCP's 14 built-in tools aligned with `docs/06-Domain-Contracts-Spec.md`; custom host tools added via `DroidMcp.registerCustomTool` must match `^[a-z][a-z0-9_]{2,48}$`.
 
-### Tool Naming
-- Use snake_case with service prefix
-- Format: `{service}_{action}_{resource}`
-- Example: `slack_send_message`, `github_create_issue`
+## Schema & Output Discipline
 
-### Response Formats
-- Support both JSON and Markdown formats
-- JSON for programmatic processing
-- Markdown for human readability
+- **Single source of constraints**: Put parameter types, `enum` values, numeric ranges (`limit`, `offset`, `delayMs`), `required` keys, and `additionalProperties: false` directly inside the tool JSON Schema—avoid repeating those constraints in prose or embedding brittle few-shot examples.
+- **Compact structured JSON**: Return compact JSON strings inside MCP `CallToolResult.content[0].text` so AI agents parse fields reliably without redundant prose wrappers.
+- **Pagination & size guard**: Respect `limit` and `offset`/`bodyOffset` parameters; route every response through `McpOutputGuard` (`<= 32_768` UTF-8 bytes by default) with `truncated: true` and continuation cursor metadata (`nextOffset` / `nextBodyOffset`).
 
-### Pagination
-- Always respect `limit` parameter
-- Return `has_more`, `next_offset`, `total_count`
-- Default to 20-50 items
+## Transport & Lifecycle
 
-### Transport
-- **Streamable HTTP**: For remote servers, multi-client scenarios
-- **stdio**: For local integrations, command-line tools
-- Avoid SSE (deprecated in favor of streamable HTTP)
+- **Streamable HTTP (`POST/GET/DELETE /mcp`)**: Primary transport over `adb forward tcp:18080 tcp:18080`.
+  - Requests return `200 OK` (`application/json`); JSON-RPC notifications (no `id`) return `202 Accepted` with empty body.
+  - `GET /mcp` serves `text/event-stream` keepalive pings (`15s`) and `notifications/tools/list_changed`, isolated from the 4-thread RPC worker pool.
+  - `DELETE /mcp` tears down sessions by `Mcp-Session-Id` (`204 No Content`).
+- **Stdio bridge (`tools/mcp-stdio-bridge/droidmcp-bridge.mjs`)**: Zero-dependency Node.js forwarder for stdio-only clients; never log diagnostic messages to `stdout` (use `stderr`).
 
----
+## Security Essentials
 
-## Server Naming Conventions
-
-Follow these standardized naming patterns:
-
-**Python**: Use format `{service}_mcp` (lowercase with underscores)
-- Examples: `slack_mcp`, `github_mcp`, `jira_mcp`
-
-**Node/TypeScript**: Use format `{service}-mcp-server` (lowercase with hyphens)
-- Examples: `slack-mcp-server`, `github-mcp-server`, `jira-mcp-server`
-
-The name should be general, descriptive of the service being integrated, easy to infer from the task description, and without version numbers.
-
----
-
-## Tool Naming and Design
-
-### Tool Naming
-
-1. **Use snake_case**: `search_users`, `create_project`, `get_channel_info`
-2. **Include service prefix**: Anticipate that your MCP server may be used alongside other MCP servers
-   - Use `slack_send_message` instead of just `send_message`
-   - Use `github_create_issue` instead of just `create_issue`
-3. **Be action-oriented**: Start with verbs (get, list, search, create, etc.)
-4. **Be specific**: Avoid generic names that could conflict with other servers
-
-### Tool Design
-
-- Tool descriptions must narrowly and unambiguously describe functionality
-- Descriptions must precisely match actual functionality
-- Provide tool annotations (readOnlyHint, destructiveHint, idempotentHint, openWorldHint)
-- Keep tool operations focused and atomic
-
----
-
-## Response Formats
-
-All tools that return data should support multiple formats:
-
-### JSON Format (`response_format="json"`)
-- Machine-readable structured data
-- Include all available fields and metadata
-- Consistent field names and types
-- Use for programmatic processing
-
-### Markdown Format (`response_format="markdown"`, typically default)
-- Human-readable formatted text
-- Use headers, lists, and formatting for clarity
-- Convert timestamps to human-readable format
-- Show display names with IDs in parentheses
-- Omit verbose metadata
-
----
-
-## Pagination
-
-For tools that list resources:
-
-- **Always respect the `limit` parameter**
-- **Implement pagination**: Use `offset` or cursor-based pagination
-- **Return pagination metadata**: Include `has_more`, `next_offset`/`next_cursor`, `total_count`
-- **Never load all results into memory**: Especially important for large datasets
-- **Default to reasonable limits**: 20-50 items is typical
-
-Example pagination response:
-```json
-{
-  "total": 150,
-  "count": 20,
-  "offset": 0,
-  "items": [...],
-  "has_more": true,
-  "next_offset": 20
-}
-```
-
----
-
-## Transport Options
-
-### Streamable HTTP
-
-**Best for**: Remote servers, web services, multi-client scenarios
-
-**Characteristics**:
-- Bidirectional communication over HTTP
-- Supports multiple simultaneous clients
-- Can be deployed as a web service
-- Enables server-to-client notifications
-
-**Use when**:
-- Serving multiple clients simultaneously
-- Deploying as a cloud service
-- Integration with web applications
-
-### stdio
-
-**Best for**: Local integrations, command-line tools
-
-**Characteristics**:
-- Standard input/output stream communication
-- Simple setup, no network configuration needed
-- Runs as a subprocess of the client
-
-**Use when**:
-- Building tools for local development environments
-- Integrating with desktop applications
-- Single-user, single-session scenarios
-
-**Note**: stdio servers should NOT log to stdout (use stderr for logging)
-
-### Transport Selection
-
-| Criterion | stdio | Streamable HTTP |
-|-----------|-------|-----------------|
-| **Deployment** | Local | Remote |
-| **Clients** | Single | Multiple |
-| **Complexity** | Low | Medium |
-| **Real-time** | No | Yes |
-
----
-
-## Security Best Practices
-
-### Authentication and Authorization
-
-**OAuth 2.1**:
-- Use secure OAuth 2.1 with certificates from recognized authorities
-- Validate access tokens before processing requests
-- Only accept tokens specifically intended for your server
-
-**API Keys**:
-- Store API keys in environment variables, never in code
-- Validate keys on server startup
-- Provide clear error messages when authentication fails
-
-### Input Validation
-
-- Sanitize file paths to prevent directory traversal
-- Validate URLs and external identifiers
-- Check parameter sizes and ranges
-- Prevent command injection in system calls
-- Use schema validation (Pydantic/Zod) for all inputs
-
-### Error Handling
-
-- Don't expose internal errors to clients
-- Log security-relevant errors server-side
-- Provide helpful but not revealing error messages
-- Clean up resources after errors
-
-### DNS Rebinding Protection
-
-For streamable HTTP servers running locally:
-- Enable DNS rebinding protection
-- Validate the `Origin` header on all incoming connections
-- Bind to `127.0.0.1` rather than `0.0.0.0`
-
----
+- **DNS Rebinding & CSRF protection**: Bind to `127.0.0.1` by default; validate `Host` and (when present) `Origin` against `localhost` / `127.0.0.1` / `[::1]`, returning `403 Forbidden` otherwise.
+- **LAN access**: Only bind `0.0.0.0` when `allowLanAccess = true` and require `Authorization: Bearer <token>` on all non-loopback requests (`401 Unauthorized`).
+- **Input validation**: Enforce Canonical Path confinement for `fs_*`, read-only SQL lexical checks for `db_execute_query`, `WHERE`-clause protection for `db_execute_mutation`, and Header/JSON redaction for `network_*`.
 
 ## Tool Annotations
 
-Provide annotations to help clients understand tool behavior:
+| Annotation | Type | Meaning |
+|---|---|---|
+| `readOnlyHint` | boolean | Tool does not mutate app state or storage |
+| `destructiveHint` | boolean | Tool may delete or overwrite data (`db_execute_mutation`, `kv_mutate_entry`, `fs_write_or_delete`) |
+| `idempotentHint` | boolean | Repeated calls with identical arguments have no extra side effect |
+| `openWorldHint` | boolean | Tool interacts with external/unbounded systems (false for in-process probes) |
 
-| Annotation | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `readOnlyHint` | boolean | false | Tool does not modify its environment |
-| `destructiveHint` | boolean | true | Tool may perform destructive updates |
-| `idempotentHint` | boolean | false | Repeated calls with same args have no additional effect |
-| `openWorldHint` | boolean | true | Tool interacts with external entities |
+Annotations are advisory hints, never security enforcement.
 
-**Important**: Annotations are hints, not security guarantees. Clients should not make security-critical decisions based solely on annotations.
+## Recoverable Error Handling
 
----
-
-## Error Handling
-
-- Use standard JSON-RPC error codes
-- Report tool errors within result objects (not protocol-level errors)
-- Provide helpful, specific error messages with suggested next steps
-- Don't expose internal implementation details
-- Clean up resources properly on errors
-
-Example error handling:
-```typescript
-try {
-  const result = performOperation();
-  return { content: [{ type: "text", text: result }] };
-} catch (error) {
-  return {
-    isError: true,
-    content: [{
-      type: "text",
-      text: `Error: ${error.message}. Try using filter='active_only' to reduce results.`
-    }]
-  };
-}
-```
-
----
-
-## Testing Requirements
-
-Comprehensive testing should cover:
-
-- **Functional testing**: Verify correct execution with valid/invalid inputs
-- **Integration testing**: Test interaction with external systems
-- **Security testing**: Validate auth, input sanitization, rate limiting
-- **Performance testing**: Check behavior under load, timeouts
-- **Error handling**: Ensure proper error reporting and cleanup
-
----
-
-## Documentation Requirements
-
-- Provide clear documentation of all tools and capabilities
-- Include working examples (at least 3 per major feature)
-- Document security considerations
-- Specify required permissions and access levels
-- Document rate limits and performance characteristics
+- Keep HTTP status `200 OK` for tool-execution failures and set `"isError": true` inside `CallToolResult` with a concise, actionable message (e.g., missing `WHERE` clause, `ERR_PATH_TRAVERSAL_DENIED`, or probe `UNAVAILABLE` guidance) instead of leaking internal stack traces.

@@ -22,21 +22,15 @@ Never publish artifacts, push release tags, or trigger release CI without passin
 
 Before preparing a release commit for `io.github.droidmcp:droidmcp` and `io.github.droidmcp:droidmcp-noop`:
 
-1. **Publishing plugin & clean state**: Confirm both published modules apply `com.vanniktech.maven.publish` (directly or via convention plugin) and verify clean Git worktree and branch target. Keep readiness reviews strictly read-only.
-2. **Binary API parity & compatibility**: Run `./gradlew apiCheck verifyNoopApiParity` (Kotlin Binary Compatibility Validator — DroidMCP uses `.api` dumps, not Metalava `api.txt`).
+1. **Publishing plugin & clean state**: Confirm both published modules apply `com.vanniktech.maven.publish` (directly or via convention plugin) and verify a clean Git worktree and expected branch/remote. Keep readiness reviews strictly read-only.
+2. **Binary API parity & compatibility**: Run `./gradlew apiCheck verifyNoopApiParity` (Kotlin Binary Compatibility Validator `.api` dumps for `:droidmcp` and `:droidmcp-noop` must match byte-for-byte).
 3. **Full verification & volume gates**: Run `./gradlew check` covering unit tests (`G-*` golden fixtures), `verifyWebConsoleSize` (`index.html.gz <= 180 KB`), Debug AAR size (`<= 350 KB`), and Release APK zero-footprint assertions (`0` `io.droidmcp.internal.*` classes, clean Manifest, `< 2 KB` DEX delta).
-4. **Credentials safety**: Never print or shell-source secrets. For local publication, parse credential env files as data only; for tag-triggered CI, rely on CI-managed secrets.
+4. **Credentials safety**: Never print, log, or shell-source secret files. For local publication, parse credential env files as data only; for tag-triggered CI, rely on CI-managed secrets.
 
 ## Release Procedure
 
-1. **Prepare locally**: Update version properties, finalize changelog notes for the release version, re-run checks against the release state, and create the release commit (without pushing or publishing).
-2. **Explicit approval gate**: Present the exact version, tag, release commit SHA, reviewable changelog diff, Maven coordinates, publishing mechanism (local vs tag-triggered CI — never both), and verification results. Wait for explicit user confirmation before pushing or publishing.
-3. **Publish & verify readback**: Publish from the approved commit, verify the remote tag points to that commit, and read back the published Maven Central coordinates/versions (a green CLI exit code alone is not proof of publication).
-4. **Post-release bump**: Only after artifact verification passes, advance to the agreed next `-SNAPSHOT` version and optionally create the GitHub Release from the finalized notes.
-5. **Partial failure recovery**: Stop dependent mutations immediately; inspect verified, failed, and unknown stages without overwriting remote tags or blindly re-running publication.
-
-## Bundled Scripts & Forms (Load On Demand)
-
-- [references/helper.md](references/helper.md): CLI contract for `scripts/release.py` and `scripts/verify_release.py` (pass `--api-snapshots disabled` when using Kotlin Binary Compatibility Validator `.api` files instead of Metalava).
-- [references/preparation-output.md](references/preparation-output.md): Structured summary checklist for release preparation.
-- [references/recovery-output.md](references/recovery-output.md): Structured disposition form for partial-release recovery.
+1. **Prepare locally**: Update version properties, finalize changelog notes for the release version, re-run checks against the release state (a green parent commit does not validate changed release files), and create the release commit without pushing or publishing.
+2. **Explicit approval gate**: Present the exact version, tag, release commit SHA, reviewable changelog diff, Maven coordinates, publishing mechanism (local vs tag-triggered CI — never both), next `-SNAPSHOT` version, and validation evidence. Wait for explicit user confirmation before pushing or publishing.
+3. **Publish & verify readback**: Publish from the approved commit, verify the remote tag resolves to that commit, and read back the published Maven Central coordinates/versions (a green CLI exit code alone is not artifact proof).
+4. **Post-release bump**: Only after artifact readback succeeds, commit and push the agreed next `-SNAPSHOT` version and create the GitHub Release from the finalized notes if configured.
+5. **Partial failure recovery**: Stop dependent mutations immediately; inspect verified, failed, and unknown stages (artifact, remote tag, remote branch, CI run) without overwriting remote tags or blindly re-running publication.

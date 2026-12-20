@@ -90,7 +90,3 @@ Use a data class for multiple fields or custom equality. Measure before changing
 a nullable, generic, or vararg hot path. Keep a primitive/typealias when no
 type distinction is needed, and do not silently change JSON, Java, reflection,
 or framework behavior.
-
-## Related
-
-- [Compose performance](../../compose-performance/SKILL.md) — diagnose unstable Compose parameters; value classes are one fix

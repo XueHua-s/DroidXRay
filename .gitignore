@@ -48,6 +48,10 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Python helper scripts
+__pycache__/
+*.py[cod]
+
 # OS generated files
 .DS_Store
 ._*

@@ -27,7 +27,7 @@ Before general R8 analysis, verify DroidMCP's hard Release guarantees ([docs/07-
 
 ## Quantitative R8 Keep-Rule Audit Workflow
 
-1. **Inspect build setup**: Read `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, and `libs.versions.toml` against [references/CONFIGURATION.md](references/CONFIGURATION.md) (confirm `android.enableR8.fullMode=false` is absent and inspect AGP/R8 versions).
+1. **Inspect build setup**: Read `build.gradle.kts`, `settings.gradle.kts`, `gradle.properties`, and `libs.versions.toml` against [references/CONFIGURATION.md](references/CONFIGURATION.md) and Google's [AGP optimization DSL reference](references/android/topic/performance/app-optimization/enable-app-optimization.md) (confirm `android.enableR8.fullMode=false` is absent and inspect AGP/R8 versions).
 2. **Choose measurement path** (requires Python with `protobuf>=6.33.4`):
    - **AGP >= 9.3.0 (Path A)**: Run `./gradlew :<module>:analyze<Variant>R8Config`, then convert and analyze:
      ```bash
