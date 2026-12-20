@@ -32,6 +32,7 @@ internal object ComposeSemanticsBridge {
         viewScreenY: Int,
         startDepth: Int,
         options: UiCaptureOptions,
+        windowShown: Boolean = true,
     ): List<UiNodeSnapshot> {
         if (startDepth > options.maxDepth) {
             return emptyList()
@@ -53,6 +54,7 @@ internal object ComposeSemanticsBridge {
                 offsetY = viewScreenY,
                 currentDepth = startDepth,
                 options = options,
+                windowShown = windowShown,
             )
         return if (snapshot != null) listOf(snapshot) else emptyList()
     }
@@ -80,6 +82,7 @@ internal object ComposeSemanticsBridge {
         offsetY: Int,
         currentDepth: Int,
         options: UiCaptureOptions,
+        windowShown: Boolean,
     ): UiNodeSnapshot? {
         val config = node.config
         val hidden = isHiddenFromUser(config)
@@ -92,9 +95,9 @@ internal object ComposeSemanticsBridge {
             if (currentDepth >= options.maxDepth) {
                 emptyList()
             } else {
-                captureChildList(node, offsetX, offsetY, currentDepth + 1, options)
+                captureChildList(node, offsetX, offsetY, currentDepth + 1, options, windowShown)
             }
-        val visible = !hidden && bounds.isNonEmpty
+        val visible = !hidden && (bounds.isNonEmpty || !windowShown)
         if (options.onlyVisible && !visible && children.isEmpty()) {
             return null
         }
@@ -132,6 +135,7 @@ internal object ComposeSemanticsBridge {
         offsetY: Int,
         nextDepth: Int,
         options: UiCaptureOptions,
+        windowShown: Boolean,
     ): List<UiNodeSnapshot> {
         val rawChildren = SafeCatcher.runIsolatedOrNull { node.children }.orEmpty()
         if (rawChildren.isEmpty()) {
@@ -139,7 +143,7 @@ internal object ComposeSemanticsBridge {
         }
         val snapshots = ArrayList<UiNodeSnapshot>(rawChildren.size)
         for (child in rawChildren) {
-            val captured = captureSemanticsNode(child, offsetX, offsetY, nextDepth, options)
+            val captured = captureSemanticsNode(child, offsetX, offsetY, nextDepth, options, windowShown)
             if (captured != null) {
                 snapshots.add(captured)
             }

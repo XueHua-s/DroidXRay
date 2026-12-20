@@ -43,7 +43,7 @@ internal object ViewHierarchyCapturer {
             )
         }
 
-        val context = CaptureContext(options = options)
+        val context = CaptureContext(options = options, windowShown = decorView.isShown)
         val rootNode = captureView(decorView, currentDepth = 1, context = context)
         val roots = if (rootNode != null) listOf(rootNode) else emptyList()
         return UiCaptureSnapshot(
@@ -61,7 +61,7 @@ internal object ViewHierarchyCapturer {
         currentDepth: Int,
         context: CaptureContext,
     ): UiNodeSnapshot? {
-        val isShown = view.isShown
+        val isShown = if (context.windowShown) view.isShown else view.visibility == View.VISIBLE
         if (context.options.onlyVisible && !isShown) {
             return null
         }
@@ -72,7 +72,7 @@ internal object ViewHierarchyCapturer {
         val bounds = UiBounds(left = left, top = top, right = left + view.width, bottom = top + view.height)
 
         val children = captureChildren(view, left, top, currentDepth, context)
-        val visible = isShown && bounds.isNonEmpty
+        val visible = isShown && (bounds.isNonEmpty || !context.windowShown)
         if (context.options.onlyVisible && !visible && children.isEmpty()) {
             return null
         }
@@ -130,6 +130,7 @@ internal object ViewHierarchyCapturer {
                                 viewScreenY = screenY,
                                 startDepth = currentDepth + 1,
                                 options = context.options,
+                                windowShown = context.windowShown,
                             )
                         }.getOrDefault(emptyList())
                 collected.addAll(composeNodes)
@@ -202,6 +203,7 @@ internal object ViewHierarchyCapturer {
 
     private class CaptureContext(
         val options: UiCaptureOptions,
+        val windowShown: Boolean,
     ) {
         val locationScratch: IntArray = IntArray(2)
         var composeDetected: Boolean = false
