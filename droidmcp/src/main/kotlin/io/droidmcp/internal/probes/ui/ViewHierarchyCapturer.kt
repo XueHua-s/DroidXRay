@@ -61,7 +61,13 @@ internal object ViewHierarchyCapturer {
         currentDepth: Int,
         context: CaptureContext,
     ): UiNodeSnapshot? {
-        val isShown = if (context.windowShown) view.isShown else view.visibility == View.VISIBLE
+        val isShown =
+            resolveViewShown(
+                windowShown = context.windowShown,
+                isRootDecor = currentDepth == 1,
+                viewIsShown = view.isShown,
+                visibility = view.visibility,
+            )
         if (context.options.onlyVisible && !isShown) {
             return null
         }
@@ -197,6 +203,18 @@ internal object ViewHierarchyCapturer {
             is ScrollView, is HorizontalScrollView -> "ScrollView"
             is ViewGroup -> "Container"
             else -> null
+        }
+
+    internal fun resolveViewShown(
+        windowShown: Boolean,
+        isRootDecor: Boolean,
+        viewIsShown: Boolean,
+        visibility: Int,
+    ): Boolean =
+        when {
+            windowShown -> viewIsShown
+            isRootDecor -> visibility != View.GONE
+            else -> visibility == View.VISIBLE
         }
 
     private fun elapsedMillis(startNs: Long): Long = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(0L)

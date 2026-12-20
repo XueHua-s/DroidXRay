@@ -1,5 +1,6 @@
 package io.droidmcp.internal.probes.ui
 
+import android.view.View
 import io.droidmcp.internal.util.ClassPresenceGate
 import io.droidmcp.internal.util.JsonHelpers
 import org.json.JSONObject
@@ -269,5 +270,21 @@ class UiProbeModuleTest {
             )
         assertTrue(badDepth.isError)
         assertEquals(UiProbeModule.ERR_INVALID_ARGUMENT, JSONObject(badDepth.text).getString("errorCode"))
+    }
+
+    @Test
+    fun `resolveViewShown allows stopped root DecorView marked INVISIBLE while still pruning hidden children`() {
+        // Active foreground window delegates directly to view.isShown
+        assertTrue(ViewHierarchyCapturer.resolveViewShown(true, true, true, View.VISIBLE))
+        assertFalse(ViewHierarchyCapturer.resolveViewShown(true, false, false, View.VISIBLE))
+
+        // Stopped Activity behind keyguard: Android sets DecorView.visibility = INVISIBLE while children stay VISIBLE
+        assertTrue(ViewHierarchyCapturer.resolveViewShown(false, true, false, View.INVISIBLE))
+        assertFalse(ViewHierarchyCapturer.resolveViewShown(false, true, false, View.GONE))
+
+        // Child views of a stopped Activity must still be View.VISIBLE to pass onlyVisible=true
+        assertTrue(ViewHierarchyCapturer.resolveViewShown(false, false, false, View.VISIBLE))
+        assertFalse(ViewHierarchyCapturer.resolveViewShown(false, false, false, View.INVISIBLE))
+        assertFalse(ViewHierarchyCapturer.resolveViewShown(false, false, false, View.GONE))
     }
 }
