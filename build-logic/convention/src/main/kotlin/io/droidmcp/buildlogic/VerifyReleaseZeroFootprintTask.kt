@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import javax.inject.Inject
 
 abstract class VerifyReleaseZeroFootprintTask
@@ -48,6 +49,10 @@ abstract class VerifyReleaseZeroFootprintTask
 
         @get:InputFile
         @get:PathSensitive(PathSensitivity.NONE)
+        abstract val droidMcpReleaseAar: RegularFileProperty
+
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
         abstract val droidMcpDebugAar: RegularFileProperty
 
         @get:Internal
@@ -57,7 +62,7 @@ abstract class VerifyReleaseZeroFootprintTask
         abstract val maxDexDeltaBytes: Property<Long>
 
         @get:Input
-        abstract val maxDebugAarBytes: Property<Long>
+        abstract val maxAarBytes: Property<Long>
 
         @get:Input
         abstract val maxWebConsoleBytes: Property<Long>
@@ -102,18 +107,30 @@ abstract class VerifyReleaseZeroFootprintTask
                     dexDeltaLimit = maxDexDeltaBytes.get(),
                     failures = failures,
                 )
-            val aarReport =
-                verifyDebugAar(
-                    aarFile = droidMcpDebugAar.get().asFile,
-                    maxAarBytes = maxDebugAarBytes.get(),
+            val releaseAarReport =
+                verifyAar(
+                    label = "droidmcp-release.aar",
+                    aarFile = droidMcpReleaseAar.get().asFile,
+                    maxAarSizeBytes = maxAarBytes.get(),
                     maxWebBytes = maxWebConsoleBytes.get(),
+                    verifyMinifiedPublicContract = true,
+                    failures = failures,
+                )
+            val debugAarReport =
+                verifyAar(
+                    label = "droidmcp-debug.aar",
+                    aarFile = droidMcpDebugAar.get().asFile,
+                    maxAarSizeBytes = maxAarBytes.get(),
+                    maxWebBytes = maxWebConsoleBytes.get(),
+                    verifyMinifiedPublicContract = false,
                     failures = failures,
                 )
 
             logger.lifecycle("=== DroidMCP Release Zero-Footprint & Size Report ===")
             logger.lifecycle(sampleAppReport)
             logger.lifecycle(bareboneReport)
-            logger.lifecycle(aarReport)
+            logger.lifecycle(releaseAarReport)
+            logger.lifecycle(debugAarReport)
 
             if (failures.isNotEmpty()) {
                 val message =
@@ -230,43 +247,78 @@ abstract class VerifyReleaseZeroFootprintTask
             return trimmed.replace('/', '.')
         }
 
-        private fun verifyDebugAar(
+        private fun verifyAar(
+            label: String,
             aarFile: File,
-            maxAarBytes: Long,
+            maxAarSizeBytes: Long,
             maxWebBytes: Long,
+            verifyMinifiedPublicContract: Boolean,
             failures: MutableList<String>,
         ): String {
             val aarBytes = aarFile.length()
-            if (aarBytes > maxAarBytes) {
+            if (aarBytes > maxAarSizeBytes) {
                 failures.add(
-                    "droidmcp-debug.aar is $aarBytes bytes, exceeding hard budget <= $maxAarBytes bytes (350 KB).",
+                    "$label is $aarBytes bytes, exceeding hard budget <= $maxAarSizeBytes bytes (350 KB).",
                 )
             }
 
             var webAssetBytes = -1L
             var validGzipHeader = false
+            var classCount = 0
             ZipFile(aarFile).use { zip ->
-                val entry = zip.getEntry(EMBEDDED_WEB_ASSET_PATH)
-                if (entry == null) {
-                    failures.add("droidmcp-debug.aar is missing expected asset '$EMBEDDED_WEB_ASSET_PATH'.")
+                val assetEntry = zip.getEntry(EMBEDDED_WEB_ASSET_PATH)
+                if (assetEntry == null) {
+                    failures.add("$label is missing expected asset '$EMBEDDED_WEB_ASSET_PATH'.")
                 } else {
-                    val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                    val bytes = zip.getInputStream(assetEntry).use { it.readBytes() }
                     webAssetBytes = bytes.size.toLong()
                     validGzipHeader = bytes.size >= 2 && bytes[0] == 0x1F.toByte() && bytes[1] == 0x8B.toByte()
                     if (!validGzipHeader) {
-                        failures.add("Asset '$EMBEDDED_WEB_ASSET_PATH' does not start with gzip magic 1f 8b.")
+                        failures.add("$label asset '$EMBEDDED_WEB_ASSET_PATH' does not start with gzip magic 1f 8b.")
                     }
                     if (webAssetBytes > maxWebBytes) {
                         failures.add(
-                            "Asset '$EMBEDDED_WEB_ASSET_PATH' is $webAssetBytes bytes, exceeding <= $maxWebBytes bytes.",
+                            "$label asset '$EMBEDDED_WEB_ASSET_PATH' is $webAssetBytes bytes, exceeding <= $maxWebBytes bytes.",
                         )
+                    }
+                }
+
+                val classesJarEntry = zip.getEntry("classes.jar")
+                if (classesJarEntry == null) {
+                    failures.add("$label is missing classes.jar.")
+                } else {
+                    val jarClasses = collectJarClassEntries(zip, classesJarEntry)
+                    classCount = jarClasses.size
+                    if (verifyMinifiedPublicContract) {
+                        val missingEntries = REQUIRED_RELEASE_AAR_CLASSES.filterNot { it in jarClasses }
+                        if (missingEntries.isNotEmpty()) {
+                            failures.add("$label classes.jar missing required kept classes: $missingEntries")
+                        }
                     }
                 }
                 Unit
             }
 
-            return "[droidmcp-debug.aar] size=$aarBytes B (limit <= $maxAarBytes B), " +
+            return "[$label] size=$aarBytes B (limit <= $maxAarSizeBytes B), classes=$classCount, " +
                 "asset=$EMBEDDED_WEB_ASSET_PATH ($webAssetBytes B, gzipMagic=$validGzipHeader)"
+        }
+
+        private fun collectJarClassEntries(
+            aarZip: ZipFile,
+            classesJarEntry: java.util.zip.ZipEntry,
+        ): Set<String> {
+            val classEntries = HashSet<String>()
+            ZipInputStream(aarZip.getInputStream(classesJarEntry)).use { jarStream ->
+                var entry = jarStream.nextEntry
+                while (entry != null) {
+                    if (!entry.isDirectory && entry.name.endsWith(".class")) {
+                        classEntries.add(entry.name)
+                    }
+                    jarStream.closeEntry()
+                    entry = jarStream.nextEntry
+                }
+            }
+            return classEntries
         }
 
         private fun sumDexBytes(apkFile: File): Long {
@@ -340,11 +392,21 @@ abstract class VerifyReleaseZeroFootprintTask
 
         companion object {
             const val MAX_DEX_DELTA_BYTES: Long = 2_048L
-            const val MAX_DEBUG_AAR_BYTES: Long = 358_400L
+            const val MAX_AAR_BYTES: Long = 358_400L
             private const val EMBEDDED_WEB_ASSET_PATH: String = "assets/droidmcp/index.html.gzip"
             private const val INTERNAL_PACKAGE_PREFIX: String = "io.droidmcp.internal."
             private const val DROIDMCP_PACKAGE_PREFIX: String = "io.droidmcp."
             private const val SAMPLE_PACKAGE_PREFIX: String = "io.droidmcp.sample."
+            private val REQUIRED_RELEASE_AAR_CLASSES: List<String> =
+                listOf(
+                    "io/droidmcp/DroidMcp.class",
+                    "io/droidmcp/DroidMcpConfig.class",
+                    "io/droidmcp/DroidMcpConfig\$Builder.class",
+                    "io/droidmcp/DroidMcpOkHttp.class",
+                    "io/droidmcp/DroidMcpDataStore.class",
+                    "io/droidmcp/DroidMcpSqlite.class",
+                    "io/droidmcp/internal/startup/DroidMcpInitializer.class",
+                )
             private val DEX_ENTRY_REGEX: Regex = Regex("^classes\\d*\\.dex$")
             private val CLASS_DESCRIPTOR_REGEX: Regex = Regex("Class descriptor\\s+:\\s+'([^']+)'")
             private val MAPPING_CLASS_REGEX: Regex = Regex("^([^\\s#][^\\s]*) -> ([^\\s:]+):$")

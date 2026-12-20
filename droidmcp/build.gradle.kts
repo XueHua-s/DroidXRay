@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import io.droidmcp.buildlogic.BuildWebConsoleTask
 import io.droidmcp.buildlogic.VerifyWebConsoleSizeTask
 
@@ -19,6 +20,16 @@ android {
         consumerProguardFiles("consumer-rules.pro")
     }
 
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
     androidResources {
         noCompress += "gzip"
     }
@@ -27,6 +38,24 @@ android {
         named("main") {
             assets.srcDir(generatedAssetsDir)
         }
+    }
+}
+
+androidComponents {
+    // Release runs library-level R8 shrinking on internal APIs; unit tests run on unminified debug classes.
+    beforeVariants(selector().withBuildType("release")) { variantBuilder ->
+        variantBuilder.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+        variantBuilder.enableAndroidTest = false
+    }
+}
+
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.addAll(
+            "-Xno-param-assertions",
+            "-Xno-call-assertions",
+            "-Xno-receiver-assertions",
+        )
     }
 }
 

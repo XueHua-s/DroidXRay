@@ -21,13 +21,14 @@ tasks.register<VerifyReleaseZeroFootprintTask>("verifyReleaseZeroFootprint") {
     group = "verification"
     description =
         "Verifies Release R8 APKs have zero io.droidmcp.internal classes, clean manifests, " +
-        "DEX delta < 2048 B vs baseline, and Debug AAR <= 350 KB."
+        "DEX delta < 2048 B vs baseline, and published Release + Debug AARs <= 350 KB."
 
     dependsOn(
         ":sample-app:assembleIntegratedRelease",
         ":sample-app:assembleBaselineRelease",
         ":sample-barebone:assembleIntegratedRelease",
         ":sample-barebone:assembleBaselineRelease",
+        ":droidmcp:assembleRelease",
         ":droidmcp:assembleDebug",
     )
 
@@ -53,12 +54,15 @@ tasks.register<VerifyReleaseZeroFootprintTask>("verifyReleaseZeroFootprint") {
     sampleBareboneMappingFile.set(
         layout.projectDirectory.file("sample-barebone/build/outputs/mapping/integratedRelease/mapping.txt"),
     )
+    droidMcpReleaseAar.set(
+        layout.projectDirectory.file("droidmcp/build/outputs/aar/droidmcp-release.aar"),
+    )
     droidMcpDebugAar.set(
         layout.projectDirectory.file("droidmcp/build/outputs/aar/droidmcp-debug.aar"),
     )
     buildToolsDirPath.set(AndroidDefaults.resolveBuildToolsDirPath(project))
     maxDexDeltaBytes.set(VerifyReleaseZeroFootprintTask.MAX_DEX_DELTA_BYTES)
-    maxDebugAarBytes.set(VerifyReleaseZeroFootprintTask.MAX_DEBUG_AAR_BYTES)
+    maxAarBytes.set(VerifyReleaseZeroFootprintTask.MAX_AAR_BYTES)
     maxWebConsoleBytes.set(VerifyWebConsoleSizeTask.MAX_WEB_CONSOLE_BYTES)
 }
 
