@@ -1,16 +1,49 @@
 {
   "name": "@droidxray/mcp-stdio-bridge",
   "version": "0.1.0",
-  "private": true,
+  "private": false,
+  "description": "Zero-dependency MCP stdio-to-Streamable-HTTP bridge for DroidXRay Android debugging with automatic adb port-forwarding and crash-surviving session recovery.",
+  "license": "Apache-2.0",
+  "author": "DroidXRay Contributors",
+  "homepage": "https://github.com/XueHua-s/DroidMCP/tree/main/tools/mcp-stdio-bridge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XueHua-s/DroidMCP.git",
+    "directory": "tools/mcp-stdio-bridge"
+  },
+  "bugs": {
+    "url": "https://github.com/XueHua-s/DroidMCP/issues"
+  },
+  "keywords": [
+    "mcp",
+    "android",
+    "droidxray",
+    "debug",
+    "claude-code",
+    "cursor",
+    "adb"
+  ],
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "bin": {
     "droidxray-bridge": "./dist/droidxray-bridge.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
-    "verify": "node scripts/verify-bridge.mjs && pnpm test"
+    "verify": "node scripts/verify-bridge.mjs && node --test test/*.test.mjs",
+    "prepack": "pnpm build && pnpm verify"
   },
   "devDependencies": {
     "tsdown": "^0.23.11"

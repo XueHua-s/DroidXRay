@@ -19,14 +19,10 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
         with(target) {
             pluginManager.apply("maven-publish")
 
-            val resolvedVersion =
-                providers
-                    .gradleProperty("VERSION_NAME")
-                    .orElse(DEFAULT_VERSION)
-                    .get()
+            val coordinates = resolveMavenCoordinates()
 
-            group = PUBLISHED_GROUP_ID
-            version = resolvedVersion
+            group = coordinates.groupId
+            version = coordinates.version
 
             extensions.configure<LibraryExtension> {
                 publishing {
@@ -61,10 +57,13 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
                     publications {
                         create<MavenPublication>("release") {
                             from(components["release"])
-                            groupId = PUBLISHED_GROUP_ID
+                            groupId = coordinates.groupId
                             artifactId = artifactName
-                            version = resolvedVersion
-                            configurePom(artifactId = artifactName)
+                            version = coordinates.version
+                            configurePom(
+                                artifactId = artifactName,
+                                coordinates = coordinates,
+                            )
                         }
                     }
                 }
@@ -72,6 +71,68 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
                 registerPomPurityVerification(artifactId = artifactName)
             }
         }
+    }
+
+    private fun Project.resolveMavenCoordinates(): MavenCoordinates {
+        val groupId =
+            providers
+                .gradleProperty("POM_GROUP_ID")
+                .orElse(PUBLISHED_GROUP_ID)
+                .get()
+                .trim()
+        val version =
+            providers
+                .gradleProperty("VERSION_NAME")
+                .orElse(DEFAULT_VERSION)
+                .get()
+                .trim()
+        val pomUrl =
+            providers
+                .gradleProperty("POM_URL")
+                .orElse(DEFAULT_PROJECT_URL)
+                .get()
+                .trim()
+        val scmUrl =
+            providers
+                .gradleProperty("POM_SCM_URL")
+                .orElse(pomUrl)
+                .get()
+                .trim()
+        val scmConnection =
+            providers
+                .gradleProperty("POM_SCM_CONNECTION")
+                .orElse(deriveScmConnection(scmUrl))
+                .get()
+                .trim()
+        val scmDevConnection =
+            providers
+                .gradleProperty("POM_SCM_DEV_CONNECTION")
+                .orElse(deriveScmDevConnection(scmUrl))
+                .get()
+                .trim()
+        val developerId =
+            providers
+                .gradleProperty("POM_DEVELOPER_ID")
+                .orElse(DEFAULT_DEVELOPER_ID)
+                .get()
+                .trim()
+        val developerName =
+            providers
+                .gradleProperty("POM_DEVELOPER_NAME")
+                .orElse(DEFAULT_DEVELOPER_NAME)
+                .get()
+                .trim()
+
+        return MavenCoordinates(
+            groupId = groupId,
+            version = version,
+            pomUrl = pomUrl,
+            scmUrl = scmUrl,
+            scmConnection = scmConnection,
+            scmDevConnection = scmDevConnection,
+            developerId = developerId,
+            developerName = developerName,
+        )
     }
 
     private fun Project.configureOptionalSigning() {
@@ -108,7 +169,10 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
         }
     }
 
-    private fun MavenPublication.configurePom(artifactId: String) {
+    private fun MavenPublication.configurePom(
+        artifactId: String,
+        coordinates: MavenCoordinates,
+    ) {
         val (displayName, descriptionText) =
             when (artifactId) {
                 "droidxray-noop" ->
@@ -123,7 +187,7 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
         pom {
             name.set(displayName)
             description.set(descriptionText)
-            url.set(PROJECT_URL)
+            url.set(coordinates.pomUrl)
             inceptionYear.set("2026")
             licenses {
                 license {
@@ -134,15 +198,15 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
             }
             developers {
                 developer {
-                    id.set("droidxray")
-                    name.set("DroidXRay Contributors")
-                    url.set(PROJECT_URL)
+                    id.set(coordinates.developerId)
+                    name.set(coordinates.developerName)
+                    url.set(coordinates.pomUrl)
                 }
             }
             scm {
-                url.set(PROJECT_URL)
-                connection.set(SCM_CONNECTION)
-                developerConnection.set(SCM_DEV_CONNECTION)
+                url.set(coordinates.scmUrl)
+                connection.set(coordinates.scmConnection)
+                developerConnection.set(coordinates.scmDevConnection)
             }
         }
     }
@@ -166,12 +230,43 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
         }
     }
 
+    private data class MavenCoordinates(
+        val groupId: String,
+        val version: String,
+        val pomUrl: String,
+        val scmUrl: String,
+        val scmConnection: String,
+        val scmDevConnection: String,
+        val developerId: String,
+        val developerName: String,
+    )
+
     companion object {
         const val PUBLISHED_GROUP_ID: String = "io.github.droidxray"
         const val DEFAULT_VERSION: String = "0.1.0"
         const val LOCAL_STAGING_REPO_NAME: String = "LocalStaging"
-        private const val PROJECT_URL: String = "https://github.com/droidxray/droidxray"
-        private const val SCM_CONNECTION: String = "scm:git:git://github.com/droidxray/droidxray.git"
-        private const val SCM_DEV_CONNECTION: String = "scm:git:ssh://git@github.com/droidxray/droidxray.git"
+        private const val DEFAULT_PROJECT_URL: String = "https://github.com/XueHua-s/DroidMCP"
+        private const val DEFAULT_DEVELOPER_ID: String = "droidxray"
+        private const val DEFAULT_DEVELOPER_NAME: String = "DroidXRay Contributors"
+
+        internal fun deriveScmConnection(scmUrl: String): String {
+            val clean = scmUrl.trim().removeSuffix("/").removeSuffix(".git")
+            return if (clean.startsWith("https://github.com/")) {
+                val slug = clean.removePrefix("https://github.com/")
+                "scm:git:git://github.com/$slug.git"
+            } else {
+                "scm:git:$clean.git"
+            }
+        }
+
+        internal fun deriveScmDevConnection(scmUrl: String): String {
+            val clean = scmUrl.trim().removeSuffix("/").removeSuffix(".git")
+            return if (clean.startsWith("https://github.com/")) {
+                val slug = clean.removePrefix("https://github.com/")
+                "scm:git:ssh://git@github.com/$slug.git"
+            } else {
+                "scm:git:$clean.git"
+            }
+        }
     }
 }
