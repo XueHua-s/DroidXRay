@@ -148,7 +148,7 @@ export function SqliteSchemaSidebar({
         ) : schema.tables.length === 0 ? (
           <div class="px-2 py-4 text-[11px] dm-text-muted">{t("sqlite.noTables")}</div>
         ) : filteredTables.length === 0 ? (
-          <div class="px-2 py-4 text-[11px] dm-text-muted">{t("sqlite.zeroRows")}</div>
+          <div class="px-2 py-4 text-[11px] dm-text-muted">{t("sqlite.noMatchingTables")}</div>
         ) : (
           filteredTables.map((tbl) => {
             const isExpanded = !!expandedTables[tbl.name];

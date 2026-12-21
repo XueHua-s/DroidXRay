@@ -256,7 +256,7 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
               value={search}
               onInput={(e) => setSearch((e.currentTarget as HTMLInputElement).value)}
               placeholder={t("ui.searchPlaceholder")}
-              class="dm-input w-60 py-1 pl-7 pr-7 font-mono-tabular text-xs"
+              class={`dm-input w-64 xl:w-76 py-1 pl-7 ${search.length > 0 ? "pr-7" : "pr-2.5"} font-mono-tabular text-xs`}
             />
             {search.length > 0 && (
               <button
@@ -296,7 +296,7 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
       {breadcrumbs.length > 0 && (
         <nav
           ref={breadcrumbRef}
-          aria-label="Node ancestor path"
+          aria-label={t("ui.breadcrumbAria")}
           class="flex shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap border-b dm-border bg-[var(--dm-surface)] px-3.5 py-1 font-mono-tabular text-[11px]"
         >
           {breadcrumbs.map((seg, idx) => {

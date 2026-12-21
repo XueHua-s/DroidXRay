@@ -1,5 +1,6 @@
-import { useEffect, useState } from "preact/hooks";
-import { ErrorBanner, Modal } from "../../components/ShellPrimitives";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { JsonEditor } from "../../components/JsonEditor";
+import { Badge, ErrorBanner, Modal } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import type { KvEngine, KvEntry, KvValueType } from "../../transport";
 
@@ -91,8 +92,15 @@ export function KvEntryModal({
     }
   }, [open, entry, engine]);
 
-  const handleSubmit = async (e: Event) => {
-    e.preventDefault();
+  const setItemCount = useMemo(
+    () => rawValue.split(/\r?\n/).filter((s) => s.trim().length > 0).length,
+    [rawValue],
+  );
+
+  const submitEntry = async () => {
+    if (saving) {
+      return;
+    }
     const trimmedKey = keyName.trim();
     if (!trimmedKey) {
       setValidationError(t("kv.keyRequired"));
@@ -131,13 +139,18 @@ export function KvEntryModal({
     await onSave(trimmedKey, valueType, coerced);
   };
 
+  const handleSubmit = (e: Event) => {
+    e.preventDefault();
+    void submitEntry();
+  };
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={entry ? t("kv.editModalTitle", { engine }) : t("kv.addModalTitle", { engine })}
       subtitle={t("kv.targetStore", { storeName })}
-      maxWidth="max-w-md"
+      maxWidth="max-w-xl"
     >
       <form onSubmit={(e) => void handleSubmit(e)} class="space-y-3.5">
         {validationError && (
@@ -188,11 +201,38 @@ export function KvEntryModal({
           {engine === "SP" && <p class="mt-1 text-[10px] dm-text-muted">{t("kv.spDoubleNote")}</p>}
         </div>
 
-        <div>
-          <label for="kv-entry-value" class="block text-xs font-medium dm-text">
-            {valueType === "STRING_SET" ? t("kv.itemsPerLine") : t("kv.value")}
-          </label>
-          {valueType === "BOOLEAN" ? (
+        {valueType === "STRING" ? (
+          <JsonEditor
+            id="kv-entry-value"
+            label={t("kv.value")}
+            value={rawValue}
+            onChange={setRawValue}
+            defaultValue={initialValueText(entry)}
+            onSubmitShortcut={() => void submitEntry()}
+            shortcutHint="⌘/Ctrl+↵"
+            allowPlainText
+            minHeightClass="min-h-[180px]"
+          />
+        ) : valueType === "STRING_SET" ? (
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <label for="kv-entry-value" class="block text-xs font-medium dm-text">
+                {t("kv.itemsPerLine")}
+              </label>
+              <Badge tone="neutral">{t("kv.setItemCount", { count: setItemCount })}</Badge>
+            </div>
+            <textarea
+              id="kv-entry-value"
+              rows={5}
+              spellcheck={false}
+              value={rawValue}
+              onInput={(e) => setRawValue((e.currentTarget as HTMLTextAreaElement).value)}
+              class="dm-input mt-1 w-full bg-[var(--dm-code-bg)] p-2.5 font-mono-tabular text-xs"
+            />
+          </div>
+        ) : valueType === "BOOLEAN" ? (
+          <div>
+            <div class="block text-xs font-medium dm-text">{t("kv.value")}</div>
             <div id="kv-entry-value" class="mt-1.5 flex items-center gap-2">
               {[true, false].map((val) => (
                 <button
@@ -207,15 +247,12 @@ export function KvEntryModal({
                 </button>
               ))}
             </div>
-          ) : valueType === "STRING_SET" || valueType === "STRING" ? (
-            <textarea
-              id="kv-entry-value"
-              rows={4}
-              value={rawValue}
-              onInput={(e) => setRawValue((e.currentTarget as HTMLTextAreaElement).value)}
-              class="dm-input mt-1 w-full bg-[var(--dm-code-bg)] p-2.5 font-mono-tabular text-xs"
-            />
-          ) : (
+          </div>
+        ) : (
+          <div>
+            <label for="kv-entry-value" class="block text-xs font-medium dm-text">
+              {t("kv.value")}
+            </label>
             <input
               id="kv-entry-value"
               type="text"
@@ -223,8 +260,8 @@ export function KvEntryModal({
               onInput={(e) => setRawValue((e.currentTarget as HTMLInputElement).value)}
               class="dm-input mt-1 w-full px-2.5 py-1.5 font-mono-tabular text-xs"
             />
-          )}
-        </div>
+          </div>
+        )}
 
         <div class="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} class="dm-btn px-3 py-1.5 text-xs">

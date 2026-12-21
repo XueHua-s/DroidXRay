@@ -190,7 +190,7 @@ export function KvEntriesTable({
                     <td class="px-2 py-2 align-top dm-text-secondary break-all">
                       <div
                         class={`line-clamp-2 ${
-                          entry.value === null || entry.value === undefined
+                          entry.value === null || entry.value === undefined || entry.value === ""
                             ? "italic dm-text-muted"
                             : "dm-text"
                         }`}
@@ -199,7 +199,9 @@ export function KvEntriesTable({
                           ? JSON.stringify(entry.value)
                           : entry.value === null || entry.value === undefined
                             ? t("kv.rawBytes")
-                            : String(entry.value)}
+                            : entry.value === ""
+                              ? t("common.empty")
+                              : String(entry.value)}
                       </div>
                       {isRawMmkv && renderCandidateChips(entry)}
                     </td>
