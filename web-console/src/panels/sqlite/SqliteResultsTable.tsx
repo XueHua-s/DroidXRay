@@ -1,26 +1,16 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import {
-  IconCheck,
-  IconDownload,
-  IconEdit,
-  IconPlus,
-  IconSearch,
-  IconTrash,
-  IconX,
-} from "../../components/Icons";
-import { Badge } from "../../components/ShellPrimitives";
+import { IconCheck, IconEdit, IconMaximize, IconTrash, IconX } from "../../components/Icons";
 import { useI18n } from "../../i18n";
 import { ml } from "../../i18n/microLabels";
 import type { SqliteQueryResponse, SqliteTableSchema } from "../../transport";
+import { type InspectedCell, SqliteCellModal } from "./SqliteCellModal";
 import { SqliteInsertRowModal } from "./SqliteInsertRowModal";
+import { SqliteResultsToolbar } from "./SqliteResultsToolbar";
 import {
   canUseRowidFallback,
   coerceSqliteValue,
-  exportRowsToCsv,
-  exportRowsToJson,
   getTablePrimaryKeys,
   INTERNAL_ROWID_COL,
-  PAGE_SIZE_OPTIONS,
   quoteSqliteIdent,
   type TableSortState,
 } from "./sqliteExportAndQuery";
@@ -50,9 +40,9 @@ export function SqliteResultsTable({
   onPageSizeChange,
   exportBaseName,
   onCommitCellEdit,
-  onDeleteRow,
+  onRequestDeleteRow,
   onInsertRow,
-  onClearTable,
+  onRequestClearTable,
   onPageChange,
 }: {
   result: SqliteQueryResponse;
@@ -72,9 +62,9 @@ export function SqliteResultsTable({
     newValue: unknown,
     pkColumns: { name: string; value: unknown }[],
   ) => Promise<void>;
-  onDeleteRow: (pkColumns: { name: string; value: unknown }[]) => Promise<void>;
+  onRequestDeleteRow: (pkColumns: { name: string; value: unknown }[], keyLabel: string) => void;
   onInsertRow: (values: Record<string, unknown>) => Promise<void>;
-  onClearTable: () => Promise<void>;
+  onRequestClearTable: () => void;
   onPageChange: (nextOffset: number) => void;
 }) {
   const { locale, t } = useI18n();
@@ -85,6 +75,7 @@ export function SqliteResultsTable({
     isNull: boolean;
   } | null>(null);
   const [insertOpen, setInsertOpen] = useState(false);
+  const [inspectedCell, setInspectedCell] = useState<InspectedCell | null>(null);
 
   useEffect(() => {
     setEditing(null);
@@ -154,131 +145,24 @@ export function SqliteResultsTable({
   };
 
   const canBrowseTable = tableSchema !== null;
-  const canClearTable = tableSchema !== null && tableSchema.type === "table";
 
   return (
     <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-surface)]">
-      {/* Metadata, Filter, Export & Pagination bar */}
-      <div class="dm-subbar flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-[11px]">
-        <div class="flex flex-wrap items-center gap-2 font-mono-tabular">
-          <span class="font-medium dm-text">
-            {t("sqlite.rowsMeta", { count: result.rowCount, offset: result.offset })}
-          </span>
-          <span class="font-medium text-[var(--dm-success-text)]">{result.durationMs} ms</span>
-          {editable ? (
-            <Badge tone="success">
-              {t("sqlite.inlineEditEnabled", {
-                pks: usingRowid ? "rowid" : pkCols.map((p) => p.name).join(", "),
-              })}
-            </Badge>
-          ) : (
-            tableSchema && <Badge tone="neutral">{t("sqlite.readOnlyResult")}</Badge>
-          )}
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          {canBrowseTable && (
-            <div class="relative">
-              <IconSearch size={11} class="absolute left-2 top-1.5 dm-text-muted" />
-              <input
-                type="text"
-                value={tableFilter}
-                onInput={(e) => onTableFilterChange((e.currentTarget as HTMLInputElement).value)}
-                placeholder={ml(locale, "filterRows")}
-                class="dm-input w-36 py-0.5 pl-6 pr-5 font-mono-tabular text-[11px]"
-              />
-              {tableFilter && (
-                <button
-                  type="button"
-                  onClick={() => onTableFilterChange("")}
-                  aria-label={t("common.close")}
-                  class="absolute right-1 top-1 rounded p-0.5 dm-text-muted hover:text-[var(--dm-text)]"
-                >
-                  <IconX size={10} />
-                </button>
-              )}
-            </div>
-          )}
-
-          <select
-            value={pageSize}
-            onChange={(e) => onPageSizeChange(Number((e.currentTarget as HTMLSelectElement).value))}
-            title={t("logs.rowsOption", { count: pageSize })}
-            class="dm-input px-1.5 py-0.5 font-mono-tabular text-[11px]"
-          >
-            {PAGE_SIZE_OPTIONS.map((size) => (
-              <option key={size} value={size}>
-                {t("logs.rowsOption", { count: size })}
-              </option>
-            ))}
-          </select>
-
-          <div class="flex items-center gap-1 font-mono-tabular">
-            <button
-              type="button"
-              disabled={result.rows.length === 0}
-              onClick={() => exportRowsToCsv(result.columns, result.rows, exportBaseName)}
-              title={ml(locale, "exportCsvTitle")}
-              class="dm-btn px-2 py-0.5 text-[11px]"
-            >
-              <IconDownload size={10} />
-              <span>CSV</span>
-            </button>
-            <button
-              type="button"
-              disabled={result.rows.length === 0}
-              onClick={() => exportRowsToJson(result.columns, result.rows, exportBaseName)}
-              title={ml(locale, "exportJsonTitle")}
-              class="dm-btn px-2 py-0.5 text-[11px]"
-            >
-              <IconDownload size={10} />
-              <span>JSON</span>
-            </button>
-          </div>
-
-          {editable && (
-            <button
-              type="button"
-              onClick={() => setInsertOpen(true)}
-              class="dm-btn-primary px-2 py-0.5 text-[11px]"
-            >
-              <IconPlus size={11} />
-              <span>{t("sqlite.insertRow")}</span>
-            </button>
-          )}
-
-          {canClearTable && (
-            <button
-              type="button"
-              disabled={mutating}
-              onClick={() => void onClearTable()}
-              class="dm-btn-danger px-2 py-0.5 text-[11px]"
-            >
-              <IconTrash size={11} />
-              <span>{ml(locale, "clearTable")}</span>
-            </button>
-          )}
-
-          <div class="flex items-center gap-1 font-mono-tabular">
-            <button
-              type="button"
-              disabled={result.offset <= 0}
-              onClick={() => onPageChange(Math.max(0, result.offset - result.limit))}
-              class="dm-btn px-2 py-0.5 text-[11px]"
-            >
-              {t("common.prev")}
-            </button>
-            <button
-              type="button"
-              disabled={!result.hasMore}
-              onClick={() => onPageChange(result.offset + result.limit)}
-              class="dm-btn px-2 py-0.5 text-[11px]"
-            >
-              {t("common.next")}
-            </button>
-          </div>
-        </div>
-      </div>
+      <SqliteResultsToolbar
+        result={result}
+        tableSchema={tableSchema}
+        editable={editable}
+        identityBadgeText={usingRowid ? "rowid" : pkCols.map((p) => p.name).join(", ")}
+        mutating={mutating}
+        tableFilter={tableFilter}
+        onTableFilterChange={onTableFilterChange}
+        pageSize={pageSize}
+        onPageSizeChange={onPageSizeChange}
+        exportBaseName={exportBaseName}
+        onOpenInsert={() => setInsertOpen(true)}
+        onRequestClearTable={onRequestClearTable}
+        onPageChange={onPageChange}
+      />
 
       {/* Results Grid */}
       <div class="flex-1 overflow-auto">
@@ -345,6 +229,10 @@ export function SqliteResultsTable({
                 const rowIds = editable
                   ? identityCols.map((p) => ({ name: p.name, value: row[p.idx] }))
                   : [];
+                const rowKeyLabel = rowIds
+                  .map((p) => `${p.name}=${formatCellValue(p.value)}`)
+                  .join(", ");
+                const deleteTip = ml(locale, "deleteRowTooltip", { key: rowKeyLabel });
                 return (
                   <tr key={rowIdx}>
                     {visibleCols.map((col) => {
@@ -352,6 +240,8 @@ export function SqliteResultsTable({
                       const isEditingCell =
                         editing?.rowIdx === rowIdx && editing?.colIdx === col.idx;
                       const isNull = cell === null || cell === undefined;
+                      const formatted = formatCellValue(cell);
+                      const isLong = !isNull && (formatted.length > 36 || formatted.includes("\n"));
                       return (
                         <td
                           key={col.idx}
@@ -425,19 +315,48 @@ export function SqliteResultsTable({
                               <span
                                 class={`truncate ${isNull ? "italic dm-text-muted" : "dm-text"}`}
                               >
-                                {formatCellValue(cell)}
+                                {formatted}
                               </span>
-                              {editable && (
-                                <button
-                                  type="button"
-                                  onClick={() => startEdit(rowIdx, col.idx, cell)}
-                                  class="invisible shrink-0 rounded p-0.5 dm-text-muted hover:bg-[var(--dm-active)] hover:text-[var(--dm-accent-text)] group-hover:visible"
-                                  title={t("sqlite.editCell")}
-                                  aria-label={t("sqlite.editCell")}
-                                >
-                                  <IconEdit size={11} />
-                                </button>
-                              )}
+                              <span class="flex shrink-0 items-center gap-0.5">
+                                {!isNull && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setInspectedCell({
+                                        column: col.name,
+                                        columnType: colTypeMap.get(col.name),
+                                        rowIndex: result.offset + rowIdx,
+                                        value: formatted,
+                                        isNull,
+                                      });
+                                    }}
+                                    class={`rounded p-0.5 dm-text-muted hover:bg-[var(--dm-active)] hover:text-[var(--dm-accent-text)] ${
+                                      isLong
+                                        ? "opacity-65 group-hover:opacity-100"
+                                        : "invisible group-hover:visible"
+                                    }`}
+                                    title={ml(locale, "inspectCell")}
+                                    aria-label={ml(locale, "inspectCell")}
+                                  >
+                                    <IconMaximize size={10} />
+                                  </button>
+                                )}
+                                {editable && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      startEdit(rowIdx, col.idx, cell);
+                                    }}
+                                    class="invisible rounded p-0.5 dm-text-muted hover:bg-[var(--dm-active)] hover:text-[var(--dm-accent-text)] group-hover:visible"
+                                    title={t("sqlite.editCell")}
+                                    aria-label={t("sqlite.editCell")}
+                                  >
+                                    <IconEdit size={11} />
+                                  </button>
+                                )}
+                              </span>
                             </div>
                           )}
                         </td>
@@ -448,9 +367,9 @@ export function SqliteResultsTable({
                         <button
                           type="button"
                           disabled={mutating}
-                          onClick={() => void onDeleteRow(rowIds)}
-                          title={t("sqlite.deleteRow")}
-                          aria-label={t("sqlite.deleteRow")}
+                          onClick={() => onRequestDeleteRow(rowIds, rowKeyLabel)}
+                          title={deleteTip}
+                          aria-label={deleteTip}
                           class="dm-btn-ghost p-1 hover:bg-[var(--dm-danger-bg)] hover:text-[var(--dm-danger-text)]"
                         >
                           <IconTrash size={12} />
@@ -472,6 +391,8 @@ export function SqliteResultsTable({
         onClose={() => setInsertOpen(false)}
         onInsertRow={onInsertRow}
       />
+
+      <SqliteCellModal cell={inspectedCell} onClose={() => setInspectedCell(null)} />
     </div>
   );
 }

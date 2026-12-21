@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { IconDownload, IconX } from "../../components/Icons";
 import { Badge, CopyButton } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
@@ -14,6 +14,7 @@ export function FileViewerPane({
   content,
   loadingMore,
   saving,
+  onDirtyChange,
   onSaveText,
   onLoadMore,
   onDownload,
@@ -23,6 +24,7 @@ export function FileViewerPane({
   content: string;
   loadingMore: boolean;
   saving: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
   onSaveText: (newText: string) => Promise<void>;
   onLoadMore: () => void;
   onDownload: () => void;
@@ -30,20 +32,44 @@ export function FileViewerPane({
 }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState(content);
-  const [dirty, setDirty] = useState(false);
+  const canEdit = !file.isBinary && !file.truncated;
+  const dirty = canEdit && draft !== content;
+
+  const latestRef = useRef({ draft, dirty, canEdit, saving, onSaveText });
+  latestRef.current = { draft, dirty, canEdit, saving, onSaveText };
 
   useEffect(() => {
     setDraft(content);
-    setDirty(false);
   }, [content, file.relativePath]);
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        const cur = latestRef.current;
+        if (cur.canEdit) {
+          e.preventDefault();
+          if (cur.dirty && !cur.saving) {
+            void cur.onSaveText(cur.draft);
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const handleFormatJson = () => {
     const res = tryPrettyJson(draft);
     if (res.isJson) {
       setDraft(res.formatted);
-      setDirty(true);
     }
   };
+
+  const saveShortcut = navigator.platform?.includes("Mac") ? "⌘S" : "Ctrl+S";
 
   return (
     <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-surface)]">
@@ -52,6 +78,11 @@ export function FileViewerPane({
           <div class="flex items-center gap-1.5">
             <span class="truncate font-mono-tabular text-xs font-semibold dm-text">
               {file.relativePath}
+              {dirty && (
+                <span class="ml-0.5 text-[var(--dm-warning-text)]" title={t("files.unsaved")}>
+                  *
+                </span>
+              )}
             </span>
             <Badge tone={file.isBinary ? "purple" : "info"}>
               {file.isBinary ? t("files.binaryPreview") : file.encoding}
@@ -65,7 +96,7 @@ export function FileViewerPane({
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          {!file.isBinary && !file.truncated && (
+          {canEdit && (
             <>
               <button
                 type="button"
@@ -77,11 +108,11 @@ export function FileViewerPane({
               <button
                 type="button"
                 disabled={!dirty || saving}
-                title={t("files.saveTitle")}
+                title={`${t("files.saveTitle")} (${saveShortcut})`}
                 onClick={() => void onSaveText(draft)}
                 class="dm-btn-primary whitespace-nowrap px-2.5 py-1 text-[11px]"
               >
-                {saving ? t("common.saving") : t("common.save")}
+                {saving ? t("common.saving") : `${t("common.save")} (${saveShortcut})`}
               </button>
             </>
           )}
@@ -139,10 +170,7 @@ export function FileViewerPane({
           <textarea
             value={draft}
             readOnly={file.truncated}
-            onInput={(e) => {
-              setDraft((e.currentTarget as HTMLTextAreaElement).value);
-              setDirty(true);
-            }}
+            onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
             spellcheck={false}
             class="dm-input h-full w-full resize-none bg-[var(--dm-code-bg)] p-3 font-mono-tabular text-xs leading-relaxed"
           />

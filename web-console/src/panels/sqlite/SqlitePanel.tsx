@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { IconDownload, IconPlay } from "../../components/Icons";
-import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { ConfirmModal, EmptyState } from "../../components/ShellPrimitives";
+import { SplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
 import { ml } from "../../i18n/microLabels";
 import type {
@@ -12,6 +12,7 @@ import type {
   SqliteSchemaResponse,
   SqliteTableSchema,
 } from "../../transport";
+import { SqliteEditorPane, type SqlMode } from "./SqliteEditorPane";
 import { SqliteResultsTable } from "./SqliteResultsTable";
 import { SqliteSchemaSidebar } from "./SqliteSchemaSidebar";
 import {
@@ -25,7 +26,14 @@ import {
   triggerUrlDownload,
 } from "./sqliteExportAndQuery";
 
-type SqlMode = "query" | "mutation";
+type PendingConfirm =
+  | { kind: "clearTable"; tableName: string }
+  | {
+      kind: "deleteRow";
+      tableName: string;
+      pkColumns: { name: string; value: unknown }[];
+      keyLabel: string;
+    };
 
 export function SqlitePanel({
   rpc,
@@ -45,6 +53,7 @@ export function SqlitePanel({
   const [mode, setMode] = useState<SqlMode>("query");
   const [sqlText, setSqlText] = useState("SELECT name, type FROM sqlite_master WHERE type='table'");
   const [allowFullTableMutation, setAllowFullTableMutation] = useState(false);
+  const [editorCollapsed, setEditorCollapsed] = useState(false);
   const [pageSize, setPageSize] = useState(50);
   const [tableFilter, setTableFilter] = useState("");
   const [tableSort, setTableSort] = useState<TableSortState | null>(null);
@@ -54,6 +63,7 @@ export function SqlitePanel({
   const [loading, setLoading] = useState(false);
   const [mutating, setMutating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const skipFilterEffectRef = useRef(true);
 
   const loadDatabases = useCallback(async () => {
@@ -239,9 +249,7 @@ export function SqlitePanel({
   };
 
   const handleExecuteEditor = async () => {
-    if (!selectedDb || !sqlText.trim()) {
-      return;
-    }
+    if (!selectedDb || !sqlText.trim()) return;
     if (mode === "query") {
       await runQuery(selectedDb, sqlText.trim(), 0, pageSize);
       return;
@@ -279,17 +287,6 @@ export function SqlitePanel({
     });
   };
 
-  const handleDeleteRow = (pkColumns: { name: string; value: unknown }[]) => {
-    const table = activeTableSchema?.name ?? "";
-    return runTableMutation({
-      sql: buildRowDeleteSql(table, pkColumns),
-      bindArgs: pkColumns.map((pk) => pk.value),
-      toastKind: "info",
-      toastTitle: t("sqlite.deletedRow", { table }),
-      fallbackErr: t("sqlite.rowDeleteFailed"),
-    });
-  };
-
   const handleInsertRow = async (values: Record<string, unknown>) => {
     const cols = Object.keys(values);
     if (cols.length === 0) {
@@ -307,180 +304,177 @@ export function SqlitePanel({
     });
   };
 
-  const handleClearTable = async () => {
-    if (activeTableSchema?.type !== "table") {
-      return;
+  const handleConfirmPending = async () => {
+    if (!pendingConfirm) return;
+    if (pendingConfirm.kind === "clearTable") {
+      await runTableMutation({
+        sql: `DELETE FROM ${quoteSqliteIdent(pendingConfirm.tableName)}`,
+        allowFull: true,
+        toastKind: "info",
+        toastTitle: ml(locale, "clearedTable", { table: pendingConfirm.tableName }),
+        fallbackErr: t("sqlite.mutationFailed"),
+        resetOffset: true,
+      });
+    } else {
+      await runTableMutation({
+        sql: buildRowDeleteSql(pendingConfirm.tableName, pendingConfirm.pkColumns),
+        bindArgs: pendingConfirm.pkColumns.map((pk) => pk.value),
+        toastKind: "info",
+        toastTitle: t("sqlite.deletedRow", { table: pendingConfirm.tableName }),
+        fallbackErr: t("sqlite.rowDeleteFailed"),
+      });
     }
-    if (!window.confirm(ml(locale, "confirmClearTable", { table: activeTableSchema.name }))) {
-      return;
-    }
-    await runTableMutation({
-      sql: `DELETE FROM ${quoteSqliteIdent(activeTableSchema.name)}`,
-      allowFull: true,
-      toastKind: "info",
-      toastTitle: ml(locale, "clearedTable", { table: activeTableSchema.name }),
-      fallbackErr: t("sqlite.mutationFailed"),
-      resetOffset: true,
-    });
+    setPendingConfirm(null);
   };
 
   const handleExportDb = () => {
-    if (!selectedDb) {
-      return;
-    }
+    if (!selectedDb) return;
     triggerUrlDownload(rpc.buildDbDownloadUrl(selectedDb), selectedDb);
     onToast("info", t("files.downloadedToast", { name: selectedDb }));
   };
 
+  const handlePageChange = (nextOffset: number) => {
+    if (!selectedDb) return;
+    if (activeTableSchema) {
+      void browseTable(selectedDb, activeTableSchema, nextOffset, pageSize, tableFilter, tableSort);
+    } else {
+      void runQuery(selectedDb, sqlText.trim(), nextOffset, pageSize);
+    }
+  };
+
   const runShortcut = `${navigator.platform?.includes("Mac") ? "⌘" : "Ctrl"}+Enter`;
+  const confirmTitle =
+    pendingConfirm?.kind === "clearTable"
+      ? ml(locale, "clearTable")
+      : pendingConfirm
+        ? ml(locale, "deleteRowTooltip", { key: pendingConfirm.keyLabel })
+        : "";
+  const confirmDesc =
+    pendingConfirm?.kind === "clearTable"
+      ? ml(locale, "confirmClearTable", { table: pendingConfirm.tableName })
+      : pendingConfirm
+        ? ml(locale, "confirmDeleteRow", {
+            key: pendingConfirm.keyLabel,
+            table: pendingConfirm.tableName,
+          })
+        : "";
+
+  const editorNode = (
+    <SqliteEditorPane
+      mode={mode}
+      onModeChange={setMode}
+      selectedDb={selectedDb}
+      sqlText={sqlText}
+      onSqlTextChange={setSqlText}
+      allowFullTableMutation={allowFullTableMutation}
+      onAllowFullTableMutationChange={setAllowFullTableMutation}
+      loading={loading}
+      mutating={mutating}
+      error={error}
+      onDismissError={() => setError(null)}
+      mutationResult={mutationResult}
+      runShortcut={runShortcut}
+      collapsed={editorCollapsed}
+      onToggleCollapse={() => setEditorCollapsed((v) => !v)}
+      onExportDb={handleExportDb}
+      onExecute={() => void handleExecuteEditor()}
+    />
+  );
+
+  const resultsNode = (
+    <div class="h-full overflow-hidden bg-[var(--dm-bg)]">
+      {queryResult ? (
+        <SqliteResultsTable
+          result={queryResult}
+          tableSchema={activeTableSchema}
+          canInlineEdit={activeTableSchema !== null}
+          mutating={mutating}
+          tableFilter={tableFilter}
+          onTableFilterChange={setTableFilter}
+          tableSort={tableSort}
+          onToggleSort={handleToggleSort}
+          pageSize={pageSize}
+          onPageSizeChange={handlePageSizeChange}
+          exportBaseName={activeTableSchema?.name ?? selectedDb ?? "query"}
+          onCommitCellEdit={handleCommitCellEdit}
+          onRequestDeleteRow={(pkColumns, keyLabel) => {
+            if (!activeTableSchema) return;
+            setPendingConfirm({
+              kind: "deleteRow",
+              tableName: activeTableSchema.name,
+              pkColumns,
+              keyLabel,
+            });
+          }}
+          onInsertRow={handleInsertRow}
+          onRequestClearTable={() => {
+            if (activeTableSchema?.type === "table") {
+              setPendingConfirm({ kind: "clearTable", tableName: activeTableSchema.name });
+            }
+          }}
+          onPageChange={handlePageChange}
+        />
+      ) : (
+        <div class="p-6">
+          <EmptyState title={t("sqlite.emptyTitle")} description={t("sqlite.emptyDesc")} />
+        </div>
+      )}
+    </div>
+  );
+
+  const rightWorkspace = editorCollapsed ? (
+    <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-bg)]">
+      {editorNode}
+      <div class="min-h-0 flex-1 overflow-hidden">{resultsNode}</div>
+    </div>
+  ) : (
+    <SplitPane
+      direction="vertical"
+      storageKey="sqlite-editor"
+      defaultFirstPx={164}
+      minFirstPx={108}
+      minSecondPx={180}
+      collapsibleFirst
+      first={editorNode}
+      second={resultsNode}
+    />
+  );
 
   return (
-    <div class="flex h-full overflow-hidden">
-      <SqliteSchemaSidebar
-        databases={databases}
-        selectedDb={selectedDb}
-        schema={schema}
-        activeTable={activeTable}
-        loading={loading}
-        onSelectDb={setSelectedDb}
-        onSelectTable={handleSelectTable}
-        onRefresh={() => void loadDatabases()}
+    <div class="h-full overflow-hidden bg-[var(--dm-bg)]">
+      <SplitPane
+        storageKey="sqlite-sidebar"
+        defaultFirstPx={252}
+        minFirstPx={185}
+        maxFirstPx={440}
+        collapsibleFirst
+        first={
+          <SqliteSchemaSidebar
+            databases={databases}
+            selectedDb={selectedDb}
+            schema={schema}
+            activeTable={activeTable}
+            loading={loading}
+            onSelectDb={setSelectedDb}
+            onSelectTable={handleSelectTable}
+            onRefresh={() => void loadDatabases()}
+          />
+        }
+        second={rightWorkspace}
       />
 
-      <div class="flex flex-1 flex-col overflow-hidden bg-[var(--dm-bg)]">
-        {/* SQL Editor Bar */}
-        <div class="dm-toolbar p-3 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <div class="dm-segmented">
-                <button
-                  type="button"
-                  onClick={() => setMode("query")}
-                  class={`dm-tab ${mode === "query" ? "dm-tab-active" : ""}`}
-                >
-                  {t("sqlite.readOnlyQuery")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode("mutation")}
-                  class={`dm-tab ${
-                    mode === "mutation" ? "dm-tab-active text-[var(--dm-warning-text)]" : ""
-                  }`}
-                >
-                  {t("sqlite.mutation")}
-                </button>
-              </div>
-              {selectedDb && <Badge tone="neutral">{selectedDb}</Badge>}
-              {selectedDb && (
-                <button
-                  type="button"
-                  onClick={handleExportDb}
-                  class="dm-btn px-2 py-1 text-[11px]"
-                  title={ml(locale, "exportDb")}
-                >
-                  <IconDownload size={11} />
-                  <span>{ml(locale, "exportDb")}</span>
-                </button>
-              )}
-            </div>
-
-            <div class="flex items-center gap-2.5">
-              {mode === "mutation" && (
-                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium dm-badge-warning">
-                  <input
-                    type="checkbox"
-                    checked={allowFullTableMutation}
-                    onChange={(e) =>
-                      setAllowFullTableMutation((e.currentTarget as HTMLInputElement).checked)
-                    }
-                    class="accent-[var(--dm-warning-dot)]"
-                  />
-                  {t("sqlite.allowFullTable")}
-                </label>
-              )}
-
-              <button
-                type="button"
-                disabled={!selectedDb || loading || mutating}
-                onClick={() => void handleExecuteEditor()}
-                class="dm-btn-primary px-3 py-1.5 text-xs"
-              >
-                <IconPlay size={12} />
-                <span>{t("sqlite.run", { shortcut: runShortcut })}</span>
-              </button>
-            </div>
-          </div>
-
-          <textarea
-            rows={3}
-            value={sqlText}
-            onInput={(e) => setSqlText((e.currentTarget as HTMLTextAreaElement).value)}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                e.preventDefault();
-                void handleExecuteEditor();
-              }
-            }}
-            placeholder='SELECT * FROM "users" LIMIT 50 OFFSET 0'
-            class="dm-input w-full bg-[var(--dm-code-bg)] p-2.5 font-mono-tabular text-xs leading-relaxed"
-          />
-
-          {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
-          {mutationResult && (
-            <div class="dm-callout-success flex items-center justify-between px-3 py-1.5 font-mono-tabular text-xs">
-              <span>
-                {t("sqlite.mutationOk", { rows: mutationResult.affectedRows })}
-                {mutationResult.lastInsertRowId !== undefined && mutationResult.lastInsertRowId > 0
-                  ? ` · ${t("sqlite.lastInsertId", { id: mutationResult.lastInsertRowId })}`
-                  : ""}
-              </span>
-              <span class="opacity-80">{mutationResult.durationMs} ms</span>
-            </div>
-          )}
-        </div>
-
-        {/* Results */}
-        <div class="flex-1 overflow-hidden">
-          {queryResult ? (
-            <SqliteResultsTable
-              result={queryResult}
-              tableSchema={activeTableSchema}
-              canInlineEdit={activeTableSchema !== null}
-              mutating={mutating}
-              tableFilter={tableFilter}
-              onTableFilterChange={setTableFilter}
-              tableSort={tableSort}
-              onToggleSort={handleToggleSort}
-              pageSize={pageSize}
-              onPageSizeChange={handlePageSizeChange}
-              exportBaseName={activeTableSchema?.name ?? selectedDb ?? "query"}
-              onCommitCellEdit={handleCommitCellEdit}
-              onDeleteRow={handleDeleteRow}
-              onInsertRow={handleInsertRow}
-              onClearTable={handleClearTable}
-              onPageChange={(nextOffset) => {
-                if (!selectedDb) return;
-                if (activeTableSchema) {
-                  void browseTable(
-                    selectedDb,
-                    activeTableSchema,
-                    nextOffset,
-                    pageSize,
-                    tableFilter,
-                    tableSort,
-                  );
-                } else {
-                  void runQuery(selectedDb, sqlText.trim(), nextOffset, pageSize);
-                }
-              }}
-            />
-          ) : (
-            <div class="p-6">
-              <EmptyState title={t("sqlite.emptyTitle")} description={t("sqlite.emptyDesc")} />
-            </div>
-          )}
-        </div>
-      </div>
+      <ConfirmModal
+        open={pendingConfirm !== null}
+        danger
+        busy={mutating}
+        title={confirmTitle}
+        description={confirmDesc}
+        confirmLabel={
+          pendingConfirm?.kind === "clearTable" ? ml(locale, "clearTable") : t("common.delete")
+        }
+        onConfirm={handleConfirmPending}
+        onClose={() => setPendingConfirm(null)}
+      />
     </div>
   );
 }
