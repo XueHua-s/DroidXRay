@@ -9,6 +9,18 @@ DroidXRay is built under a **Spec-Driven Single Source of Truth (SSOT)** archite
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Community participation standards
 - [SECURITY.md](SECURITY.md) — Security model and private vulnerability disclosure process
 
+### Issue Routing & Triage Policy
+
+| Report Type | Where It Goes | Guidance |
+| :--- | :--- | :--- |
+| **Suspected security vulnerability** | [Private reporting (`SECURITY.md`)](SECURITY.md#reporting-a-vulnerability) | Never post reproductions or exploit details in a public issue, discussion, or PR. |
+| **Code of Conduct concern** | [Enforcement contact (`CODE_OF_CONDUCT.md`)](CODE_OF_CONDUCT.md#enforcement) | Report confidentially via email; do not post personal incident details in the issue tracker. |
+| **Reproducible bug or regression** | [Bug Report form](.github/ISSUE_TEMPLATE/bug_report.yml) | Include version/SHA, affected probe layer, Android API/ROM, MCP client/browser, and redacted reproduction steps. |
+| **New MCP tool, probe, or DX proposal** | [Feature Request form](.github/ISSUE_TEMPLATE/feature_request.yml) | Check [docs/01-PRD-and-Scope.md](docs/01-PRD-and-Scope.md) Non-Goals and `DroidXRay.registerCustomTool(...)` first, and note AAR / Release DEX footprint impact. |
+| **Usage question or custom tool showcase** | [README](README.md) & [GitHub Discussions](https://github.com/XueHua-s/DroidXRay/discussions) | Search existing docs and Discussions first; open a documentation issue only when a specification needs correction. |
+
+> **Maintainer review & triage note**: Maintainers review scope, architectural boundaries, test coverage, and actual verification results before merging. Passing CI is required input, not automatic approval, and this guide does not imply guaranteed response timelines or specific GitHub branch-protection settings.
+
 ---
 
 ## 1. Prerequisites
@@ -140,4 +152,4 @@ Both commit messages and **Pull Request titles** must follow [Conventional Commi
 2. **Focused diff**: Keep each PR scoped to one logical vertical slice. Do not commit `local.properties`, `.gradle/`, `build/`, `dist/`, `node_modules/`, tarballs, or real credentials/device tokens.
 3. **Regression coverage**: Cover bug fixes and new probe/MCP behaviors with deterministic JUnit 4 tests (`droidxray/src/test/`), bridge tests (`tools/mcp-stdio-bridge/test/`), or bundle assertions (`web-console/scripts/`), and test optional-dependency absence against `:sample-barebone` when touching `compileOnly` bridges.
 4. **Documentation & Changelog**: Update `README.md`, `README.zh-CN.md` (keeping English and Simplified Chinese in parity), and `CHANGELOG.md` under `## [Unreleased]` for user-visible changes.
-5. **Complete the PR template**: Record the exact verification commands you ran (and clearly note any device/emulator checks skipped or run manually). Do not bump release versions, push git tags, or publish packages in feature/fix PRs — see [docs/releasing.md](docs/releasing.md) for maintainer release procedures.
+5. **Complete the PR template**: Record the exact verification commands you ran (and clearly note any device/emulator checks skipped or run manually). Do not request credentials, bump release versions, push git tags, publish packages, or change remote repository/registry settings in contributor PRs — see [docs/releasing.md](docs/releasing.md) for maintainer release procedures.

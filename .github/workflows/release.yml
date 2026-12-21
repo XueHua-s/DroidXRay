@@ -45,7 +45,7 @@ jobs:
       - name: Evaluate publication, repository & PGP signing gates
         id: gates
         env:
-          CANONICAL_REPO: ${{ vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidMCP' }}
+          CANONICAL_REPO: ${{ vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay' }}
           IS_FORK: ${{ github.event.repository.fork }}
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
           DRY_RUN_EVENT_INPUT: ${{ github.event.inputs.dry_run }}
@@ -344,7 +344,7 @@ jobs:
     needs: [verify-and-build]
     if: >-
       !github.event.repository.fork &&
-      github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidMCP') &&
+      github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay') &&
       startsWith(github.ref, 'refs/tags/v') &&
       needs.verify-and-build.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
@@ -479,7 +479,7 @@ jobs:
     needs: [verify-and-build]
     if: >-
       !github.event.repository.fork &&
-      github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidMCP') &&
+      github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay') &&
       startsWith(github.ref, 'refs/tags/v') &&
       needs.verify-and-build.outputs.should_publish == 'true' &&
       (vars.ENABLE_NPM_PUBLISH == 'true' || needs.verify-and-build.outputs.npm_publish_enabled == 'true')

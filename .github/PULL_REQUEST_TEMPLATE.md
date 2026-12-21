@@ -15,6 +15,7 @@
 - [ ] **100% No-Op API parity & `compileOnly` isolation**: `:droidxray` and `:droidxray-noop` `.api` dumps are byte-identical (`./gradlew verifyNoopApiParity`); `DroidXRay` / `DroidXRayConfig` expose zero third-party types; optional probes use `ClassPresenceGate` + `SafeCatcher.runIsolated` (never raw `catch (e: Throwable)`).
 - [ ] **Zero Production Footprint & security boundaries**: `:droidxray-noop` adds `< 2 KB` R8 Release DEX delta with zero leaked runtime dependencies (`verifyReleaseZeroFootprint`, `verifyMavenPomPurity`); MCP outputs stay `<= 32 KB`; loopback `Host`/`Origin` and LAN Bearer auth invariants remain intact.
 - [ ] **Tests & Spec-Driven Docs**: Behavior changes include unit/golden regression tests (`G-MCP` / `G-SEC` / `G-SQL` / `G-MASK` or JS tests), and applicable `docs/01`–`08`, `README.md` / `README.zh-CN.md`, and `CHANGELOG.md` (`[Unreleased]`) are updated.
+- [ ] **Diff & Artifact Hygiene**: No unrelated lockfile updates, generated build outputs (`local.properties`, `build/`, `dist/`, `.tgz`), secrets/device tokens, or unverified publication/registry claims; any skipped or blocked checks are noted below.
 
 ## Verification
 

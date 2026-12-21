@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before proposing a new feature, please check [docs/01-PRD-and-Scope.md](https://github.com/XueHua-s/DroidMCP/blob/main/docs/01-PRD-and-Scope.md) (especially Non-Goals and SLO budgets) and search existing issues/discussions. Remember that app-specific debug actions can already be exposed without core changes via `DroidXRay.registerCustomTool(...)`.
+        Before proposing a new feature, please check [docs/01-PRD-and-Scope.md](https://github.com/XueHua-s/DroidXRay/blob/main/docs/01-PRD-and-Scope.md) (especially Non-Goals and SLO budgets) and search existing issues/discussions. Remember that app-specific debug actions can already be exposed without core changes via `DroidXRay.registerCustomTool(...)`.
 
   - type: dropdown
     id: target_layer

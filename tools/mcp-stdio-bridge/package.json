@@ -5,23 +5,34 @@
   "description": "Zero-dependency MCP stdio-to-Streamable-HTTP bridge for DroidXRay Android debugging with automatic adb port-forwarding and crash-surviving session recovery.",
   "license": "Apache-2.0",
   "author": "DroidXRay Contributors",
-  "homepage": "https://github.com/XueHua-s/DroidMCP/tree/main/tools/mcp-stdio-bridge#readme",
+  "homepage": "https://github.com/XueHua-s/DroidXRay/tree/main/tools/mcp-stdio-bridge#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/XueHua-s/DroidMCP.git",
+    "url": "git+https://github.com/XueHua-s/DroidXRay.git",
     "directory": "tools/mcp-stdio-bridge"
   },
   "bugs": {
-    "url": "https://github.com/XueHua-s/DroidMCP/issues"
+    "url": "https://github.com/XueHua-s/DroidXRay/issues"
   },
   "keywords": [
     "mcp",
+    "model-context-protocol",
     "android",
     "droidxray",
     "debug",
+    "debugging",
     "claude-code",
     "cursor",
-    "adb"
+    "coding-agents",
+    "ai-agents",
+    "adb",
+    "okhttp",
+    "sqlite",
+    "room",
+    "datastore",
+    "mmkv",
+    "jetpack-compose",
+    "developer-tools"
   ],
   "type": "module",
   "engines": {

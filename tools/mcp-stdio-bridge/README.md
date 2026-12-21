@@ -1,6 +1,6 @@
 # `@droidxray/mcp-stdio-bridge`
 
-Zero-dependency Node.js (`>= 22.12.0`) MCP `stdio`-to-Streamable-HTTP bridge for **[DroidXRay](https://github.com/XueHua-s/DroidMCP)** Android in-process debugging.
+Zero-dependency Node.js (`>= 22.12.0`) MCP `stdio`-to-Streamable-HTTP bridge for **[DroidXRay](https://github.com/XueHua-s/DroidXRay)** Android in-process debugging.
 
 While DroidXRay embeds a standard MCP Streamable HTTP server (`POST`/`DELETE /mcp`) directly inside your Android Debug process, `@droidxray/mcp-stdio-bridge` (~23 KB single-file ESM bundle using only `node:*` built-ins) enables:
 
