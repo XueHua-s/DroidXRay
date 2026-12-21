@@ -1,0 +1,93 @@
+name: Bug Report
+description: Report a reproducible problem in DroidXRay's Android runtime, MCP tools, Web Console, stdio bridge, or Release no-op artifact
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Before submitting, please strip any real `Authorization` tokens, cookies, or proprietary payloads from logs and JSON snippets.
+        **Security notice**: If you suspect a security vulnerability (e.g., DNS-rebinding/LAN auth bypass, path traversal, redaction leak, or `:droidxray-noop` Release footprint leak), **do not open a public issue** — report it privately via [SECURITY.md](https://github.com/XueHua-s/DroidMCP/blob/main/SECURITY.md#reporting-a-vulnerability).
+
+  - type: input
+    id: version
+    attributes:
+      label: DroidXRay version or commit SHA
+      description: Maven / npm release version (e.g., 0.1.0) or exact Git commit hash if building from source.
+      placeholder: "0.1.0 (or commit 2f1aa3c)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Affected probe domain or layer
+      description: Select the primary subsystem exhibiting the bug.
+      options:
+        - "Embedded Server & Security Gateway (/mcp, SSE, loopback/LAN auth)"
+        - "Diagnostics & Crash Forensics (app_get_overview, logs_query_recent)"
+        - "Network & Live HTTP Mock (DroidXRayOkHttp, network_*)"
+        - "SQLite / Room Probe (DroidXRaySqlite, db_*, .db download)"
+        - "Key-Value Storage Probe (SharedPreferences, DataStore, MMKV, kv_*)"
+        - "Sandbox Filesystem Probe (fs_*, /api/v1/files/*)"
+        - "Live Screen & UI Hierarchy Probe (ui_dump_hierarchy, PixelCopy)"
+        - "Custom Tool SDK (DroidXRay.registerCustomTool)"
+        - "Web Console Workbench (http://localhost:18080)"
+        - "MCP Stdio Bridge CLI (@droidxray/mcp-stdio-bridge)"
+        - "Release No-Op / R8 / Maven Packaging (:droidxray-noop)"
+    validations:
+      required: true
+
+  - type: input
+    id: android_env
+    attributes:
+      label: Android API level, device / emulator, and ROM
+      description: Include Android OS / API version, hardware or emulator ABI, and OEM ROM if relevant (e.g., background socket freeze or PixelCopy behavior).
+      placeholder: "Android 15 (API 35), Pixel 8 (arm64-v8a) / Xiaomi HyperOS 2.0 / API 24 Emulator"
+    validations:
+      required: true
+
+  - type: input
+    id: client_env
+    attributes:
+      label: MCP client or browser (& host OS / Node.js)
+      description: Specify how you are connecting to DroidXRay (Streamable HTTP, npx stdio bridge, or browser).
+      placeholder: "Claude Code (Streamable HTTP) / Cursor + npx @droidxray/mcp-stdio-bridge (Node 22.14, macOS 15) / Chrome 135"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Concisely describe the observed failure, wrong output, crash, or UI glitch.
+      placeholder: "Calling db_execute_query on a WAL-enabled Room database returned..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Exact steps to trigger the issue. Mention relevant host library versions (OkHttp, Room, DataStore, MMKV, Compose, AGP/R8) if applicable.
+      placeholder: |
+        1. Configure DroidXRay with ...
+        2. Run `adb forward tcp:18080 tcp:18080`
+        3. Invoke MCP tool `...` with arguments `{ ... }`
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect DroidXRay, the MCP tool response, or the Web Console to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logcat, MCP JSON-RPC payload, or browser console output
+      description: Paste relevant `adb logcat -s DroidXRay` lines, MCP error JSON, or R8/Gradle output (with secrets removed).
+      render: shell

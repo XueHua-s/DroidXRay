@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to **DroidXRay** are documented in this file. Before `1.0.0`, minor versions may introduce new MCP tools, probe capabilities, or configuration refinements while maintaining binary parity between `:droidxray` and `:droidxray-noop`.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-21
+
+### Added
+
+- **Zero-Dependency Embedded MCP Streamable HTTP & Web Micro-Kernel (`:droidxray`)**:
+  - Custom HTTP/1.1 + SSE server built strictly on `java.net.ServerSocket` and Android's native `org.json.*` (`0` third-party transitive runtime dependencies beyond `kotlin-stdlib` and `androidx.startup:startup-runtime`).
+  - Standard **MCP Streamable HTTP** transport (`POST /mcp`, `GET /mcp` SSE notifications, `DELETE /mcp` session teardown) supporting protocol versions `2025-03-26` and `2024-11-05`, JSON-RPC 2.0 single/batch requests, and `32 KB` (`32_768` UTF-8 bytes) structured context-window truncation (`McpOutputGuard`).
+  - Zero-code initialization via AndroidX `App Startup` (`DroidXRayInitializer`), restricted to the main application process and deferred to the end of the first main-thread frame (`< 3 ms` cold-start main-thread overhead) so `DroidXRay.configure { ... }` in `Application.onCreate()` takes effect without socket rebinding.
+  - Loopback-first binding (`127.0.0.1`, auto-fallback across `18080..18099`), mandatory `Host` and `Origin` DNS-rebinding / CSRF shield (`403 Forbidden`), and opt-in `allowLanAccess` mode protected by per-process 128-bit `SecureRandom` constant-time `Authorization: Bearer <token>` authentication (`401 Unauthorized`).
+- **14 Built-in MCP Tools Across 6 In-Process Probe Domains + Custom Tool SDK**:
+  - **Diagnostics & Single-PID Logs**: `app_get_overview` and `logs_query_recent` (current-process Logcat ring buffer isolated from global ADB noise).
+  - **OkHttp Network & Live Runtime Mocking**: `network_list_recent`, `network_get_detail` (chunked `bodyOffset` reader + transparent Gzip preview decoding), `network_upsert_mock_rule` (substring or `regex:` URL matching, status/headers/body overrides, latency injection, and `times` countdown rules), and `network_remove_mock_rules`, backed by a dual-capped (`4 MB` hard ceiling) ring buffer and pre-storage header/JSON credential redaction (`NetworkMasker`).
+  - **SQLite / Room Inspection**: `db_inspect_schema` (auto-discovers `context.databaseList()` plus encrypted/in-memory databases registered via `DroidXRaySqlite`), `db_execute_query` (read-only single-statement lexical guard with parameterized `bindArgs`), and `db_execute_mutation` (transactional `INSERT`/`UPDATE`/`DELETE` blocking full-table mutations without `WHERE` by default), plus 1-click passive-WAL-checkpointed `.db` binary export (`GET /api/v1/db/download`).
+  - **Unified Key-Value Storage**: `kv_list_stores_and_keys` and `kv_mutate_entry` across `SharedPreferences`, Jetpack `Preferences DataStore` (`DroidXRayDataStore`), and Tencent `MMKV` with live in-process listener updates.
+  - **Sandbox Filesystem**: `fs_list_or_read` and `fs_write_or_delete` across `filesDir`, `cacheDir`, and `externalFilesDir` with `canonicalPath` traversal prevention, protected system-directory guards (`databases`, `shared_prefs`), and streaming binary upload/download endpoints (`32 MB` upload cap).
+  - **Merged View + Jetpack Compose UI Hierarchy**: `ui_dump_hierarchy` capturing foreground `DecorView` and `AndroidComposeView` Semantics (`testTag`, bounds, text, clickability, state) within a `< 8 ms` target (`1500 ms` hard timeout) and zero main-thread JSON serialization.
+  - **Host-Extensible Custom Tools & Isolated `compileOnly` Facades**: `DroidXRay.registerCustomTool(...)` for exposing app-specific debug actions to AI agents and the Web Console, plus physically separated `DroidXRayOkHttp`, `DroidXRayDataStore`, and `DroidXRaySqlite` facades guarded by `ClassPresenceGate` and `SafeCatcher.runIsolated`.
+- **Single-File `113 KB` 3-in-1 Browser Workbench (`web-console/`)**:
+  - Embedded single-file Preact + Tailwind CSS bundle (`index.html.gz` at `~113 KB`, strictly enforced `<= 180 KB` budget) served directly from `http://localhost:18080` with zero desktop installation, resizable split-panes, deterministic Light/Dark theme switching, 8-language localization, and a zero-dependency `JsonEditor`.
+  - **7 Dedicated Panels**: *Overview & MCP Live Node-Graph Topology*, *Network & Live Mock*, *SQLite Studio*, *Unified KV Inspector*, *Sandbox Files*, *Live Screen & UI Layout Inspector* (API 26+ `PixelCopy` WebP real-device screen frames via `GET /api/v1/ui/screenshot` paired with an interactive View/Compose Semantics overlay), and *Single-PID Logs & Crash Forensics*.
+- **Zero-Footprint Release Companion (`:droidxray-noop`)**:
+  - Inert no-op artifact with 100% byte-identical public `.api` binary signatures (`./gradlew verifyNoopApiParity`), zero sockets/threads/reflection/disk I/O/Manifest components, conservative `-assumenosideeffects` R8 consumer rules, and `< 2 KB` Release DEX delta verified against baseline APKs (`./gradlew verifyReleaseZeroFootprint verifyMavenPomPurity`).
+- **Crash-Surviving Disk Forensics**:
+  - Chained `UncaughtExceptionHandler` (`CrashSnapshotStore`) persisting the fatal stack trace and final 20 single-PID log lines (`droidxray_last_crash.json`) before delegating to the host's existing crash reporter.
+  - Synchronous `< 3 ms` crash-hook flush of the last 12 pre-redacted failed OkHttp transactions (`droidxray_last_failed_network.json`, body-capped at `8 KB`), automatically reloaded on next launch with `fromPreviousProcess: true` and `previousPid`.
+- **Auto-Reconnecting MCP Stdio Bridge CLI (`@droidxray/mcp-stdio-bridge`)**:
+  - Zero-dependency Node.js 22.12+ ESM CLI (`droidxray-bridge.mjs`) bridging `stdio`-only MCP hosts to `/mcp` with automatic `adb forward` refresh, LAN Bearer token forwarding (`--token` / `DROIDXRAY_TOKEN`), and transparent MCP session re-handshake across Android app restarts and crashes.
+
+[Unreleased]: https://github.com/XueHua-s/DroidMCP/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/XueHua-s/DroidMCP/releases/tag/v0.1.0

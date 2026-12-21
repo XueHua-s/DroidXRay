@@ -1,0 +1,62 @@
+name: Feature Request
+description: Propose a new MCP tool capability, Android probe enhancement, Web Console workflow, or DX improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before proposing a new feature, please check [docs/01-PRD-and-Scope.md](https://github.com/XueHua-s/DroidMCP/blob/main/docs/01-PRD-and-Scope.md) (especially Non-Goals and SLO budgets) and search existing issues/discussions. Remember that app-specific debug actions can already be exposed without core changes via `DroidXRay.registerCustomTool(...)`.
+
+  - type: dropdown
+    id: target_layer
+    attributes:
+      label: Target layer
+      description: Which part of DroidXRay would this proposal add to or modify?
+      options:
+        - "MCP Protocol / Built-in Tool Contract (/mcp)"
+        - "Android Probe — Network & Live HTTP Mock (OkHttp)"
+        - "Android Probe — SQLite / Room"
+        - "Android Probe — Key-Value (SharedPreferences / DataStore / MMKV)"
+        - "Android Probe — Sandbox Filesystem"
+        - "Android Probe — Live Screen & View / Compose UI"
+        - "Android Probe — Diagnostics, Logs & Crash Forensics"
+        - "Public Kotlin API / Custom Tool SDK (:droidxray & :droidxray-noop)"
+        - "Web Console Workbench (web-console/)"
+        - "MCP Stdio Bridge & AI Agent DX (@droidxray/mcp-stdio-bridge)"
+        - "Build, CI/CD, Documentation, or Sample Apps"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement & debugging workflow
+      description: What real Android debugging task or AI coding agent workflow is blocked or slow today, and why isn't `DroidXRay.registerCustomTool(...)` sufficient?
+      placeholder: "When debugging an Android app with ..., my AI agent / browser session cannot currently inspect..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution & contract
+      description: Sketch the desired MCP tool arguments/output (`<= 32 KB`), Web Console interaction, or public Kotlin facade signature.
+    validations:
+      required: true
+
+  - type: textarea
+    id: footprint_impact
+    attributes:
+      label: AAR, Web Console & Release footprint impact
+      description: |
+        DroidXRay enforces strict budgets: `:droidxray-noop` Release R8 DEX delta `< 2 KB`, zero mandatory third-party transitive dependencies (`compileOnly` isolation only), `:droidxray` AAR `<= 350 KB`, and `index.html.gz <= 180 KB`. Explain how this proposal fits within those guardrails.
+      placeholder: "Requires zero new runtime dependencies (uses compileOnly / Android framework APIs only); adds ~0 B to :droidxray-noop..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds considered
+      description: Share any custom MCP tools, `adb` commands, or alternative approaches you evaluated.
