@@ -7,6 +7,7 @@ import {
   IconSearch,
 } from "../../components/Icons";
 import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { useI18n } from "../../i18n";
 import type { DroidMcpRpcClient, UiDumpResponse, UiNode } from "../../transport";
 import { flattenUiNodes, UiWireframeCanvas } from "./UiWireframeCanvas";
 
@@ -68,6 +69,7 @@ function UiTreeItem({
   onSelect: (key: string) => void;
   onHover: (key: string | null) => void;
 }) {
+  const { t } = useI18n();
   if (query && !subtreeMatches(node, query)) {
     return null;
   }
@@ -82,20 +84,20 @@ function UiTreeItem({
     <div>
       <div
         style={{ paddingLeft: `${depth * 14 + 6}px` }}
-        class={`flex items-center gap-1 rounded px-1.5 py-0.5 font-mono-tabular text-[11px] transition ${
+        class={`flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono-tabular text-[11px] transition ${
           isSelected
-            ? "bg-amber-500/20 text-amber-100"
+            ? "border-[var(--dm-selected-border)] bg-[var(--dm-selected)] text-[var(--dm-accent-text)]"
             : isHovered
-              ? "bg-[#1b2434] text-zinc-100"
-              : "text-zinc-300 hover:bg-[#131924]"
+              ? "border-transparent bg-[var(--dm-hover)] dm-text"
+              : "border-transparent dm-text-secondary hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
         }`}
       >
         {hasChildren ? (
           <button
             type="button"
             onClick={() => onToggle(nodeKey)}
-            aria-label={isCollapsed ? "Expand node" : "Collapse node"}
-            class="rounded p-0.5 text-zinc-500 hover:text-zinc-200"
+            aria-label={isCollapsed ? t("ui.expandNode") : t("ui.collapseNode")}
+            class="rounded p-0.5 dm-text-muted hover:text-[var(--dm-text)]"
           >
             {isCollapsed ? <IconChevronRight size={11} /> : <IconChevronDown size={11} />}
           </button>
@@ -110,13 +112,13 @@ function UiTreeItem({
           onMouseLeave={() => onHover(null)}
           class="flex flex-1 items-center gap-1.5 min-w-0 py-0.5 text-left focus:outline-none"
         >
-          <Badge tone={isCompose ? "cyan" : "emerald"}>{isCompose ? "compose" : "view"}</Badge>
-          <span class="font-semibold text-zinc-100 shrink-0">{nodeLabel(node)}</span>
+          <Badge tone={isCompose ? "info" : "success"}>{isCompose ? "compose" : "view"}</Badge>
+          <span class="shrink-0 font-semibold dm-text">{nodeLabel(node)}</span>
 
-          {node.testTag && <Badge tone="violet">#{node.testTag}</Badge>}
-          {node.resourceId && <Badge tone="zinc">@id/{node.resourceId}</Badge>}
+          {node.testTag && <Badge tone="purple">#{node.testTag}</Badge>}
+          {node.resourceId && <Badge tone="neutral">@id/{node.resourceId}</Badge>}
           {node.text && (
-            <span class="truncate text-emerald-300/90" title={node.text}>
+            <span class="truncate text-[var(--dm-success-text)]" title={node.text}>
               &ldquo;{node.text}&rdquo;
             </span>
           )}
@@ -147,6 +149,7 @@ function UiTreeItem({
 }
 
 export function UiInspectorPanel({ rpc }: { rpc: DroidMcpRpcClient }) {
+  const { t } = useI18n();
   const [onlyVisible, setOnlyVisible] = useState(true);
   const [includeComposeUnmerged, setIncludeComposeUnmerged] = useState(false);
   const [maxDepth, setMaxDepth] = useState(18);
@@ -172,11 +175,11 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidMcpRpcClient }) {
       setSelectedKey(res.roots.length > 0 ? "0" : null);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to capture UI hierarchy");
+      setError(err instanceof Error ? err.message : t("ui.captureFailed"));
     } finally {
       setLoading(false);
     }
-  }, [rpc, maxDepth, onlyVisible, includeComposeUnmerged]);
+  }, [rpc, maxDepth, onlyVisible, includeComposeUnmerged, t]);
 
   useEffect(() => {
     void capture();
@@ -193,44 +196,44 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidMcpRpcClient }) {
   );
 
   return (
-    <div class="flex h-full flex-col overflow-hidden">
+    <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-bg)]">
       {/* Controls Bar */}
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e2633] bg-[#0e131b] px-3.5 py-2">
+      <div class="dm-toolbar flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={loading}
             onClick={() => void capture()}
-            class="inline-flex items-center gap-1.5 rounded border border-emerald-500/45 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+            class="dm-btn-primary px-3 py-1 text-xs"
           >
             <IconRefresh size={12} class={loading ? "animate-spin" : ""} />
-            Capture Snapshot
+            <span>{t("ui.captureSnapshot")}</span>
           </button>
 
-          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#253042] bg-[#131923] px-2 py-1 text-[11px] text-zinc-300">
+          <label class="dm-chip cursor-pointer px-2 py-1 text-[11px]">
             <input
               type="checkbox"
               checked={onlyVisible}
               onChange={(e) => setOnlyVisible((e.currentTarget as HTMLInputElement).checked)}
-              class="accent-emerald-500"
+              class="accent-[var(--dm-accent)]"
             />
-            onlyVisible
+            <span>{t("ui.onlyVisible")}</span>
           </label>
 
-          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#253042] bg-[#131923] px-2 py-1 text-[11px] text-zinc-300">
+          <label class="dm-chip cursor-pointer px-2 py-1 text-[11px]">
             <input
               type="checkbox"
               checked={includeComposeUnmerged}
               onChange={(e) =>
                 setIncludeComposeUnmerged((e.currentTarget as HTMLInputElement).checked)
               }
-              class="accent-cyan-500"
+              class="accent-[var(--dm-accent)]"
             />
-            Compose Unmerged
+            <span>{t("ui.composeUnmerged")}</span>
           </label>
 
-          <label class="inline-flex items-center gap-1.5 text-[11px] text-zinc-400">
-            <span>maxDepth</span>
+          <label class="inline-flex items-center gap-1.5 text-[11px] dm-text-secondary">
+            <span>{t("ui.maxDepth")}</span>
             <input
               type="number"
               min={1}
@@ -244,36 +247,38 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidMcpRpcClient }) {
                   ),
                 )
               }
-              class="w-14 rounded border border-[#253042] bg-[#0a0c10] px-1.5 py-0.5 font-mono-tabular text-xs text-zinc-100"
+              class="dm-input w-14 px-1.5 py-0.5 font-mono-tabular text-xs"
             />
           </label>
         </div>
 
         <div class="relative">
-          <IconSearch size={12} class="absolute left-2 top-2 text-zinc-500" />
+          <IconSearch size={12} class="pointer-events-none absolute left-2.5 top-2 dm-text-muted" />
           <input
             type="text"
             value={search}
             onInput={(e) => setSearch((e.currentTarget as HTMLInputElement).value)}
-            placeholder="Search text, testTag, resourceId..."
-            class="w-60 rounded border border-[#253042] bg-[#0a0c10] py-1 pl-7 pr-2 font-mono-tabular text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500 focus:outline-none"
+            placeholder={t("ui.searchPlaceholder")}
+            class="dm-input w-60 py-1 pl-7 pr-2 font-mono-tabular text-xs"
           />
         </div>
       </div>
 
       {/* Snapshot Summary Strip */}
       {snapshot && (
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e2633] bg-[#0c1016] px-3.5 py-1.5 font-mono-tabular text-[11px] text-zinc-400">
-          <div class="flex items-center gap-2">
-            <IconLayers size={12} class="text-cyan-400" />
-            <span class="text-zinc-200">
-              {snapshot.foregroundActivity ?? "No foreground Activity"}
+        <div class="dm-subbar flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-1.5 font-mono-tabular text-[11px]">
+          <div class="flex items-center gap-2 min-w-0">
+            <IconLayers size={12} class="shrink-0 text-[var(--dm-info-dot)]" />
+            <span class="truncate font-medium dm-text">
+              {snapshot.foregroundActivity ?? t("ui.noForegroundActivity")}
             </span>
-            {snapshot.composeDetected && <Badge tone="cyan">Compose Detected</Badge>}
+            {snapshot.composeDetected && <Badge tone="info">{t("ui.composeDetected")}</Badge>}
           </div>
-          <div class="flex items-center gap-3">
-            <span>{snapshot.totalNodes} nodes</span>
-            <span class="text-emerald-400">{snapshot.captureDurationMs} ms capture</span>
+          <div class="flex items-center gap-3 shrink-0">
+            <span>{t("ui.nodesCount", { count: snapshot.totalNodes })}</span>
+            <span class="font-medium text-[var(--dm-success-text)]">
+              {t("ui.captureMs", { ms: snapshot.captureDurationMs })}
+            </span>
           </div>
         </div>
       )}
@@ -287,15 +292,12 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidMcpRpcClient }) {
       {/* Main Split: Tree + Wireframe + Node Inspector */}
       {!snapshot || snapshot.roots.length === 0 ? (
         <div class="p-6">
-          <EmptyState
-            title="No UI hierarchy captured"
-            description="Bring an Activity to the foreground on the Android device and click Capture Snapshot."
-          />
+          <EmptyState title={t("ui.emptyTitle")} description={t("ui.emptyDesc")} />
         </div>
       ) : (
         <div class="grid flex-1 overflow-hidden lg:grid-cols-12">
           {/* Interactive Tree */}
-          <div class="overflow-auto border-r border-[#1e2633] p-2 lg:col-span-5">
+          <div class="overflow-auto border-r dm-border bg-[var(--dm-surface)] p-2 space-y-0.5 lg:col-span-5">
             {snapshot.roots.map((root, idx) => (
               <UiTreeItem
                 key={String(idx)}
@@ -314,7 +316,7 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidMcpRpcClient }) {
           </div>
 
           {/* Wireframe Bounds Canvas */}
-          <div class="overflow-hidden border-r border-[#1e2633] lg:col-span-4">
+          <div class="overflow-hidden border-r dm-border lg:col-span-4">
             <UiWireframeCanvas
               flatNodes={flatNodes}
               selectedKey={selectedKey}
@@ -325,59 +327,61 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidMcpRpcClient }) {
           </div>
 
           {/* Node Property Inspector */}
-          <div class="overflow-y-auto bg-[#0c1016] p-3 lg:col-span-3">
-            <h3 class="mb-2 border-b border-[#1e2633] pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Node Properties
+          <div class="dm-sidebar-pane overflow-y-auto p-3 lg:col-span-3">
+            <h3 class="dm-section-title mb-2.5 border-b dm-border pb-1.5">
+              {t("ui.nodeProperties")}
             </h3>
             {!selectedNode ? (
-              <div class="text-xs text-zinc-500">
-                Click a tree node or wireframe box to inspect.
-              </div>
+              <div class="text-xs dm-text-muted">{t("ui.selectNodeHint")}</div>
             ) : (
-              <dl class="space-y-2 font-mono-tabular text-[11px]">
+              <dl class="space-y-2.5 font-mono-tabular text-[11px]">
                 <div>
-                  <dt class="text-[10px] text-zinc-500">Framework / Type</dt>
-                  <dd class="mt-0.5 flex items-center gap-1.5 text-zinc-100">
-                    <Badge tone={selectedNode.framework === "compose" ? "cyan" : "emerald"}>
+                  <dt class="text-[10px] font-medium dm-text-muted">{t("ui.frameworkType")}</dt>
+                  <dd class="mt-0.5 flex items-center gap-1.5 dm-text">
+                    <Badge tone={selectedNode.framework === "compose" ? "info" : "success"}>
                       {selectedNode.framework}
                     </Badge>
-                    <span class="break-all">
+                    <span class="break-all font-medium">
                       {selectedNode.role || selectedNode.className || "—"}
                     </span>
                   </dd>
                 </div>
                 {selectedNode.testTag && (
                   <div>
-                    <dt class="text-[10px] text-zinc-500">testTag</dt>
-                    <dd class="text-violet-300 break-all">{selectedNode.testTag}</dd>
+                    <dt class="text-[10px] font-medium dm-text-muted">testTag</dt>
+                    <dd class="mt-0.5 break-all text-[var(--dm-purple-text)]">
+                      {selectedNode.testTag}
+                    </dd>
                   </div>
                 )}
                 {selectedNode.resourceId && (
                   <div>
-                    <dt class="text-[10px] text-zinc-500">resourceId</dt>
-                    <dd class="text-cyan-300 break-all">{selectedNode.resourceId}</dd>
+                    <dt class="text-[10px] font-medium dm-text-muted">resourceId</dt>
+                    <dd class="mt-0.5 break-all text-[var(--dm-info-text)]">
+                      {selectedNode.resourceId}
+                    </dd>
                   </div>
                 )}
                 {selectedNode.text && (
                   <div>
-                    <dt class="text-[10px] text-zinc-500">text</dt>
-                    <dd class="rounded border border-[#1e2633] bg-[#0a0c10] p-1.5 text-emerald-200 break-all">
+                    <dt class="text-[10px] font-medium dm-text-muted">text</dt>
+                    <dd class="dm-code mt-0.5 p-1.5 break-all text-[var(--dm-success-text)]">
                       {selectedNode.text}
                     </dd>
                   </div>
                 )}
                 {selectedNode.contentDescription && (
                   <div>
-                    <dt class="text-[10px] text-zinc-500">contentDescription</dt>
-                    <dd class="text-zinc-200 break-all">{selectedNode.contentDescription}</dd>
+                    <dt class="text-[10px] font-medium dm-text-muted">contentDescription</dt>
+                    <dd class="mt-0.5 break-all dm-text">{selectedNode.contentDescription}</dd>
                   </div>
                 )}
                 <div>
-                  <dt class="text-[10px] text-zinc-500">Screen Bounds [l, t, r, b]</dt>
-                  <dd class="text-zinc-200">
+                  <dt class="text-[10px] font-medium dm-text-muted">{t("ui.screenBounds")}</dt>
+                  <dd class="mt-0.5 dm-text">
                     {selectedNode.bounds ? `[${selectedNode.bounds.join(", ")}]` : "—"}
                     {selectedNode.bounds && (
-                      <span class="ml-1.5 text-zinc-500">
+                      <span class="ml-1.5 dm-text-muted">
                         ({selectedNode.bounds[2] - selectedNode.bounds[0]}×
                         {selectedNode.bounds[3] - selectedNode.bounds[1]})
                       </span>
@@ -385,13 +389,15 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidMcpRpcClient }) {
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-[10px] text-zinc-500">State Flags</dt>
+                  <dt class="text-[10px] font-medium dm-text-muted">{t("ui.stateFlags")}</dt>
                   <dd class="mt-1 flex flex-wrap gap-1">
-                    {selectedNode.visible && <Badge tone="emerald">visible</Badge>}
-                    {selectedNode.clickable && <Badge tone="cyan">clickable</Badge>}
-                    {selectedNode.enabled !== false && <Badge tone="zinc">enabled</Badge>}
-                    {selectedNode.selected && <Badge tone="amber">selected</Badge>}
-                    {selectedNode.focused && <Badge tone="violet">focused</Badge>}
+                    {selectedNode.visible && <Badge tone="success">{t("ui.flagVisible")}</Badge>}
+                    {selectedNode.clickable && <Badge tone="info">{t("ui.flagClickable")}</Badge>}
+                    {selectedNode.enabled !== false && (
+                      <Badge tone="neutral">{t("ui.flagEnabled")}</Badge>
+                    )}
+                    {selectedNode.selected && <Badge tone="warning">{t("ui.flagSelected")}</Badge>}
+                    {selectedNode.focused && <Badge tone="purple">{t("ui.flagFocused")}</Badge>}
                   </dd>
                 </div>
               </dl>

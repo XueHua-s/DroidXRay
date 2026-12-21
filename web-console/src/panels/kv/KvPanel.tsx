@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { IconEdit, IconPlus, IconRefresh, IconSearch, IconTrash } from "../../components/Icons";
 import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { type TranslationKey, useI18n } from "../../i18n";
 import type {
   DroidMcpRpcClient,
   KvEngine,
@@ -12,10 +13,10 @@ import type {
 } from "../../transport";
 import { KvEntryModal } from "./KvEntryModal";
 
-const ENGINE_META: { id: KvEngine; label: string }[] = [
-  { id: "SP", label: "SharedPreferences" },
-  { id: "DATASTORE", label: "Preferences DataStore" },
-  { id: "MMKV", label: "Tencent MMKV" },
+const ENGINE_META: { id: KvEngine; labelKey: TranslationKey }[] = [
+  { id: "SP", labelKey: "kv.sp" },
+  { id: "DATASTORE", labelKey: "kv.datastore" },
+  { id: "MMKV", labelKey: "kv.mmkv" },
 ];
 
 function renderCandidateChips(entry: KvEntry) {
@@ -42,14 +43,18 @@ function renderCandidateChips(entry: KvEntry) {
   if (c.double !== undefined && c.double !== null) {
     items.push(["f64", String(c.double)]);
   }
+  if (items.length === 0) {
+    return null;
+  }
   return (
-    <div class="mt-1 flex flex-wrap gap-1">
+    <div class="mt-1.5 flex flex-wrap gap-1">
       {items.map(([label, val]) => (
         <span
           key={label}
-          class="rounded border border-violet-500/25 bg-violet-500/10 px-1.5 py-0.5 font-mono-tabular text-[10px] text-violet-200"
+          class="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono-tabular text-[10px] dm-badge-purple"
         >
-          <span class="text-violet-400">{label}:</span> {val}
+          <span class="font-semibold opacity-75">{label}:</span>
+          <span>{val}</span>
         </span>
       ))}
     </div>
@@ -65,6 +70,7 @@ export function KvPanel({
   initialTarget?: { engine: KvEngine; storeName: string } | null;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {
+  const { t } = useI18n();
   const [stores, setStores] = useState<KvStoreDescriptor[]>([]);
   const [engine, setEngine] = useState<KvEngine>(initialTarget?.engine ?? "SP");
   const [storeName, setStoreName] = useState<string>(initialTarget?.storeName ?? "");
@@ -87,11 +93,11 @@ export function KvPanel({
       setStores(res.stores ?? []);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to list KV stores");
+      setError(err instanceof Error ? err.message : t("kv.listFailed"));
     } finally {
       setLoading(false);
     }
-  }, [rpc]);
+  }, [rpc, t]);
 
   useEffect(() => {
     void loadStores();
@@ -142,11 +148,11 @@ export function KvPanel({
       setEntriesRes(res);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to read KV entries");
+      setError(err instanceof Error ? err.message : t("kv.readFailed"));
     } finally {
       setLoading(false);
     }
-  }, [rpc, engine, storeName, keyContains, offset, selectedDescriptor]);
+  }, [rpc, engine, storeName, keyContains, offset, selectedDescriptor, t]);
 
   useEffect(() => {
     void loadEntries();
@@ -164,11 +170,11 @@ export function KvPanel({
         value,
       });
       setModalOpen(false);
-      onToast("success", `Saved ${engine}/${storeName}`, `${key} (${valueType})`);
+      onToast("success", t("kv.savedToast", { engine, storeName }), `${key} (${valueType})`);
       await loadEntries();
       await loadStores();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to write KV entry");
+      setError(err instanceof Error ? err.message : t("kv.writeFailed"));
     } finally {
       setSaving(false);
     }
@@ -183,11 +189,11 @@ export function KvPanel({
         action: "REMOVE",
         key,
       });
-      onToast("info", `Removed key "${key}"`);
+      onToast("info", t("kv.removedToast", { key }));
       await loadEntries();
       await loadStores();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to remove key");
+      setError(err instanceof Error ? err.message : t("kv.removeFailed"));
     } finally {
       setSaving(false);
     }
@@ -197,7 +203,7 @@ export function KvPanel({
     if (!storeName) {
       return;
     }
-    if (!window.confirm(`Clear ALL keys in ${engine} store "${storeName}"?`)) {
+    if (!window.confirm(t("kv.confirmClear", { engine, storeName }))) {
       return;
     }
     setSaving(true);
@@ -207,21 +213,21 @@ export function KvPanel({
         storeName,
         action: "CLEAR_STORE",
       });
-      onToast("info", `Cleared store ${storeName}`);
+      onToast("info", t("kv.clearedToast", { storeName }));
       await loadEntries();
       await loadStores();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to clear store");
+      setError(err instanceof Error ? err.message : t("kv.clearFailed"));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div class="flex h-full flex-col overflow-hidden">
+    <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-bg)]">
       {/* Engine Tabs + Store Controls */}
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e2633] bg-[#0e131b] px-3.5 py-2">
-        <div class="flex items-center gap-1.5">
+      <div class="dm-toolbar flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
+        <div class="dm-segmented">
           {ENGINE_META.map((item) => {
             const count = stores.filter((s) => s.engine === item.id && s.available).length;
             const active = engine === item.id;
@@ -233,14 +239,10 @@ export function KvPanel({
                   setEngine(item.id);
                   setOffset(0);
                 }}
-                class={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium ${
-                  active
-                    ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                    : "text-zinc-400 hover:bg-[#161d29] hover:text-zinc-200"
-                }`}
+                class={`dm-tab ${active ? "dm-tab-active" : ""}`}
               >
-                <span>{item.label}</span>
-                <span class="font-mono-tabular text-[10px] opacity-75">({count})</span>
+                <span>{t(item.labelKey)}</span>
+                <span class="font-mono-tabular text-[10px] dm-text-muted">({count})</span>
               </button>
             );
           })}
@@ -253,23 +255,26 @@ export function KvPanel({
               setStoreName((e.currentTarget as HTMLSelectElement).value);
               setOffset(0);
             }}
-            class="max-w-[220px] rounded border border-[#253042] bg-[#0a0c10] px-2.5 py-1 font-mono-tabular text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+            class="dm-input max-w-[220px] px-2.5 py-1 font-mono-tabular text-xs"
           >
             {engineStores.length === 0 ? (
-              <option value="">No stores</option>
+              <option value="">{t("kv.noStores")}</option>
             ) : (
               engineStores.map((s) => (
                 <option key={s.storeName} value={s.storeName}>
                   {s.storeName}
                   {s.entryCount !== null ? ` (${s.entryCount})` : ""}
-                  {!s.available ? " [unavailable]" : ""}
+                  {!s.available ? ` ${t("kv.unavailableTag")}` : ""}
                 </option>
               ))
             )}
           </select>
 
           <div class="relative">
-            <IconSearch size={12} class="absolute left-2 top-2 text-zinc-500" />
+            <IconSearch
+              size={12}
+              class="pointer-events-none absolute left-2.5 top-2 dm-text-muted"
+            />
             <input
               type="text"
               value={keyContains}
@@ -277,8 +282,8 @@ export function KvPanel({
                 setKeyContains((e.currentTarget as HTMLInputElement).value);
                 setOffset(0);
               }}
-              placeholder="Search key..."
-              class="w-40 rounded border border-[#253042] bg-[#0a0c10] py-1 pl-7 pr-2 font-mono-tabular text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+              placeholder={t("kv.searchKey")}
+              class="dm-input w-44 py-1 pl-7 pr-2 font-mono-tabular text-xs"
             />
           </div>
 
@@ -289,19 +294,19 @@ export function KvPanel({
               setEditingEntry(null);
               setModalOpen(true);
             }}
-            class="inline-flex items-center gap-1 rounded border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-40"
+            class="dm-btn-primary px-2.5 py-1 text-xs"
           >
             <IconPlus size={12} />
-            Add Key
+            <span>{t("kv.addKey")}</span>
           </button>
 
           <button
             type="button"
             disabled={!storeName || !selectedDescriptor?.available || saving}
             onClick={() => void handleClearStore()}
-            class="rounded border border-rose-500/35 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-40"
+            class="dm-btn-danger px-2.5 py-1 text-[11px]"
           >
-            Clear Store
+            {t("kv.clearStore")}
           </button>
 
           <button
@@ -310,10 +315,11 @@ export function KvPanel({
               void loadStores();
               void loadEntries();
             }}
-            class="rounded border border-[#253042] bg-[#151b26] p-1 text-zinc-300 hover:border-zinc-500"
-            title="Refresh KV store"
+            class="dm-btn p-1.5"
+            title={t("kv.refreshTitle")}
+            aria-label={t("kv.refreshTitle")}
           >
-            <IconRefresh size={13} class={loading ? "animate-spin" : ""} />
+            <IconRefresh size={13} class={loading ? "animate-spin text-[var(--dm-accent)]" : ""} />
           </button>
         </div>
       </div>
@@ -325,66 +331,72 @@ export function KvPanel({
       )}
 
       {/* Main Table */}
-      <div class="flex-1 overflow-y-auto">
+      <div class="flex-1 overflow-y-auto bg-[var(--dm-surface)]">
         {!storeName ? (
           <div class="p-6">
             <EmptyState
-              title={`No ${engine} stores available`}
+              title={t("kv.noStoresTitle", { engine })}
               description={
                 engine === "DATASTORE"
-                  ? 'Register Preferences DataStore instances with DroidMcpDataStore.register("name", dataStore).'
+                  ? t("kv.datastoreHint")
                   : engine === "MMKV"
-                    ? "Ensure MMKV is on the classpath and initialized by the host app."
-                    : "No SharedPreferences XML files discovered yet."
+                    ? t("kv.mmkvHint")
+                    : t("kv.spHint")
               }
             />
           </div>
         ) : selectedDescriptor && !selectedDescriptor.available ? (
           <div class="p-6">
             <EmptyState
-              title={`${engine} store "${storeName}" is unavailable`}
-              description={selectedDescriptor.note ?? "Engine dependency not initialized."}
+              title={t("kv.storeUnavailableTitle", { engine, storeName })}
+              description={selectedDescriptor.note ?? t("kv.storeUnavailableDesc")}
             />
           </div>
         ) : (entriesRes?.entries?.length ?? 0) === 0 ? (
           <div class="p-6">
             <EmptyState
-              title="No keys match current filter"
-              description={`Store "${storeName}" has 0 matching entries.`}
+              title={t("kv.noMatchTitle")}
+              description={t("kv.noMatchDesc", { storeName })}
             />
           </div>
         ) : (
-          <table class="w-full border-collapse text-left font-mono-tabular text-[11px]">
-            <thead class="sticky top-0 z-10 border-b border-[#1e2633] bg-[#0e131b] text-[10px] uppercase tracking-wider text-zinc-500">
+          <table class="dm-table font-mono-tabular text-[11px]">
+            <thead>
               <tr>
-                <th class="w-1/4 px-3.5 py-2">Key</th>
-                <th class="w-28 px-2.5 py-2">Type</th>
-                <th class="px-2.5 py-2">Value / MMKV Multi-View Candidates</th>
-                <th class="w-24 px-3 py-2 text-right">Actions</th>
+                <th class="w-1/4 px-3.5 py-2 font-semibold">{t("kv.colKey")}</th>
+                <th class="w-32 px-2.5 py-2 font-semibold">{t("kv.colType")}</th>
+                <th class="px-2.5 py-2 font-semibold">{t("kv.colValue")}</th>
+                <th class="w-24 px-3 py-2 text-right font-semibold">{t("kv.colActions")}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-[#171d28]">
+            <tbody>
               {entriesRes?.entries.map((entry) => {
                 const isRawMmkv = entry.typeHint === "raw_mmkv";
                 return (
-                  <tr key={entry.key} class="hover:bg-[#131924]">
-                    <td class="px-3.5 py-2 align-top font-semibold text-zinc-100 break-all">
+                  <tr key={entry.key}>
+                    <td class="px-3.5 py-2 align-top font-semibold dm-text break-all">
                       {entry.key}
                     </td>
                     <td class="px-2.5 py-2 align-top">
-                      <Badge tone={isRawMmkv ? "violet" : "cyan"}>
+                      <Badge tone={isRawMmkv ? "purple" : "info"}>
                         {isRawMmkv ? "raw_mmkv" : entry.valueType}
                       </Badge>
                       {entry.rawByteLength !== undefined && entry.rawByteLength !== null && (
-                        <div class="mt-0.5 text-[10px] text-zinc-500">{entry.rawByteLength} B</div>
+                        <div class="mt-0.5 text-[10px] dm-text-muted">{entry.rawByteLength} B</div>
                       )}
                     </td>
-                    <td class="px-2.5 py-2 align-top text-zinc-200 break-all">
-                      <div>
+                    <td class="px-2.5 py-2 align-top dm-text-secondary break-all">
+                      <div
+                        class={
+                          entry.value === null || entry.value === undefined
+                            ? "italic dm-text-muted"
+                            : "dm-text"
+                        }
+                      >
                         {Array.isArray(entry.value)
                           ? JSON.stringify(entry.value)
                           : entry.value === null || entry.value === undefined
-                            ? "(raw bytes)"
+                            ? t("kv.rawBytes")
                             : String(entry.value)}
                       </div>
                       {isRawMmkv && renderCandidateChips(entry)}
@@ -397,8 +409,9 @@ export function KvPanel({
                             setEditingEntry(entry);
                             setModalOpen(true);
                           }}
-                          title="Edit key"
-                          class="rounded border border-[#2a3444] bg-[#151b26] p-1 text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-200"
+                          title={t("kv.editKey")}
+                          aria-label={t("kv.editKey")}
+                          class="dm-btn p-1"
                         >
                           <IconEdit size={12} />
                         </button>
@@ -406,8 +419,9 @@ export function KvPanel({
                           type="button"
                           disabled={saving}
                           onClick={() => void handleRemoveKey(entry.key)}
-                          title="Remove key"
-                          class="rounded border border-rose-500/30 bg-rose-500/10 p-1 text-rose-300 hover:bg-rose-500/20"
+                          title={t("kv.removeKey")}
+                          aria-label={t("kv.removeKey")}
+                          class="dm-btn-danger p-1"
                         >
                           <IconTrash size={12} />
                         </button>
@@ -423,27 +437,30 @@ export function KvPanel({
 
       {/* Pagination Footer */}
       {entriesRes && (
-        <div class="flex items-center justify-between border-t border-[#1e2633] bg-[#0e131b] px-3.5 py-1.5 font-mono-tabular text-[11px] text-zinc-400">
+        <div class="dm-subbar flex items-center justify-between border-t px-3.5 py-1.5 font-mono-tabular text-[11px]">
           <span>
-            Showing {entriesRes.entries.length} of {entriesRes.totalKeys} keys (offset{" "}
-            {entriesRes.offset})
+            {t("kv.showingKeys", {
+              shown: entriesRes.entries.length,
+              total: entriesRes.totalKeys,
+              offset: entriesRes.offset,
+            })}
           </span>
           <div class="flex items-center gap-1.5">
             <button
               type="button"
               disabled={offset <= 0}
               onClick={() => setOffset(Math.max(0, offset - limit))}
-              class="rounded border border-[#253042] bg-[#141a24] px-2 py-0.5 text-zinc-300 disabled:opacity-40"
+              class="dm-btn px-2 py-0.5 text-[11px]"
             >
-              Prev
+              {t("common.prev")}
             </button>
             <button
               type="button"
               disabled={!entriesRes.hasMore}
               onClick={() => setOffset(offset + limit)}
-              class="rounded border border-[#253042] bg-[#141a24] px-2 py-0.5 text-zinc-300 disabled:opacity-40"
+              class="dm-btn px-2 py-0.5 text-[11px]"
             >
-              Next
+              {t("common.next")}
             </button>
           </div>
         </div>
