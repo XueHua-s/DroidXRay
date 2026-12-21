@@ -262,6 +262,7 @@ function ConsoleShell() {
                 setJumpKv({ engine, storeName });
                 setActivePanel("kv");
               }}
+              onNavigatePanel={setActivePanel}
             />
           )}
 

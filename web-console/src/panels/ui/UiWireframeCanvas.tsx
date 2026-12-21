@@ -113,16 +113,19 @@ export function UiWireframeCanvas({
   return (
     <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-bg)]">
       {/* Canvas Header & Legend */}
-      <div class="dm-subbar flex w-full shrink-0 items-center justify-between border-b px-3 py-1.5 font-mono-tabular text-[10px]">
-        <span class="font-medium dm-text-secondary">
+      <div class="dm-subbar flex w-full shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5 font-mono-tabular text-[10px]">
+        <span
+          class="min-w-0 truncate font-medium dm-text-secondary"
+          title={t("ui.wireframeCanvas", { width, height })}
+        >
           {t("ui.wireframeCanvas", { width, height })}
         </span>
-        <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center gap-1 dm-text-secondary">
+        <div class="flex shrink-0 items-center gap-2.5">
+          <span class="inline-flex items-center gap-1 whitespace-nowrap dm-text-secondary">
             <span class="h-2 w-2 rounded-[2px] border border-[var(--dm-info-dot)] bg-[var(--dm-info-bg)]" />
             Compose
           </span>
-          <span class="inline-flex items-center gap-1 dm-text-secondary">
+          <span class="inline-flex items-center gap-1 whitespace-nowrap dm-text-secondary">
             <span class="h-2 w-2 rounded-[2px] border border-[var(--dm-success-dot)] bg-[var(--dm-success-bg)]" />
             View
           </span>
@@ -221,19 +224,28 @@ export function UiWireframeCanvas({
       <div class="dm-subbar flex shrink-0 items-center justify-between gap-2 border-t px-3 py-1.5 font-mono-tabular text-[10px]">
         {activeItem ? (
           <>
-            <div class="flex items-center gap-1.5 min-w-0">
+            <div class="flex min-w-0 items-center gap-1.5">
               <Badge tone={activeItem.node.framework === "compose" ? "info" : "success"}>
                 {activeItem.node.framework}
               </Badge>
-              <span class="truncate font-semibold dm-text">{shortNodeTitle(activeItem.node)}</span>
+              <span class="truncate font-semibold dm-text" title={shortNodeTitle(activeItem.node)}>
+                {shortNodeTitle(activeItem.node)}
+              </span>
             </div>
-            <span class="shrink-0 dm-text-secondary">
-              {activeItem.w}×{activeItem.h} px · [{activeItem.l}, {activeItem.t},{" "}
-              {activeItem.l + activeItem.w}, {activeItem.t + activeItem.h}]
+            <span
+              class="shrink-0 whitespace-nowrap dm-text-secondary"
+              title={`${activeItem.w}×${activeItem.h} px · [${activeItem.l}, ${activeItem.t}, ${activeItem.l + activeItem.w}, ${activeItem.t + activeItem.h}]`}
+            >
+              {activeItem.w}×{activeItem.h} px
+              <span class="hidden xl:inline">
+                {" "}
+                · [{activeItem.l}, {activeItem.t}, {activeItem.l + activeItem.w},{" "}
+                {activeItem.t + activeItem.h}]
+              </span>
             </span>
           </>
         ) : (
-          <span class="dm-text-muted">{t("ui.selectNodeHint")}</span>
+          <span class="truncate dm-text-muted">{t("ui.selectNodeHint")}</span>
         )}
       </div>
     </div>
