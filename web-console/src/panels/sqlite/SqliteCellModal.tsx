@@ -1,6 +1,5 @@
 import { Badge, JsonCodeBlock, Modal } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 
 export interface InspectedCell {
   column: string;
@@ -17,13 +16,13 @@ export function SqliteCellModal({
   cell: InspectedCell | null;
   onClose: () => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
 
   return (
     <Modal
       open={cell !== null}
       onClose={onClose}
-      title={cell ? cell.column : ml(locale, "inspectCell")}
+      title={cell ? cell.column : t("sqlite.inspectCell")}
       subtitle={cell ? `Row #${cell.rowIndex + 1} · ${cell.value.length} chars` : undefined}
       maxWidth="max-w-2xl"
     >

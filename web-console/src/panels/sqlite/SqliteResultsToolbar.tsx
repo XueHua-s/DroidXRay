@@ -1,7 +1,6 @@
 import { IconDownload, IconPlus, IconSearch, IconTrash, IconX } from "../../components/Icons";
 import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import type { SqliteQueryResponse, SqliteTableSchema } from "../../transport";
 import { exportRowsToCsv, exportRowsToJson, PAGE_SIZE_OPTIONS } from "./sqliteExportAndQuery";
 
@@ -34,7 +33,7 @@ export function SqliteResultsToolbar({
   onRequestClearTable: () => void;
   onPageChange: (nextOffset: number) => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const canBrowseTable = tableSchema !== null;
   const canClearTable = tableSchema !== null && tableSchema.type === "table";
 
@@ -63,7 +62,7 @@ export function SqliteResultsToolbar({
               type="text"
               value={tableFilter}
               onInput={(e) => onTableFilterChange((e.currentTarget as HTMLInputElement).value)}
-              placeholder={ml(locale, "filterRows")}
+              placeholder={t("sqlite.filterRows")}
               class="dm-input w-36 py-0.5 pl-6 pr-5 font-mono-tabular text-[11px]"
             />
             {tableFilter && (
@@ -97,7 +96,7 @@ export function SqliteResultsToolbar({
             type="button"
             disabled={result.rows.length === 0}
             onClick={() => exportRowsToCsv(result.columns, result.rows, exportBaseName)}
-            title={ml(locale, "exportCsvTitle")}
+            title={t("sqlite.exportCsvTitle")}
             class="dm-btn px-2 py-0.5 text-[11px]"
           >
             <IconDownload size={10} />
@@ -107,7 +106,7 @@ export function SqliteResultsToolbar({
             type="button"
             disabled={result.rows.length === 0}
             onClick={() => exportRowsToJson(result.columns, result.rows, exportBaseName)}
-            title={ml(locale, "exportJsonTitle")}
+            title={t("sqlite.exportJsonTitle")}
             class="dm-btn px-2 py-0.5 text-[11px]"
           >
             <IconDownload size={10} />
@@ -134,7 +133,7 @@ export function SqliteResultsToolbar({
             class="dm-btn-danger px-2 py-0.5 text-[11px]"
           >
             <IconTrash size={11} />
-            <span>{ml(locale, "clearTable")}</span>
+            <span>{t("sqlite.clearTable")}</span>
           </button>
         )}
 

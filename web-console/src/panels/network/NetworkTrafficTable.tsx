@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "preact/hooks";
 import { Badge, EmptyState } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import {
   formatBytes,
   formatDuration,
@@ -50,7 +49,7 @@ export function NetworkTrafficTable({
   onSelect: (requestId: string) => void;
   onClose: () => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -144,8 +143,8 @@ export function NetworkTrafficTable({
                       {rec.fromPreviousProcess && (
                         <Badge tone="warning" class="px-1.5 py-0 text-[9px]">
                           {rec.previousPid != null
-                            ? ml(locale, "prevProcess", { pid: rec.previousPid })
-                            : ml(locale, "prevCrash")}
+                            ? t("network.prevProcess", { pid: rec.previousPid })
+                            : t("network.prevCrash")}
                         </Badge>
                       )}
                     </div>

@@ -19,12 +19,10 @@ import {
   buildSchemaDefaultArgs,
   extractSchemaParamNames,
   MUTATING_TOOL_SET,
-  type TopologyLabels,
 } from "./mcpTopologyData";
 
 export function McpToolInspector({
   rpc,
-  labels,
   nodeTitle,
   nodeStatus,
   nodeStatusTone,
@@ -35,7 +33,6 @@ export function McpToolInspector({
   hideHeader = false,
 }: {
   rpc: DroidXRayRpcClient;
-  labels: TopologyLabels;
   nodeTitle: string;
   nodeStatus?: string;
   nodeStatusTone?: BadgeTone;
@@ -148,7 +145,7 @@ export function McpToolInspector({
                 {tool.name}
               </span>
               <Badge tone={isMutating ? "warning" : "info"}>
-                {isMutating ? labels.mutating : labels.readOnly}
+                {isMutating ? t("topology.mutating") : t("topology.readOnly")}
               </Badge>
             </div>
             {tool.description && (
@@ -170,9 +167,11 @@ export function McpToolInspector({
             <div class="min-w-0">
               <div class="font-mono-tabular text-xs font-semibold dm-text">{activeTool.name}</div>
               <div class="mt-1 flex flex-wrap items-center gap-1">
-                <span class="text-[10px] dm-text-muted">{labels.schemaParams}:</span>
+                <span class="text-[10px] dm-text-muted">{t("topology.schemaParams")}:</span>
                 {schemaParams.length === 0 ? (
-                  <span class="font-mono-tabular text-[10px] dm-text-muted">{labels.noParams}</span>
+                  <span class="font-mono-tabular text-[10px] dm-text-muted">
+                    {t("topology.noParams")}
+                  </span>
                 ) : (
                   schemaParams.map((p) => (
                     <span
@@ -194,7 +193,7 @@ export function McpToolInspector({
               class="dm-btn-primary shrink-0 px-3 py-1.5 text-xs"
             >
               <IconPlay size={11} />
-              {running ? t("customTools.running") : labels.testInvoke}
+              {running ? t("customTools.running") : t("topology.testInvoke")}
             </button>
           </div>
 
@@ -242,7 +241,7 @@ export function McpToolInspector({
           )}
         </>
       ) : (
-        <div class="py-6 text-center text-xs dm-text-muted">{labels.selectToolHint}</div>
+        <div class="py-6 text-center text-xs dm-text-muted">{t("topology.selectToolHint")}</div>
       )}
     </div>
   );
@@ -252,7 +251,7 @@ export function McpToolInspector({
       {!hideHeader && (
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex min-w-0 flex-wrap items-center gap-2">
-            <span class="dm-section-title">{labels.inspectorHeading}</span>
+            <span class="dm-section-title">{t("topology.inspectorHeading")}</span>
             <span class="dm-text-muted">/</span>
             <span class="text-xs font-semibold dm-text">{nodeTitle}</span>
             {nodeStatus && nodeStatusTone && <Badge tone={nodeStatusTone}>{nodeStatus}</Badge>}
@@ -264,7 +263,7 @@ export function McpToolInspector({
               onClick={() => onNavigatePanel(jumpPanelId)}
               class="dm-btn px-2.5 py-1 text-[11px]"
             >
-              {labels.jumpToPanel}
+              {t("topology.jumpToPanel")}
             </button>
           )}
         </div>

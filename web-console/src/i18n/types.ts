@@ -1,4 +1,5 @@
-import type { EN_ENTRIES } from "./locales/en";
+import type { EN_INSPECTOR_ENTRIES } from "./locales/inspectors/en";
+import type { EN_SHELL_ENTRIES } from "./locales/shell/en";
 
 export type LocaleId = "zh-CN" | "zh-TW" | "en" | "ja" | "ko" | "es" | "fr" | "de";
 
@@ -21,7 +22,10 @@ export const LOCALE_OPTIONS: readonly LocaleOption[] = [
 
 type MapTuple<T extends readonly unknown[], V> = { readonly [K in keyof T]: V };
 
-export type TranslationKey = (typeof EN_ENTRIES)[number][0];
+export type ShellTranslationKey = (typeof EN_SHELL_ENTRIES)[number][0];
+export type InspectorTranslationKey = (typeof EN_INSPECTOR_ENTRIES)[number][0];
+export type TranslationKey = ShellTranslationKey | InspectorTranslationKey;
 export type TranslationDictionary = Record<TranslationKey, string>;
-export type LocaleTuple = MapTuple<typeof EN_ENTRIES, string>;
+export type ShellLocaleTuple = MapTuple<typeof EN_SHELL_ENTRIES, string>;
+export type InspectorLocaleTuple = MapTuple<typeof EN_INSPECTOR_ENTRIES, string>;
 export type TranslationParams = Record<string, string | number>;

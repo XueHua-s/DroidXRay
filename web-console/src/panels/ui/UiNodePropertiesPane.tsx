@@ -3,7 +3,7 @@ import { IconCheck, IconCode, IconCopy, IconTerminal } from "../../components/Ic
 import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import { copyTextToClipboard, type UiNode } from "../../transport";
-import { computeTapCommand, serializeNodeForCopy, uiMl } from "./uiTreeHelpers";
+import { computeTapCommand, serializeNodeForCopy } from "./uiTreeHelpers";
 
 function MiniCopy({
   text,
@@ -78,7 +78,7 @@ function CopyField({
 }
 
 export function UiNodePropertiesPane({ node }: { node: UiNode | null }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const tap = useMemo(() => (node ? computeTapCommand(node.bounds) : null), [node]);
   const nodeJson = useMemo(() => (node ? serializeNodeForCopy(node) : ""), [node]);
 
@@ -103,12 +103,7 @@ export function UiNodePropertiesPane({ node }: { node: UiNode | null }) {
                 {node.resourceId && <MiniCopy text={node.resourceId} label="resourceId" />}
                 {node.text && <MiniCopy text={node.text} label="text" />}
                 {tap && (
-                  <MiniCopy
-                    text={tap.cmd}
-                    label={uiMl(locale, "tapCmd")}
-                    title={tap.cmd}
-                    icon="terminal"
-                  />
+                  <MiniCopy text={tap.cmd} label={t("ui.tapCmd")} title={tap.cmd} icon="terminal" />
                 )}
               </div>
             )}
@@ -165,7 +160,7 @@ export function UiNodePropertiesPane({ node }: { node: UiNode | null }) {
               {tap && (
                 <div>
                   <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[10px] font-medium dm-text-muted">{uiMl(locale, "tapCmd")}</dt>
+                    <dt class="text-[10px] font-medium dm-text-muted">{t("ui.tapCmd")}</dt>
                     <MiniCopy text={tap.cmd} title={tap.cmd} icon="terminal" />
                   </div>
                   <dd class="dm-code mt-1 break-all px-2 py-1 text-[10px] text-[var(--dm-accent-text)]">

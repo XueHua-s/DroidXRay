@@ -25,7 +25,6 @@ import {
   nodeStatusTone,
   normalizeNodeStatus,
   PROBE_NODE_SPECS,
-  TOPOLOGY_LABELS,
   type TopologyNodeStatus,
 } from "./mcpTopologyData";
 
@@ -59,8 +58,7 @@ export function McpTopologyGraph({
   overview: AppOverview | null;
   onNavigatePanel: (panel: PanelId) => void;
 }) {
-  const { locale, t } = useI18n();
-  const labels = TOPOLOGY_LABELS[locale] ?? TOPOLOGY_LABELS.en;
+  const { t } = useI18n();
 
   const [tools, setTools] = useState<McpToolDescriptor[]>([]);
   const [loadingTools, setLoadingTools] = useState(false);
@@ -168,8 +166,8 @@ export function McpTopologyGraph({
   const activeNodeTitle = selectedRightNode
     ? selectedRightNode.title
     : selectedNodeId === "client"
-      ? labels.clientTitle
-      : labels.kernelTitle;
+      ? t("topology.clientTitle")
+      : t("topology.kernelTitle");
   const activeNodeStatus = selectedRightNode?.status;
   const activeNodeStatusTone = selectedRightNode
     ? nodeStatusTone(selectedRightNode.status)
@@ -188,8 +186,8 @@ export function McpTopologyGraph({
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--dm-border)] px-3.5 py-2.5">
         <div class="flex min-w-0 items-center gap-2">
           <IconSparkles size={14} class="text-[var(--dm-accent)]" />
-          <h3 class="text-xs font-semibold dm-text">{labels.title}</h3>
-          <span class="hidden text-[11px] dm-text-muted sm:inline">· {labels.subtitle}</span>
+          <h3 class="text-xs font-semibold dm-text">{t("topology.title")}</h3>
+          <span class="hidden text-[11px] dm-text-muted sm:inline">· {t("topology.subtitle")}</span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -217,7 +215,7 @@ export function McpTopologyGraph({
             </button>
           </fieldset>
           <Badge tone="info">
-            {totalToolCount} {labels.toolsUnit}
+            {totalToolCount} {t("topology.toolsUnit")}
           </Badge>
           <Badge tone={activeProbeCount > 0 ? "success" : "neutral"}>
             {t("overview.probesActive", { active: activeProbeCount, total: 6 })}
@@ -243,7 +241,6 @@ export function McpTopologyGraph({
           scale={scale}
           layout={layout}
           overview={overview}
-          labels={labels}
           rightNodes={rightNodes}
           selectedNodeId={selectedNodeId}
           hoveredNodeId={hoveredNodeId}
@@ -273,7 +270,7 @@ export function McpTopologyGraph({
           ) : (
             <IconChevronRight size={13} class="shrink-0 dm-text-muted" />
           )}
-          <span class="dm-section-title">{labels.inspectorHeading}</span>
+          <span class="dm-section-title">{t("topology.inspectorHeading")}</span>
           <span class="dm-text-muted">/</span>
           <span class="truncate text-xs font-semibold dm-text">{activeNodeTitle}</span>
           {activeNodeStatus && activeNodeStatusTone && (
@@ -281,7 +278,7 @@ export function McpTopologyGraph({
           )}
           {!inspectorOpen && (
             <Badge tone="neutral">
-              {inspectedTools.length} {labels.toolsUnit}
+              {inspectedTools.length} {t("topology.toolsUnit")}
             </Badge>
           )}
         </button>
@@ -292,7 +289,7 @@ export function McpTopologyGraph({
             onClick={() => onNavigatePanel(selectedRightNode.panelId as PanelId)}
             class="dm-btn shrink-0 px-2.5 py-1 text-[11px]"
           >
-            {labels.jumpToPanel}
+            {t("topology.jumpToPanel")}
           </button>
         )}
       </div>
@@ -300,16 +297,15 @@ export function McpTopologyGraph({
       {inspectorOpen && (
         <McpToolInspector
           rpc={rpc}
-          labels={labels}
           nodeTitle={activeNodeTitle}
           nodeStatus={activeNodeStatus}
           nodeStatusTone={activeNodeStatusTone}
           nodeDescription={
             selectedRightNode
-              ? (selectedRightNode.reason ?? labels.selectToolHint)
+              ? (selectedRightNode.reason ?? t("topology.selectToolHint"))
               : selectedNodeId === "client"
-                ? labels.clientDesc
-                : labels.kernelDesc
+                ? t("topology.clientDesc")
+                : t("topology.kernelDesc")
           }
           jumpPanelId={selectedRightNode?.panelId}
           tools={inspectedTools}

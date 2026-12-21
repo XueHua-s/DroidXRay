@@ -21,11 +21,10 @@ import {
   collectParentKeys,
   flattenUiNodes,
   shortNodeTitle,
-  uiMl,
 } from "./uiTreeHelpers";
 
 export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [onlyVisible, setOnlyVisible] = useState(true);
   const [includeComposeUnmerged, setIncludeComposeUnmerged] = useState(false);
   const [maxDepth, setMaxDepth] = useState(18);
@@ -41,6 +40,10 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [scrollTick, setScrollTick] = useState(0);
   const breadcrumbRef = useRef<HTMLElement | null>(null);
+  // Invariant: at most one live screenshot Blob URL is retained at any time.
+  // `captureSeqRef` invalidates late async responses and `captureAbortRef` cancels
+  // in-flight HTTP requests; stale or failed captures MUST revoke their Blob URL
+  // immediately so repeated snapshots never leak browser object memory.
   const screenshotUrlRef = useRef<string | null>(null);
   const captureSeqRef = useRef(0);
   const captureAbortRef = useRef<AbortController | null>(null);
@@ -240,7 +243,7 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
         <div class="flex items-center gap-1.5">
           {searchState && (
             <Badge tone={searchState.matchCount > 0 ? "warning" : "neutral"}>
-              {uiMl(locale, "matches", { count: searchState.matchCount })}
+              {t("ui.matches", { count: searchState.matchCount })}
             </Badge>
           )}
           <div class="relative">

@@ -1,4 +1,4 @@
-import type { ConnectionState, DroidXRayEvent, DroidXRayEventTopic } from "./types";
+import type { ConnectionState, DroidXRayEvent, DroidXRayEventTopic } from "./protocolTypes";
 
 const KNOWN_TOPICS: readonly DroidXRayEventTopic[] = [
   "network_recorded",

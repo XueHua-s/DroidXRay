@@ -1,7 +1,6 @@
 import { IconKey, IconRefresh } from "../../components/Icons";
 import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import type { KvEngine, KvStoreDescriptor } from "../../transport";
 
 export function KvStoreSidebar({
@@ -19,12 +18,12 @@ export function KvStoreSidebar({
   onSelectStore: (storeName: string) => void;
   onRefresh: () => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
 
   return (
     <aside class="dm-sidebar-pane flex h-full w-full flex-col overflow-hidden">
       <div class="flex items-center justify-between border-b dm-border px-3 py-2">
-        <span class="dm-section-title">{ml(locale, "storesTitle", { count: stores.length })}</span>
+        <span class="dm-section-title">{t("kv.storesTitle", { count: stores.length })}</span>
         <button
           type="button"
           onClick={onRefresh}

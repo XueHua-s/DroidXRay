@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { type LocaleId, type TranslationKey, useI18n } from "../i18n";
+import { type TranslationKey, useI18n } from "../i18n";
 import type { PanelId } from "../transport";
 import {
   IconDatabase,
@@ -19,17 +19,6 @@ interface NavItem {
   shortcut: string;
   icon: () => JSX.Element;
 }
-
-const SIDEBAR_TOGGLE_LABELS: Record<LocaleId, readonly [string, string]> = {
-  en: ["Collapse", "Expand sidebar"],
-  "zh-CN": ["收起侧栏", "展开侧栏"],
-  "zh-TW": ["收合側欄", "展開側欄"],
-  ja: ["折りたたむ", "サイドバーを開く"],
-  ko: ["사이드바 접기", "사이드바 펼치기"],
-  es: ["Contraer", "Expandir barra"],
-  fr: ["Réduire", "Déplier la barre"],
-  de: ["Einklappen", "Seitenleiste öffnen"],
-};
 
 const NAV_ITEMS: readonly NavItem[] = [
   {
@@ -65,8 +54,9 @@ export function Sidebar({
   hasLastCrash: boolean;
   recentNetworkPulse: boolean;
 }) {
-  const { locale, t } = useI18n();
-  const [collapseText, expandText] = SIDEBAR_TOGGLE_LABELS[locale] ?? SIDEBAR_TOGGLE_LABELS.en;
+  const { t } = useI18n();
+  const collapseText = t("nav.collapseSidebar");
+  const expandText = t("nav.expandSidebar");
   const toggleHint = `${collapsed ? expandText : collapseText} ([ / ⌘B)`;
 
   return (

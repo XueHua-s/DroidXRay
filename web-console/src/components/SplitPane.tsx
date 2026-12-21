@@ -1,12 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import {
-  IconChevronDown,
-  IconPanelLeftClose,
-  IconPanelLeftOpen,
-  IconPanelRightClose,
-  IconPanelRightOpen,
-} from "./Icons";
+import { IconChevronDown, IconPanelLeftOpen, IconPanelRightOpen } from "./Icons";
+import { type SashPhase, SplitSash } from "./SplitSash";
 
 export interface SplitPaneProps {
   storageKey?: string;
@@ -39,7 +34,6 @@ export interface TripleSplitPaneProps {
   class?: string;
 }
 
-type Phase = "start" | "move" | "end" | "step";
 type FrameState = { a: number; b: number; ca: boolean; cb: boolean };
 interface FrameCfg {
   isH: boolean;
@@ -56,13 +50,9 @@ interface FrameCfg {
   cls?: string;
 }
 
+// Defensive clamp: if container shrinks below `lo + hi`, prefer `lo` so flex math never returns NaN/negative.
 const clamp = (v: number, lo: number, hi: number) => (hi < lo ? lo : Math.min(hi, Math.max(lo, v)));
 const r4 = (n: number) => Number(n.toFixed(4));
-const lockBody = (cur: string) => {
-  if (typeof document === "undefined") return;
-  document.body.style.userSelect = cur ? "none" : "";
-  document.body.style.cursor = cur;
-};
 
 function readStore(key: string | undefined, px: boolean, tri: boolean, fb: FrameState): FrameState {
   try {
@@ -83,9 +73,12 @@ function readStore(key: string | undefined, px: boolean, tri: boolean, fb: Frame
 
 function writeStore(key: string | undefined, px: boolean, st: FrameState): void {
   try {
-    if (key && typeof window !== "undefined")
+    if (key && typeof window !== "undefined") {
       window.localStorage.setItem(key, JSON.stringify({ ...st, px }));
-  } catch {}
+    }
+  } catch {
+    // Ignore storage quota or private-mode restrictions.
+  }
 }
 
 function useNarrow(): boolean {
@@ -101,125 +94,6 @@ function useNarrow(): boolean {
     return () => mq.removeEventListener("change", fn);
   }, []);
   return narrow;
-}
-
-function Sash(p: {
-  isH: boolean;
-  val: number;
-  min: number;
-  max: number;
-  label: string;
-  onDrag: (phase: Phase, dx: number) => void;
-  onReset: () => void;
-  col?: "left" | "right";
-  onCol?: () => void;
-}) {
-  const [drag, setDrag] = useState(false);
-  const st = useRef({ pos: null as number | null, dx: 0, raf: null as number | null });
-  const cb = useRef(p);
-  cb.current = p;
-
-  useEffect(
-    () => () => {
-      if (st.current.raf !== null) cancelAnimationFrame(st.current.raf);
-      if (st.current.pos !== null) lockBody("");
-    },
-    [],
-  );
-
-  const axis = (e: PointerEvent) => (p.isH ? e.clientX : e.clientY);
-  const onDown = (e: PointerEvent) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    st.current = { pos: axis(e), dx: 0, raf: st.current.raf };
-    cb.current.onDrag("start", 0);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    setDrag(true);
-    lockBody(p.isH ? "col-resize" : "row-resize");
-  };
-  const onMove = (e: PointerEvent) => {
-    if (st.current.pos === null) return;
-    st.current.dx = axis(e) - st.current.pos;
-    if (st.current.raf === null) {
-      st.current.raf = requestAnimationFrame(() => {
-        st.current.raf = null;
-        cb.current.onDrag("move", st.current.dx);
-      });
-    }
-  };
-  const onUp = (e: PointerEvent) => {
-    if (st.current.pos === null) return;
-    st.current.pos = null;
-    if (st.current.raf !== null) {
-      cancelAnimationFrame(st.current.raf);
-      st.current.raf = null;
-      cb.current.onDrag("move", st.current.dx);
-    }
-    try {
-      (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
-    } catch {}
-    setDrag(false);
-    lockBody("");
-    cb.current.onDrag("end", st.current.dx);
-  };
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === "0") {
-      e.preventDefault();
-      return cb.current.onReset();
-    }
-    const [dec, inc] = p.isH ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
-    if (e.key === dec || e.key === inc) {
-      e.preventDefault();
-      cb.current.onDrag("step", (e.shiftKey ? 64 : 24) * (e.key === inc ? 1 : -1));
-    }
-  };
-
-  const cLbl = p.col === "left" ? "Collapse left pane" : "Collapse right pane";
-  const line = drag
-    ? "bg-[var(--dm-accent)]"
-    : "bg-[var(--dm-border)] hover:bg-[var(--dm-accent)] has-[:focus-visible]:bg-[var(--dm-accent)]";
-  const grip = drag
-    ? "bg-[var(--dm-accent)] opacity-100"
-    : "bg-[var(--dm-border-strong)] opacity-65 group-hover/sash:bg-[var(--dm-accent)] group-hover/sash:opacity-100";
-  const ColIcon = p.col === "left" ? IconPanelLeftClose : IconPanelRightClose;
-  return (
-    <div
-      class={`group/sash relative z-20 shrink-0 transition-colors ${p.isH ? "w-px" : "h-px"} ${line}`}
-    >
-      <hr
-        tabIndex={0}
-        aria-orientation={p.isH ? "vertical" : "horizontal"}
-        aria-valuenow={p.val}
-        aria-valuemin={p.min}
-        aria-valuemax={p.max}
-        aria-label={p.label}
-        title="Drag to resize · Double-click to reset"
-        data-dragging={drag ? "true" : undefined}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        onDblClick={() => cb.current.onReset()}
-        onKeyDown={onKey}
-        class={`dm-sash ${p.isH ? "dm-sash-h" : "dm-sash-v"}`}
-      />
-      <span
-        aria-hidden="true"
-        class={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors ${p.isH ? "h-[22px] w-[3px]" : "h-[3px] w-[22px]"} ${grip}`}
-      />
-      {p.isH && p.col && p.onCol && (
-        <button
-          type="button"
-          onClick={p.onCol}
-          title={cLbl}
-          aria-label={cLbl}
-          class="absolute -left-2.5 top-2 z-30 flex h-5 w-5 items-center justify-center rounded border border-[var(--dm-border)] bg-[var(--dm-surface)] dm-text-muted opacity-0 shadow-[var(--dm-shadow-sm)] transition hover:border-[var(--dm-accent)] hover:text-[var(--dm-text)] focus-visible:opacity-100 group-hover/sash:opacity-100"
-        >
-          <ColIcon size={11} />
-        </button>
-      )}
-    </div>
-  );
 }
 
 function SplitFrame({ cfg: p }: { cfg: FrameCfg }) {
@@ -255,6 +129,9 @@ function SplitFrame({ cfg: p }: { cfg: FrameCfg }) {
     const r = boxRef.current?.getBoundingClientRect();
     return Math.max(1, ((p.isH ? r?.width : r?.height) ?? 900) - (p.tri ? 2 : 1));
   };
+
+  // Clamp against container-proportional minimums (30%/35%/45%) so resizing inside
+  // compact windows still preserves every visible pane's minimum usable width.
   const calc = (sash: 1 | 2, dx: number, tot: number, sa: number, sb: number) => {
     if (!p.tri) {
       const m1 = Math.min(p.mins[0], Math.max(60, tot * 0.45));
@@ -274,16 +151,20 @@ function SplitFrame({ cfg: p }: { cfg: FrameCfg }) {
       ? { a: r4(clamp(lw + dx, minL, Math.max(minL, tot - rw - minC)) / tot), b: sb }
       : { a: sa, b: r4(clamp(rw - dx, minR, Math.max(minR, tot - lw - minC)) / tot) };
   };
-  const onDrag = (sash: 1 | 2) => (phase: Phase, dx: number) => {
-    if (phase === "start") snap.current = { tot: totalOf(), a: st.a, b: st.b, na: st.a, nb: st.b };
-    else if (phase === "move") {
+
+  const onDrag = (sash: 1 | 2) => (phase: SashPhase, dx: number) => {
+    if (phase === "start") {
+      snap.current = { tot: totalOf(), a: st.a, b: st.b, na: st.a, nb: st.b };
+    } else if (phase === "move") {
       const n = calc(sash, dx, snap.current.tot, snap.current.a, snap.current.b);
       snap.current.na = n.a;
       snap.current.nb = n.b;
       setSt((prev) => ({ ...prev, a: n.a, b: n.b }));
-    } else if (phase === "end")
+    } else if (phase === "end") {
       writeStore(p.key, p.px, { ...st, a: snap.current.na, b: snap.current.nb });
-    else commit({ ...st, ...calc(sash, dx, totalOf(), st.a, st.b) });
+    } else {
+      commit({ ...st, ...calc(sash, dx, totalOf(), st.a, st.b) });
+    }
   };
 
   const rail = (side: "first" | "second", isH: boolean, open: () => void) => {
@@ -304,8 +185,9 @@ function SplitFrame({ cfg: p }: { cfg: FrameCfg }) {
       </button>
     );
   };
+
   const sash = (which: 1 | 2, col?: "left" | "right", onCol?: () => void) => (
-    <Sash
+    <SplitSash
       isH={which === 2 || p.isH}
       val={
         which === 1 ? (p.px ? Math.round(st.a) : Math.round(st.a * 100)) : Math.round(st.b * 100)

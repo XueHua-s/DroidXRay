@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { IconCheck, IconEdit, IconMaximize, IconTrash, IconX } from "../../components/Icons";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import type { SqliteQueryResponse, SqliteTableSchema } from "../../transport";
 import { type InspectedCell, SqliteCellModal } from "./SqliteCellModal";
 import { SqliteInsertRowModal } from "./SqliteInsertRowModal";
@@ -67,7 +66,7 @@ export function SqliteResultsTable({
   onRequestClearTable: () => void;
   onPageChange: (nextOffset: number) => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const [editing, setEditing] = useState<{
     rowIdx: number;
     colIdx: number;
@@ -181,7 +180,7 @@ export function SqliteResultsTable({
                       <button
                         type="button"
                         onClick={() => onToggleSort(col.name)}
-                        title={ml(locale, "sortHint")}
+                        title={t("sqlite.sortHint")}
                         class="inline-flex items-center gap-1 text-left uppercase tracking-wider hover:text-[var(--dm-text)] focus-visible:outline-none focus-visible:underline"
                       >
                         <span>{col.name}</span>
@@ -232,7 +231,7 @@ export function SqliteResultsTable({
                 const rowKeyLabel = rowIds
                   .map((p) => `${p.name}=${formatCellValue(p.value)}`)
                   .join(", ");
-                const deleteTip = ml(locale, "deleteRowTooltip", { key: rowKeyLabel });
+                const deleteTip = t("sqlite.deleteRowTooltip", { key: rowKeyLabel });
                 return (
                   <tr key={rowIdx}>
                     {visibleCols.map((col) => {
@@ -336,8 +335,8 @@ export function SqliteResultsTable({
                                         ? "opacity-65 group-hover:opacity-100"
                                         : "invisible group-hover:visible"
                                     }`}
-                                    title={ml(locale, "inspectCell")}
-                                    aria-label={ml(locale, "inspectCell")}
+                                    title={t("sqlite.inspectCell")}
+                                    aria-label={t("sqlite.inspectCell")}
                                   >
                                     <IconMaximize size={10} />
                                   </button>

@@ -6,7 +6,6 @@ import {
 } from "../../components/Icons";
 import { Badge, ErrorBanner } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import type { SqliteMutationResponse } from "../../transport";
 
 export type SqlMode = "query" | "mutation";
@@ -48,7 +47,7 @@ export function SqliteEditorPane({
   onExportDb: () => void;
   onExecute: () => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
 
   return (
     <div
@@ -82,10 +81,10 @@ export function SqliteEditorPane({
               type="button"
               onClick={onExportDb}
               class="dm-btn px-2 py-1 text-[11px]"
-              title={ml(locale, "exportDb")}
+              title={t("sqlite.exportDb")}
             >
               <IconDownload size={11} />
-              <span>{ml(locale, "exportDb")}</span>
+              <span>{t("sqlite.exportDb")}</span>
             </button>
           )}
         </div>

@@ -1,13 +1,12 @@
-import { isMcpTruncatedEnvelope } from "./session";
+import type { SandboxRoot, UiScreenshotResult } from "./probeTypes";
 import type {
   JsonRpcRequest,
   JsonRpcResponse,
   McpCallToolResult,
   McpToolsListResult,
   McpTruncatedEnvelope,
-  SandboxRoot,
-  UiScreenshotResult,
-} from "./types";
+} from "./protocolTypes";
+import { isMcpTruncatedEnvelope } from "./session";
 
 export class RpcClientError extends Error {
   readonly status?: number;

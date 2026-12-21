@@ -8,13 +8,7 @@ import {
 import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import type { UiNode } from "../../transport";
-import {
-  type IndexedUiNode,
-  nodeLabel,
-  parentKeyOf,
-  type SearchState,
-  uiMl,
-} from "./uiTreeHelpers";
+import { type IndexedUiNode, nodeLabel, parentKeyOf, type SearchState } from "./uiTreeHelpers";
 
 function UiTreeItem({
   node,
@@ -167,7 +161,7 @@ export function UiTreePane({
   onHover: (key: string | null) => void;
   onRequestScroll: () => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const searching = searchState !== null;
 
@@ -235,29 +229,29 @@ export function UiTreePane({
       <div class="dm-subbar flex h-8 shrink-0 items-center justify-between gap-2 border-b px-2.5 font-mono-tabular text-[10px]">
         <span class="truncate dm-text-secondary">
           {searchState
-            ? uiMl(locale, "matches", { count: searchState.matchCount })
+            ? t("ui.matches", { count: searchState.matchCount })
             : t("ui.nodesCount", { count: totalCount })}
         </span>
         <div class="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={onExpandAll}
-            title={uiMl(locale, "expandAll")}
-            aria-label={uiMl(locale, "expandAll")}
+            title={t("ui.expandAll")}
+            aria-label={t("ui.expandAll")}
             class="dm-btn px-1.5 py-0.5 text-[10px]"
           >
             <IconChevronsUpDown size={11} />
-            <span class="hidden xl:inline">{uiMl(locale, "expandAll")}</span>
+            <span class="hidden xl:inline">{t("ui.expandAll")}</span>
           </button>
           <button
             type="button"
             onClick={onCollapseAll}
-            title={uiMl(locale, "collapseAll")}
-            aria-label={uiMl(locale, "collapseAll")}
+            title={t("ui.collapseAll")}
+            aria-label={t("ui.collapseAll")}
             class="dm-btn px-1.5 py-0.5 text-[10px]"
           >
             <IconChevronsDownUp size={11} />
-            <span class="hidden xl:inline">{uiMl(locale, "collapseAll")}</span>
+            <span class="hidden xl:inline">{t("ui.collapseAll")}</span>
           </button>
         </div>
       </div>

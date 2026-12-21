@@ -9,7 +9,6 @@ import {
 } from "../../components/Icons";
 import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import {
   formatBytes,
   type SqliteDatabaseInfo,
@@ -36,7 +35,7 @@ export function SqliteSchemaSidebar({
   onSelectTable: (table: SqliteTableSchema) => void;
   onRefresh: () => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const [expandedTables, setExpandedTables] = useState<Record<string, boolean>>({});
   const [tableQuery, setTableQuery] = useState("");
 
@@ -126,7 +125,7 @@ export function SqliteSchemaSidebar({
               type="text"
               value={tableQuery}
               onInput={(e) => setTableQuery((e.currentTarget as HTMLInputElement).value)}
-              placeholder={ml(locale, "filterTables")}
+              placeholder={t("sqlite.filterTables")}
               class="dm-input w-full py-0.5 pl-6 pr-6 font-mono-tabular text-[11px]"
             />
             {tableQuery && (

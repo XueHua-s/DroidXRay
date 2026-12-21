@@ -2,7 +2,6 @@ import { useState } from "preact/hooks";
 import { IconCheck, IconCopy, IconEdit, IconTrash } from "../../components/Icons";
 import { Badge, EmptyState } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import {
   copyTextToClipboard,
   type KvEngine,
@@ -83,7 +82,7 @@ export function KvEntriesTable({
   onRequestRemoveKey: (key: string) => void;
   onOffsetChange: (nextOffset: number) => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const handleQuickCopy = async (e: MouseEvent, entry: KvEntry) => {
@@ -106,7 +105,7 @@ export function KvEntriesTable({
               typeFilter === "ALL" ? "dm-chip-active font-semibold" : ""
             }`}
           >
-            {ml(locale, "allTypes")} ({allEntriesCount})
+            {t("kv.allTypes")} ({allEntriesCount})
           </button>
           {typeCounts.map(([tag, count]) => (
             <button

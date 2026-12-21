@@ -6,7 +6,6 @@ import {
   cubicBezierPath,
   nodeStatusDotVar,
   nodeStatusTone,
-  type TopologyLabels,
   type TopologyLayout,
   type TopologyNodeStatus,
 } from "./mcpTopologyData";
@@ -26,7 +25,6 @@ export function McpTopologyCanvas({
   scale,
   layout,
   overview,
-  labels,
   rightNodes,
   selectedNodeId,
   hoveredNodeId,
@@ -38,7 +36,6 @@ export function McpTopologyCanvas({
   scale: number;
   layout: TopologyLayout;
   overview: AppOverview | null;
-  labels: TopologyLabels;
   rightNodes: TopologyRightNode[];
   selectedNodeId: string;
   hoveredNodeId: string | null;
@@ -193,7 +190,7 @@ export function McpTopologyCanvas({
         {/* Column 1: Client Node */}
         <button
           type="button"
-          title={labels.clientTitle}
+          title={t("topology.clientTitle")}
           onClick={() => onSelectNode("client")}
           onMouseEnter={() => onHoverNode("client")}
           onMouseLeave={() => onHoverNode(null)}
@@ -206,8 +203,8 @@ export function McpTopologyCanvas({
           class={`${nodeCardClass(selectedNodeId === "client")} flex flex-col justify-between p-3 shadow-[var(--dm-shadow-sm)]`}
         >
           <div class="flex items-center justify-between gap-1.5">
-            <span class="truncate text-xs font-semibold dm-text" title={labels.clientTitle}>
-              {labels.clientTitle}
+            <span class="truncate text-xs font-semibold dm-text" title={t("topology.clientTitle")}>
+              {t("topology.clientTitle")}
             </span>
             <span
               class="h-2 w-2 shrink-0 rounded-full"
@@ -239,7 +236,7 @@ export function McpTopologyCanvas({
         {/* Column 2: Kernel Hub Node */}
         <button
           type="button"
-          title={labels.kernelTitle}
+          title={t("topology.kernelTitle")}
           onClick={() => onSelectNode("kernel")}
           onMouseEnter={() => onHoverNode("kernel")}
           onMouseLeave={() => onHoverNode(null)}
@@ -256,8 +253,11 @@ export function McpTopologyCanvas({
               <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--dm-primary-bg)] font-mono-tabular text-[9px] font-bold text-[var(--dm-primary-text)]">
                 DX
               </span>
-              <span class="truncate text-xs font-semibold dm-text" title={labels.kernelTitle}>
-                {labels.kernelTitle}
+              <span
+                class="truncate text-xs font-semibold dm-text"
+                title={t("topology.kernelTitle")}
+              >
+                {t("topology.kernelTitle")}
               </span>
             </div>
             <Badge tone={clientOnline ? "success" : "neutral"}>:{activePort}</Badge>
@@ -277,9 +277,9 @@ export function McpTopologyCanvas({
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-1">
-            <Badge tone="info">{labels.guard32kb}</Badge>
+            <Badge tone="info">{t("topology.guard32kb")}</Badge>
             <Badge tone={isLan ? "warning" : "neutral"}>
-              {isLan ? labels.lanAuth : labels.loopbackOnly}
+              {isLan ? t("topology.lanAuth") : t("topology.loopbackOnly")}
             </Badge>
           </div>
           <span
@@ -318,7 +318,7 @@ export function McpTopologyCanvas({
                 </span>
               </span>
               <Badge tone={nodeStatusTone(node.status)}>
-                {node.toolNames.length} {labels.toolsUnit}
+                {node.toolNames.length} {t("topology.toolsUnit")}
               </Badge>
               <span
                 class="absolute -left-1.5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2 border-[var(--dm-surface)]"

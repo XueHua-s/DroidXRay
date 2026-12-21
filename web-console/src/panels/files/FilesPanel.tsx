@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { ConfirmModal, ErrorBanner } from "../../components/ShellPrimitives";
 import { SplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import {
   type DroidXRayRpcClient,
   type FileEntry,
@@ -28,7 +27,7 @@ export function FilesPanel({
   rpc: DroidXRayRpcClient;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const [root, setRoot] = useState<SandboxRoot>("files");
   const [currentPath, setCurrentPath] = useState("");
   const [nameFilter, setNameFilter] = useState("");
@@ -379,8 +378,8 @@ export function FilesPanel({
       <ConfirmModal
         open={pendingDiscard !== null}
         danger
-        title={ml(locale, "discardTitle")}
-        description={ml(locale, "discardDesc", { path: openFile?.relativePath ?? "" })}
+        title={t("files.discardTitle")}
+        description={t("files.discardDesc", { path: openFile?.relativePath ?? "" })}
         confirmLabel={t("common.close")}
         onConfirm={handleConfirmDiscard}
         onClose={() => setPendingDiscard(null)}

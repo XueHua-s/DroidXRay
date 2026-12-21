@@ -2,7 +2,6 @@ import { useMemo, useState } from "preact/hooks";
 import { IconCheck, IconCode, IconX, IconZap } from "../../components/Icons";
 import { Badge, type BadgeTone, JsonCodeBlock } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import {
   copyTextToClipboard,
   formatBytes,
@@ -92,7 +91,7 @@ export function NetworkDetailPane({
   onCreateMockFromRequest: (detail: NetworkDetailResponse, body: string) => void;
   onClose?: () => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const [tab, setTab] = useState<DetailTab>("response");
   const [curlCopied, setCurlCopied] = useState(false);
 
@@ -158,8 +157,8 @@ export function NetworkDetailPane({
               {detail.fromPreviousProcess && (
                 <Badge tone="warning">
                   {detail.previousPid != null
-                    ? ml(locale, "prevProcess", { pid: detail.previousPid })
-                    : ml(locale, "prevCrash")}
+                    ? t("network.prevProcess", { pid: detail.previousPid })
+                    : t("network.prevCrash")}
                 </Badge>
               )}
               <span class="font-mono-tabular text-[11px] dm-text-secondary">

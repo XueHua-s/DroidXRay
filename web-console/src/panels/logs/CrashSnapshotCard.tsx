@@ -2,7 +2,6 @@ import { useState } from "preact/hooks";
 import { IconAlert, IconChevronDown, IconChevronRight } from "../../components/Icons";
 import { Badge, CopyButton } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import { type CrashSnapshot, formatShortDateTime } from "../../transport";
 import { LEVEL_STYLE } from "./LogDetailPane";
 
@@ -15,7 +14,7 @@ export function CrashSnapshotCard({
   expanded: boolean;
   onToggleExpanded: () => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const [preCrashLogsOpen, setPreCrashLogsOpen] = useState(false);
   const preCrashLogs = crash.recentLogs ?? [];
 
@@ -67,7 +66,7 @@ export function CrashSnapshotCard({
                 ) : (
                   <IconChevronRight size={12} class="shrink-0" />
                 )}
-                <span>{ml(locale, "preCrashLogs", { count: preCrashLogs.length })}</span>
+                <span>{t("logs.preCrashLogs", { count: preCrashLogs.length })}</span>
               </button>
               {preCrashLogsOpen && (
                 <div class="max-h-48 overflow-auto border-t dm-border">

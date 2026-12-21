@@ -9,7 +9,6 @@ import {
 } from "../../components/Icons";
 import { EmptyState } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import { type FileEntry, formatBytes, formatShortDateTime } from "../../transport";
 
 export function FileListTable({
@@ -35,7 +34,7 @@ export function FileListTable({
   onDownloadEntry: (relPath: string, name: string) => void;
   onRequestDelete: (entry: FileEntry) => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const hasParent = currentPath.length > 0;
 
   return (
@@ -48,7 +47,7 @@ export function FileListTable({
             type="text"
             value={nameFilter}
             onInput={(e) => onNameFilterChange((e.currentTarget as HTMLInputElement).value)}
-            placeholder={ml(locale, "filterFiles")}
+            placeholder={t("files.filterFiles")}
             class="dm-input w-full py-0.5 pl-6 pr-6 font-mono-tabular text-[11px]"
           />
           {nameFilter && (
@@ -89,7 +88,7 @@ export function FileListTable({
                     <div class="flex items-center gap-2 dm-text-secondary">
                       <IconChevronLeft size={13} class="shrink-0 dm-text-muted" />
                       <span class="font-semibold dm-text">..</span>
-                      <span class="text-[10px] dm-text-muted">{ml(locale, "parentDir")}</span>
+                      <span class="text-[10px] dm-text-muted">{t("files.parentDir")}</span>
                     </div>
                   </td>
                 </tr>
