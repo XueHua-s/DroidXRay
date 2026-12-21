@@ -8,6 +8,7 @@ import {
 } from "../../components/Icons";
 import { Badge, CopyButton, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
+import { ml } from "../../i18n/microLabels";
 import {
   type DroidMcpRpcClient,
   formatShortDateTime,
@@ -37,7 +38,7 @@ export function LogsPanel({
   expandCrashSignal: number;
   onClearLiveErrors: () => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [minLevel, setMinLevel] = useState<LogLevelCode>("I");
   const [tagContains, setTagContains] = useState("");
   const [messageContains, setMessageContains] = useState("");
@@ -47,6 +48,7 @@ export function LogsPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [crashExpanded, setCrashExpanded] = useState(false);
+  const [preCrashLogsOpen, setPreCrashLogsOpen] = useState(false);
 
   const fetchLogs = useCallback(async () => {
     setLoading(true);
@@ -84,6 +86,7 @@ export function LogsPanel({
   }, [expandCrashSignal]);
 
   const crash = data?.lastCrash ?? null;
+  const preCrashLogs = crash?.recentLogs ?? [];
 
   return (
     <div class="flex h-full flex-col overflow-hidden">
@@ -213,9 +216,63 @@ export function LogsPanel({
           </div>
 
           {crashExpanded && (
-            <pre class="dm-code max-h-56 overflow-auto rounded-none border-x-0 border-b-0 p-3 font-mono-tabular text-[11px] leading-relaxed text-[var(--dm-danger-text)]">
-              {crash.stackTrace}
-            </pre>
+            <>
+              <pre class="dm-code max-h-56 overflow-auto rounded-none border-x-0 border-b-0 p-3 font-mono-tabular text-[11px] leading-relaxed text-[var(--dm-danger-text)]">
+                {crash.stackTrace}
+              </pre>
+              {preCrashLogs.length > 0 && (
+                <div class="border-t dm-border bg-[var(--dm-surface)]">
+                  <button
+                    type="button"
+                    onClick={() => setPreCrashLogsOpen((v) => !v)}
+                    class="flex w-full items-center gap-1.5 bg-[var(--dm-subtle)] px-3 py-1.5 text-left font-mono-tabular text-[11px] font-medium dm-text-secondary hover:text-[var(--dm-text)]"
+                  >
+                    {preCrashLogsOpen ? (
+                      <IconChevronDown size={12} class="shrink-0" />
+                    ) : (
+                      <IconChevronRight size={12} class="shrink-0" />
+                    )}
+                    <span>{ml(locale, "preCrashLogs", { count: preCrashLogs.length })}</span>
+                  </button>
+                  {preCrashLogsOpen && (
+                    <div class="max-h-48 overflow-auto border-t dm-border">
+                      <table class="dm-table font-mono-tabular text-[10px]">
+                        <tbody>
+                          {preCrashLogs.map((entry, idx) => {
+                            const st = LEVEL_STYLE[entry.level] ?? LEVEL_STYLE.I;
+                            return (
+                              <tr key={`${entry.timestamp}-${idx}`}>
+                                <td class="whitespace-nowrap px-2 py-0.5 align-top dm-text-muted">
+                                  {entry.timestamp}
+                                </td>
+                                <td class="px-1.5 py-0.5 align-top text-center">
+                                  <span
+                                    class={`inline-block rounded border px-1 py-0 text-[9px] font-bold ${st?.pill ?? "dm-badge-neutral"}`}
+                                  >
+                                    {entry.level}
+                                  </span>
+                                </td>
+                                <td
+                                  class="max-w-[140px] truncate px-2 py-0.5 align-top font-medium text-[var(--dm-accent-text)]"
+                                  title={entry.tag}
+                                >
+                                  {entry.tag}
+                                </td>
+                                <td
+                                  class={`px-2 py-0.5 align-top break-words whitespace-pre-wrap ${st?.row ?? "dm-text"}`}
+                                >
+                                  {entry.message}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
       )}

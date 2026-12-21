@@ -1,12 +1,31 @@
-import { useState } from "preact/hooks";
-import { IconCheck, IconEdit, IconPlus, IconTrash, IconX } from "../../components/Icons";
-import { Badge, Modal } from "../../components/ShellPrimitives";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import {
+  IconCheck,
+  IconDownload,
+  IconEdit,
+  IconPlus,
+  IconSearch,
+  IconTrash,
+  IconX,
+} from "../../components/Icons";
+import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
+import { ml } from "../../i18n/microLabels";
 import type { SqliteQueryResponse, SqliteTableSchema } from "../../transport";
+import { SqliteInsertRowModal } from "./SqliteInsertRowModal";
+import {
+  canUseRowidFallback,
+  coerceSqliteValue,
+  exportRowsToCsv,
+  exportRowsToJson,
+  getTablePrimaryKeys,
+  INTERNAL_ROWID_COL,
+  PAGE_SIZE_OPTIONS,
+  quoteSqliteIdent,
+  type TableSortState,
+} from "./sqliteExportAndQuery";
 
-export function quoteSqliteIdent(ident: string): string {
-  return `"${ident.replace(/"/g, '""')}"`;
-}
+export { quoteSqliteIdent };
 
 function formatCellValue(val: unknown): string {
   if (val === null || val === undefined) {
@@ -18,27 +37,35 @@ function formatCellValue(val: unknown): string {
   return String(val);
 }
 
-function parseInlineInput(raw: string, treatAsNull: boolean): unknown {
-  if (treatAsNull) {
-    return null;
-  }
-  return raw;
-}
-
 export function SqliteResultsTable({
   result,
   tableSchema,
   canInlineEdit,
   mutating,
+  tableFilter,
+  onTableFilterChange,
+  tableSort,
+  onToggleSort,
+  pageSize,
+  onPageSizeChange,
+  exportBaseName,
   onCommitCellEdit,
   onDeleteRow,
   onInsertRow,
+  onClearTable,
   onPageChange,
 }: {
   result: SqliteQueryResponse;
   tableSchema: SqliteTableSchema | null;
   canInlineEdit: boolean;
   mutating: boolean;
+  tableFilter: string;
+  onTableFilterChange: (next: string) => void;
+  tableSort: TableSortState | null;
+  onToggleSort: (column: string) => void;
+  pageSize: number;
+  onPageSizeChange: (nextSize: number) => void;
+  exportBaseName: string;
   onCommitCellEdit: (
     rowIndex: number,
     colName: string,
@@ -47,9 +74,10 @@ export function SqliteResultsTable({
   ) => Promise<void>;
   onDeleteRow: (pkColumns: { name: string; value: unknown }[]) => Promise<void>;
   onInsertRow: (values: Record<string, unknown>) => Promise<void>;
+  onClearTable: () => Promise<void>;
   onPageChange: (nextOffset: number) => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [editing, setEditing] = useState<{
     rowIdx: number;
     colIdx: number;
@@ -57,23 +85,46 @@ export function SqliteResultsTable({
     isNull: boolean;
   } | null>(null);
   const [insertOpen, setInsertOpen] = useState(false);
-  const [insertDraft, setInsertDraft] = useState<Record<string, string>>({});
 
-  const pkCols =
-    tableSchema?.columns
-      .filter((c) => c.primaryKeyOrder > 0)
-      .sort((a, b) => a.primaryKeyOrder - b.primaryKeyOrder) ?? [];
+  useEffect(() => {
+    setEditing(null);
+  }, [result]);
+
+  const pkCols = useMemo(() => getTablePrimaryKeys(tableSchema), [tableSchema]);
+  const colTypeMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const col of tableSchema?.columns ?? []) {
+      map.set(col.name, col.type);
+    }
+    return map;
+  }, [tableSchema]);
 
   const pkIndices = pkCols.map((pk) => ({
     name: pk.name,
     idx: result.columns.indexOf(pk.name),
   }));
+  const hasExplicitPk = pkCols.length > 0 && pkIndices.every((p) => p.idx >= 0);
+  const rowidIdx = result.columns.indexOf(INTERNAL_ROWID_COL);
+  const usingRowid = !hasExplicitPk && canUseRowidFallback(tableSchema) && rowidIdx >= 0;
+  const identityCols = hasExplicitPk
+    ? pkIndices
+    : usingRowid
+      ? [{ name: "rowid", idx: rowidIdx }]
+      : [];
+
   const editable =
     canInlineEdit &&
     tableSchema !== null &&
     tableSchema.type === "table" &&
-    pkCols.length > 0 &&
-    pkIndices.every((p) => p.idx >= 0);
+    identityCols.length > 0;
+
+  const visibleCols = useMemo(
+    () =>
+      result.columns
+        .map((name, idx) => ({ name, idx }))
+        .filter((col) => col.name !== INTERNAL_ROWID_COL),
+    [result.columns],
+  );
 
   const startEdit = (rowIdx: number, colIdx: number, currentVal: unknown) => {
     if (!editable) {
@@ -96,43 +147,18 @@ export function SqliteResultsTable({
     if (!row || !colName) {
       return;
     }
-    const pks = pkIndices.map((p) => ({ name: p.name, value: row[p.idx] }));
-    const value = parseInlineInput(editing.draft, editing.isNull);
-    await onCommitCellEdit(editing.rowIdx, colName, value, pks);
+    const ids = identityCols.map((p) => ({ name: p.name, value: row[p.idx] }));
+    const value = coerceSqliteValue(editing.draft, colTypeMap.get(colName), editing.isNull);
+    await onCommitCellEdit(editing.rowIdx, colName, value, ids);
     setEditing(null);
   };
 
-  const handleOpenInsert = () => {
-    if (!tableSchema) {
-      return;
-    }
-    const initial: Record<string, string> = {};
-    for (const col of tableSchema.columns) {
-      initial[col.name] = "";
-    }
-    setInsertDraft(initial);
-    setInsertOpen(true);
-  };
-
-  const handleConfirmInsert = async (e: Event) => {
-    e.preventDefault();
-    if (!tableSchema) {
-      return;
-    }
-    const payload: Record<string, unknown> = {};
-    for (const col of tableSchema.columns) {
-      const val = insertDraft[col.name];
-      if (val !== undefined && val !== "") {
-        payload[col.name] = val;
-      }
-    }
-    await onInsertRow(payload);
-    setInsertOpen(false);
-  };
+  const canBrowseTable = tableSchema !== null;
+  const canClearTable = tableSchema !== null && tableSchema.type === "table";
 
   return (
     <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-surface)]">
-      {/* Metadata & Pagination bar */}
+      {/* Metadata, Filter, Export & Pagination bar */}
       <div class="dm-subbar flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-[11px]">
         <div class="flex flex-wrap items-center gap-2 font-mono-tabular">
           <span class="font-medium dm-text">
@@ -141,24 +167,98 @@ export function SqliteResultsTable({
           <span class="font-medium text-[var(--dm-success-text)]">{result.durationMs} ms</span>
           {editable ? (
             <Badge tone="success">
-              {t("sqlite.inlineEditEnabled", { pks: pkCols.map((p) => p.name).join(", ") })}
+              {t("sqlite.inlineEditEnabled", {
+                pks: usingRowid ? "rowid" : pkCols.map((p) => p.name).join(", "),
+              })}
             </Badge>
           ) : (
             tableSchema && <Badge tone="neutral">{t("sqlite.readOnlyResult")}</Badge>
           )}
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          {canBrowseTable && (
+            <div class="relative">
+              <IconSearch size={11} class="absolute left-2 top-1.5 dm-text-muted" />
+              <input
+                type="text"
+                value={tableFilter}
+                onInput={(e) => onTableFilterChange((e.currentTarget as HTMLInputElement).value)}
+                placeholder={ml(locale, "filterRows")}
+                class="dm-input w-36 py-0.5 pl-6 pr-5 font-mono-tabular text-[11px]"
+              />
+              {tableFilter && (
+                <button
+                  type="button"
+                  onClick={() => onTableFilterChange("")}
+                  aria-label={t("common.close")}
+                  class="absolute right-1 top-1 rounded p-0.5 dm-text-muted hover:text-[var(--dm-text)]"
+                >
+                  <IconX size={10} />
+                </button>
+              )}
+            </div>
+          )}
+
+          <select
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number((e.currentTarget as HTMLSelectElement).value))}
+            title={t("logs.rowsOption", { count: pageSize })}
+            class="dm-input px-1.5 py-0.5 font-mono-tabular text-[11px]"
+          >
+            {PAGE_SIZE_OPTIONS.map((size) => (
+              <option key={size} value={size}>
+                {t("logs.rowsOption", { count: size })}
+              </option>
+            ))}
+          </select>
+
+          <div class="flex items-center gap-1 font-mono-tabular">
+            <button
+              type="button"
+              disabled={result.rows.length === 0}
+              onClick={() => exportRowsToCsv(result.columns, result.rows, exportBaseName)}
+              title={ml(locale, "exportCsvTitle")}
+              class="dm-btn px-2 py-0.5 text-[11px]"
+            >
+              <IconDownload size={10} />
+              <span>CSV</span>
+            </button>
+            <button
+              type="button"
+              disabled={result.rows.length === 0}
+              onClick={() => exportRowsToJson(result.columns, result.rows, exportBaseName)}
+              title={ml(locale, "exportJsonTitle")}
+              class="dm-btn px-2 py-0.5 text-[11px]"
+            >
+              <IconDownload size={10} />
+              <span>JSON</span>
+            </button>
+          </div>
+
           {editable && (
             <button
               type="button"
-              onClick={handleOpenInsert}
-              class="dm-btn-primary px-2.5 py-1 text-[11px]"
+              onClick={() => setInsertOpen(true)}
+              class="dm-btn-primary px-2 py-0.5 text-[11px]"
             >
               <IconPlus size={11} />
               <span>{t("sqlite.insertRow")}</span>
             </button>
           )}
+
+          {canClearTable && (
+            <button
+              type="button"
+              disabled={mutating}
+              onClick={() => void onClearTable()}
+              class="dm-btn-danger px-2 py-0.5 text-[11px]"
+            >
+              <IconTrash size={11} />
+              <span>{ml(locale, "clearTable")}</span>
+            </button>
+          )}
+
           <div class="flex items-center gap-1 font-mono-tabular">
             <button
               type="button"
@@ -185,19 +285,46 @@ export function SqliteResultsTable({
         <table class="dm-table font-mono-tabular text-[11px]">
           <thead>
             <tr>
-              {result.columns.map((col) => (
-                <th
-                  key={col}
-                  class="whitespace-nowrap border-r dm-border px-2.5 py-2 font-semibold"
-                >
-                  <span>{col}</span>
-                  {pkCols.some((p) => p.name === col) && (
-                    <span class="ml-1.5 inline-block rounded border px-1 py-px text-[9px] font-semibold dm-badge-warning">
-                      PK
-                    </span>
-                  )}
-                </th>
-              ))}
+              {visibleCols.map((col) => {
+                const isPk = pkCols.some((p) => p.name === col.name);
+                const activeSort = tableSort?.column === col.name ? tableSort.dir : null;
+                return (
+                  <th
+                    key={col.name}
+                    class="whitespace-nowrap border-r dm-border px-2.5 py-2 font-semibold"
+                  >
+                    {canBrowseTable ? (
+                      <button
+                        type="button"
+                        onClick={() => onToggleSort(col.name)}
+                        title={ml(locale, "sortHint")}
+                        class="inline-flex items-center gap-1 text-left uppercase tracking-wider hover:text-[var(--dm-text)] focus-visible:outline-none focus-visible:underline"
+                      >
+                        <span>{col.name}</span>
+                        {isPk && (
+                          <span class="inline-block rounded border px-1 py-px text-[9px] font-semibold dm-badge-warning">
+                            PK
+                          </span>
+                        )}
+                        {activeSort && (
+                          <span class="text-[var(--dm-accent-text)]">
+                            {activeSort === "asc" ? "↑" : "↓"}
+                          </span>
+                        )}
+                      </button>
+                    ) : (
+                      <>
+                        <span>{col.name}</span>
+                        {isPk && (
+                          <span class="ml-1.5 inline-block rounded border px-1 py-px text-[9px] font-semibold dm-badge-warning">
+                            PK
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </th>
+                );
+              })}
               {editable && (
                 <th class="w-16 px-2.5 py-2 text-right font-semibold">{t("kv.colActions")}</th>
               )}
@@ -207,7 +334,7 @@ export function SqliteResultsTable({
             {result.rows.length === 0 ? (
               <tr>
                 <td
-                  colSpan={result.columns.length + (editable ? 1 : 0)}
+                  colSpan={visibleCols.length + (editable ? 1 : 0)}
                   class="px-4 py-8 text-center dm-text-muted"
                 >
                   {t("sqlite.zeroRows")}
@@ -215,19 +342,20 @@ export function SqliteResultsTable({
               </tr>
             ) : (
               result.rows.map((row, rowIdx) => {
-                const rowPks = editable
-                  ? pkIndices.map((p) => ({ name: p.name, value: row[p.idx] }))
+                const rowIds = editable
+                  ? identityCols.map((p) => ({ name: p.name, value: row[p.idx] }))
                   : [];
                 return (
                   <tr key={rowIdx}>
-                    {row.map((cell, colIdx) => {
+                    {visibleCols.map((col) => {
+                      const cell = row[col.idx];
                       const isEditingCell =
-                        editing?.rowIdx === rowIdx && editing?.colIdx === colIdx;
+                        editing?.rowIdx === rowIdx && editing?.colIdx === col.idx;
                       const isNull = cell === null || cell === undefined;
                       return (
                         <td
-                          key={colIdx}
-                          onDblClick={() => startEdit(rowIdx, colIdx, cell)}
+                          key={col.idx}
+                          onDblClick={() => startEdit(rowIdx, col.idx, cell)}
                           title={editable ? t("sqlite.doubleClickEdit") : undefined}
                           class={`max-w-[260px] border-r dm-border px-2.5 py-1.5 align-top ${
                             isEditingCell
@@ -302,7 +430,7 @@ export function SqliteResultsTable({
                               {editable && (
                                 <button
                                   type="button"
-                                  onClick={() => startEdit(rowIdx, colIdx, cell)}
+                                  onClick={() => startEdit(rowIdx, col.idx, cell)}
                                   class="invisible shrink-0 rounded p-0.5 dm-text-muted hover:bg-[var(--dm-active)] hover:text-[var(--dm-accent-text)] group-hover:visible"
                                   title={t("sqlite.editCell")}
                                   aria-label={t("sqlite.editCell")}
@@ -320,7 +448,7 @@ export function SqliteResultsTable({
                         <button
                           type="button"
                           disabled={mutating}
-                          onClick={() => void onDeleteRow(rowPks)}
+                          onClick={() => void onDeleteRow(rowIds)}
                           title={t("sqlite.deleteRow")}
                           aria-label={t("sqlite.deleteRow")}
                           class="dm-btn-ghost p-1 hover:bg-[var(--dm-danger-bg)] hover:text-[var(--dm-danger-text)]"
@@ -337,62 +465,13 @@ export function SqliteResultsTable({
         </table>
       </div>
 
-      {/* Insert Row Modal */}
-      <Modal
+      <SqliteInsertRowModal
         open={insertOpen}
+        tableSchema={tableSchema}
+        mutating={mutating}
         onClose={() => setInsertOpen(false)}
-        title={t("sqlite.insertModalTitle", { table: tableSchema?.name ?? "" })}
-        subtitle={t("sqlite.insertModalSubtitle")}
-        maxWidth="max-w-lg"
-      >
-        <form onSubmit={(e) => void handleConfirmInsert(e)} class="space-y-3">
-          {tableSchema?.columns.map((col) => (
-            <div key={col.name}>
-              <label
-                for={`insert-col-${col.name}`}
-                class="flex items-center justify-between text-[11px]"
-              >
-                <span class="font-mono-tabular font-medium dm-text">
-                  {col.name} {col.primaryKeyOrder > 0 ? "(PK)" : ""}
-                </span>
-                <span class="font-mono-tabular text-[10px] dm-text-muted">
-                  {col.type || "ANY"}
-                  {col.notNull ? " · NOT NULL" : ""}
-                </span>
-              </label>
-              <input
-                id={`insert-col-${col.name}`}
-                type="text"
-                value={insertDraft[col.name] ?? ""}
-                placeholder={
-                  col.defaultValue
-                    ? t("sqlite.defaultValue", { value: col.defaultValue })
-                    : t("sqlite.optionalNull")
-                }
-                onInput={(e) =>
-                  setInsertDraft({
-                    ...insertDraft,
-                    [col.name]: (e.currentTarget as HTMLInputElement).value,
-                  })
-                }
-                class="dm-input mt-1 w-full px-2.5 py-1.5 font-mono-tabular text-xs"
-              />
-            </div>
-          ))}
-          <div class="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setInsertOpen(false)}
-              class="dm-btn px-3 py-1.5 text-xs"
-            >
-              {t("common.cancel")}
-            </button>
-            <button type="submit" disabled={mutating} class="dm-btn-primary px-3.5 py-1.5 text-xs">
-              {t("sqlite.executeInsert")}
-            </button>
-          </div>
-        </form>
-      </Modal>
+        onInsertRow={onInsertRow}
+      />
     </div>
   );
 }

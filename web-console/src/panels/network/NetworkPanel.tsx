@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import { IconRefresh, IconSearch, IconTrash, IconZap } from "../../components/Icons";
 import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
+import { ml } from "../../i18n/microLabels";
 import {
   type DroidMcpRpcClient,
   formatBytes,
@@ -53,7 +54,7 @@ export function NetworkPanel({
   onMockCountChange: (count: number) => void;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [subView, setSubView] = useState<SubView>("traffic");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [urlFilter, setUrlFilter] = useState("");
@@ -443,7 +444,16 @@ export function NetworkPanel({
                         <td class="px-2 py-1.5 dm-text-secondary">{rec.method}</td>
                         <td class="max-w-[260px] truncate px-2 py-1.5" title={rec.url}>
                           <div class="truncate">{shortUrlPath(rec.url)}</div>
-                          <div class="text-[10px] dm-text-muted">{formatTime(rec.timestampMs)}</div>
+                          <div class="flex items-center gap-1.5 text-[10px] dm-text-muted">
+                            <span>{formatTime(rec.timestampMs)}</span>
+                            {rec.fromPreviousProcess && (
+                              <Badge tone="warning" class="px-1.5 py-0 text-[9px]">
+                                {rec.previousPid != null
+                                  ? ml(locale, "prevProcess", { pid: rec.previousPid })
+                                  : ml(locale, "prevCrash")}
+                              </Badge>
+                            )}
+                          </div>
                         </td>
                         <td class="px-2 py-1.5 text-right dm-text-secondary">
                           {formatDuration(rec.durationMs)}
