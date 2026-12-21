@@ -8,10 +8,11 @@
 
 <p>不用再靠慢吞吞的截屏和刷屏日志猜 Bug。加一行依赖启动 Debug 包，就能直接看接口报错、在线改接口返回（不用重新编译）、查改本地数据库与缓存、实时看手机画面和布局 —— 免 Root，正式包几乎零体积。</p>
 
-<p><a href="#它能帮你做什么">能做什么</a> · <strong><a href="#30-秒快速上手">30 秒快速上手</a></strong> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm 包</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#功能一览">功能一览</a> · <a href="#和其他调试工具什么区别">工具对比</a> · <a href="#会不会影响正式包拖慢-app-或泄露数据">安全性与体积</a> · <a href="./docs/README.md">架构文档</a> · <a href="./docs/releasing.md">发布指南</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
+<p><a href="#它能帮你做什么">能做什么</a> · <strong><a href="#30-秒快速上手">30 秒快速上手</a></strong> · <a href="./docs/cross-platform.zh-CN.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm 包</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#功能一览">功能一览</a> · <a href="#和其他调试工具什么区别">工具对比</a> · <a href="#会不会影响正式包拖慢-app-或泄露数据">安全性与体积</a> · <a href="./docs/README.md">架构文档</a> · <a href="./docs/releasing.md">发布指南</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
 
 <p><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
 
+[![Maven Central 版本](https://img.shields.io/maven-central/v/io.github.xuehua-s/droidxray?style=flat-square&color=2563EB&label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray)
 [![npm 版本](https://img.shields.io/npm/v/droidxray-mcp-bridge?style=flat-square&logo=npm)](https://www.npmjs.com/package/droidxray-mcp-bridge)
 [![开源许可证：Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-2563EB?style=flat-square)](./LICENSE)
 [![Android API 23+](https://img.shields.io/badge/Android_API-23%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](./docs/01-PRD-and-Scope.md)
@@ -45,6 +46,9 @@
 
 ## 30 秒快速上手
 
+> **在用 React Native、Expo、Flutter、Kotlin Multiplatform（KMP）或 Capacitor？** 直接看 [**跨平台 Android 真机 60 秒接入指南 →**](./docs/cross-platform.zh-CN.md)。
+> 本地数据库（`AsyncStorage` / `sqflite` / `SQLDelight`）、`SharedPreferences` / MMKV、沙盒文件、应用日志和真机实时画面开箱即用；React Native 加 4 行代码（KMP `Ktor` 加 1 行）即可抓取并在线 Mock 所有 `fetch` / `axios` 接口。
+
 ### 第一步：加两行依赖
 
 支持 **Android 6.0+（`API 23+`）** 与 **Kotlin `2.0+`**。在 `app/build.gradle.kts` 中加入依赖，**不用写任何初始化代码** —— 安装并打开 Debug 版 App 后，数据库、SP/MMKV 存储、沙盒文件、本应用日志和真机画面布局功能就会自动就绪：
@@ -56,7 +60,7 @@ dependencies {
 }
 ```
 
-*（想直接通过 JitPack 拉取 GitHub 最新 `main` 构建，或遇到 Maven Central 镜像同步延迟？在 `settings.gradle.kts` 的 `repositories` 中加上 `maven("https://jitpack.io")`，再改用 `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` 与 `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT` 即可。）*
+*（想直接通过 JitPack 拉取 GitHub 最新 `main` 构建？在 `settings.gradle.kts` 的 `repositories` 中加上 `maven("https://jitpack.io")`，再改用 `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` 与 `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT` 即可。）*
 
 如果想同时开启 **OkHttp 网络抓包与在线改接口返回（Mock）**，给 `OkHttpClient` 加一行拦截器即可（正式包里会自动变成空操作）：
 
@@ -179,7 +183,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **更多文档：** [架构与设计文档（`docs/01`–`08`）](./docs/README.md) · [编码规范（AGENTS.md）](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
+- **更多文档：** [跨平台接入指南（RN / Expo / Flutter / KMP）](./docs/cross-platform.zh-CN.md) · [架构与设计文档（`docs/01`–`08`）](./docs/README.md) · [编码规范（AGENTS.md）](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## 开源许可证
 

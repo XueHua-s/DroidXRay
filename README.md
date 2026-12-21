@@ -8,10 +8,11 @@
 
 <p>No more guessing bugs from slow screenshots and noisy system logs. Add one line to your Debug build to inspect failed API calls, mock responses without rebuilding, view and edit local databases &amp; storage, and see the live phone screen &amp; UI layout — no root, near-zero Release size.</p>
 
-<p><a href="#what-can-it-do">What Can It Do</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm package</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#feature-overview">Feature Overview</a> · <a href="#how-is-it-different">Comparison</a> · <a href="#is-it-safe-for-my-app--release-builds">Safety &amp; Release Size</a> · <a href="./docs/README.md">Architecture Docs</a> · <a href="./docs/releasing.md">Release Guide</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
+<p><a href="#what-can-it-do">What Can It Do</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="./docs/cross-platform.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm package</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#feature-overview">Feature Overview</a> · <a href="#how-is-it-different">Comparison</a> · <a href="#is-it-safe-for-my-app--release-builds">Safety &amp; Release Size</a> · <a href="./docs/README.md">Architecture Docs</a> · <a href="./docs/releasing.md">Release Guide</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
 
 <p><a href="./README.zh-CN.md">简体中文</a> · <a href="./README.md">English</a></p>
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.xuehua-s/droidxray?style=flat-square&color=2563EB&label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray)
 [![npm version](https://img.shields.io/npm/v/droidxray-mcp-bridge?style=flat-square&logo=npm)](https://www.npmjs.com/package/droidxray-mcp-bridge)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-2563EB?style=flat-square)](./LICENSE)
 [![Android API 23+](https://img.shields.io/badge/Android_API-23%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](./docs/01-PRD-and-Scope.md)
@@ -45,6 +46,9 @@ When building web apps, AI coding assistants can look straight at browser DevToo
 
 ## 30-Second Quickstart
 
+> **Building with React Native, Expo, Flutter, Kotlin Multiplatform (KMP), or Capacitor?** Jump to the [**60-Second Cross-Platform Android Setup Guide →**](./docs/cross-platform.md).
+> Local SQLite databases (`AsyncStorage` / `sqflite` / `SQLDelight`), `SharedPreferences` / MMKV, sandbox files, app logs, and the live phone screen work out of the box — plus 4 lines capture & live-mock all React Native `fetch`/`axios` calls (or 1 line for KMP `Ktor`).
+
 ### Step 1: Add two lines to `app/build.gradle.kts`
 
 Requires **Android 6.0+ (`API 23+`)** and **Kotlin `2.0+`**. **No initialization code needed** — install and launch your Debug build, and database browsing, SP/MMKV storage, app files, app logs, and live screen + UI layout inspection start automatically:
@@ -56,7 +60,7 @@ dependencies {
 }
 ```
 
-*(Want to pull the latest `main` build directly from GitHub via JitPack instead — or while Maven Central mirrors sync? Add `maven("https://jitpack.io")` to `repositories` in `settings.gradle.kts`, then use `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` and `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT`.)*
+*(Want to pull the latest `main` build directly from GitHub via JitPack instead? Add `maven("https://jitpack.io")` to `repositories` in `settings.gradle.kts`, then use `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` and `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT`.)*
 
 Want **OkHttp network capture & live API mocking** too? Add one interceptor line to your `OkHttpClient` (it becomes a no-op in Release builds):
 
@@ -179,7 +183,7 @@ Vote with **👍** on [GitHub Issues](https://github.com/XueHua-s/DroidXRay/issu
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **More docs:** [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
+- **More docs:** [Cross-Platform Guide (RN / Expo / Flutter / KMP)](./docs/cross-platform.md) · [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## License
 

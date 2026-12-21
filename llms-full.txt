@@ -5,7 +5,7 @@
 - **Version**: `0.1.0` · **License**: Apache-2.0 · **Android**: `minSdk = 23` (Android 6.0+) / `compileSdk = 35` · **Kotlin**: `2.0+` (`explicitApi()`)
 - **Repository**: https://github.com/XueHua-s/DroidXRay · **Releases**: https://github.com/XueHua-s/DroidXRay/releases
 - **npm MCP Bridge**: https://www.npmjs.com/package/droidxray-mcp-bridge (`droidxray-mcp-bridge@0.1.0`, `Node.js >= 22.12.0`, zero runtime npm dependencies)
-- **Maven Coordinates**: `io.github.xuehua-s:droidxray:0.1.0` (`debugImplementation`) and `io.github.xuehua-s:droidxray-noop:0.1.0` (`releaseImplementation`)
+- **Maven Coordinates**: `io.github.xuehua-s:droidxray:0.1.0` (`debugImplementation`) and `io.github.xuehua-s:droidxray-noop:0.1.0` (`releaseImplementation`) on [Maven Central](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray)
 - **MCP Registry ID**: `io.github.xuehua-s/droidxray` ([server.json](./server.json)) · **Glama MCP**: https://glama.ai/mcp/servers/XueHua-s/DroidXRay · **MCP Inspector**: https://glama.ai/mcp/inspector · **Summary Index**: [llms.txt](./llms.txt)
 
 ---
@@ -36,7 +36,7 @@ dependencies {
 }
 ```
 
-Want to pull the latest `main` build directly from GitHub via **JitPack** (or while Maven Central mirrors sync)? Add `maven("https://jitpack.io")` to `dependencyResolutionManagement.repositories` in `settings.gradle.kts`, then depend on `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` and `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT`.
+Want to pull the latest `main` build directly from GitHub via **JitPack** instead? Add `maven("https://jitpack.io")` to `dependencyResolutionManagement.repositories` in `settings.gradle.kts`, then depend on `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` and `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT`.
 
 To enable **OkHttp network capture & live runtime API mocking**, attach one application interceptor (`DroidXRayOkHttp.interceptor()` compiles to a stateless pass-through no-op in Release builds):
 
@@ -116,6 +116,43 @@ Bridge CLI flags (`CLI flags > env > defaults`):
 - `--no-adb` / `DROIDXRAY_NO_ADB=1` (skip automatic `adb forward`)
 - `--retry-window-ms <ms>` / `DROIDXRAY_RETRY_WINDOW_MS` (default `8000`)
 - `--adb-bin <path>` / `DROIDXRAY_ADB_BIN` (default `adb`)
+
+### 2.4 Cross-Platform Android Setup (React Native, Expo, Flutter, KMP & Capacitor)
+
+Full bilingual recipes live in [docs/cross-platform.md](./docs/cross-platform.md) and [docs/cross-platform.zh-CN.md](./docs/cross-platform.zh-CN.md):
+
+1. **React Native (`0.73+` / `0.76+` Fabric) & Expo**:
+   - **Kotlin `2.0+`**: Already `2.0.21+` by default in RN `0.77+` and Expo SDK `53+` (for RN `0.73`–`0.76`, set `kotlinVersion = "2.0.21"` in `android/build.gradle`; for Expo SDK `52`, set `android.kotlinVersion=2.0.21` in `android/gradle.properties` or `expo-build-properties`).
+   - **Dependencies (`android/app/build.gradle`)**: `debugImplementation "io.github.xuehua-s:droidxray:0.1.0"` and `releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.0"` (for Managed Expo, inject via a `withAppBuildGradle` + `withMainApplication` Config Plugin before `npx expo prebuild`).
+   - **Capture & live-mock all JS `fetch` / `axios` / `XHR` (`MainApplication.onCreate()`)**:
+     ```kotlin
+     OkHttpClientProvider.setOkHttpClientFactory {
+         OkHttpClientProvider.createClientBuilder(this)
+             .addInterceptor(DroidXRayOkHttp.interceptor())
+             .build()
+     }
+     ```
+     *(In Java `MainApplication.java`, call `DroidXRayOkHttp.INSTANCE.interceptor()`.)*
+   - **Auto-discovered probes**: `@react-native-async-storage/async-storage` (`RKStorage` SQLite DB, `catalystLocalStorage` table), `WatermelonDB` / `quick-sqlite` / `op-sqlite` (`expo-sqlite` defaults to `files/SQLite/` in Sandbox Files unless opened in `/data/data/<pkg>/databases`), `react-native-mmkv` v4 (add `if (BuildConfig.DEBUG) com.tencent.mmkv.MMKV.initialize(this)` in `MainApplication.onCreate()`), RN `testID` → `testTag` in `ui_dump_hierarchy`, JS `console.*` under `ReactNativeJS`, and zero USB collision between Metro (`adb reverse tcp:8081 tcp:8081`) and DroidXRay (`adb forward tcp:18080 tcp:18080`).
+
+2. **Flutter (`3.22+`)**:
+   - **Kotlin `2.0+` & 3 Build Types**: Ensure `id("org.jetbrains.kotlin.android") version "2.0.21" apply false` (or newer) in `android/settings.gradle(.kts)`, and map **both `profile` and `release`** to `droidxray-noop` in `android/app/build.gradle.kts`:
+     ```kotlin
+     dependencies {
+         debugImplementation("io.github.xuehua-s:droidxray:0.1.0")
+         "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.0")
+         releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.0")
+     }
+     ```
+   - **Zero-code features**: `sqflite` (`drift` when pointed at `getDatabasesPath()`), `shared_preferences` (`FlutterSharedPreferences`), `mmkv` Flutter plugin, `path_provider` (`Support` / `Temp` / `External` dirs), `PixelCopy` live `FlutterSurfaceView` screen streaming, and `flutter` single-PID logs + native crash clues.
+   - **Framework boundaries & `MethodChannel` bridge**: Dart `http`/`dio` uses Dart VM `dart:io` sockets (bypassing Java `OkHttp`), and `ui_dump_hierarchy` sees the outer `FlutterView` + `PlatformView`s while Live Screen streams rendered widgets. Expose live Riverpod/Bloc/Dio state to MCP via `DroidXRay.registerCustomTool` + `runOnUiThread` + `MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "droidxray/bridge")` inside `MainActivity.configureFlutterEngine` (erased automatically in `profile`/`release` via `droidxray-noop`).
+
+3. **Kotlin Multiplatform (KMP & Compose Multiplatform)**:
+   - Add `io.ktor:ktor-client-okhttp` to `androidMain.dependencies`, add `droidxray` / `droidxray-noop` to the Android module's top-level `dependencies`, and configure `HttpClient(OkHttp) { engine { addInterceptor(DroidXRayOkHttp.interceptor()) } }` in `androidMain`.
+   - **100% native probes**: Compose Multiplatform renders via `AndroidComposeView` (`ui_dump_hierarchy` inspects all shared `@Composable` nodes and `Modifier.testTag`), alongside Room KMP, SQLDelight (`AndroidSqliteDriver`), `multiplatform-settings` (`SharedPreferences`), MMKV, and `DroidXRayDataStore.register(...)`.
+
+4. **Capacitor / Cordova / Hybrid WebView**:
+   - Add `debugImplementation` + `releaseImplementation` to pure-Java `android/app/build.gradle` (no Kotlin Gradle plugin required). Auto-discovers `@capacitor/preferences` (`CapacitorStorage`), `@capacitor-community/sqlite` (`<name>SQLite.db` + 1-click `.db` download), `@capacitor/filesystem`, live WebView screen, and Chromium `[INFO:CONSOLE]` JS `console.error` logs.
 
 ---
 
