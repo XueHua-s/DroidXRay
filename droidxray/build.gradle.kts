@@ -6,7 +6,6 @@ import io.droidxray.buildlogic.VerifyWebConsoleSizeTask
 plugins {
     alias(libs.plugins.droidxray.android.library)
     alias(libs.plugins.droidxray.quality)
-    alias(libs.plugins.droidxray.api.validation)
 }
 
 val generatedAssetsDir = layout.buildDirectory.dir("generated/assets")

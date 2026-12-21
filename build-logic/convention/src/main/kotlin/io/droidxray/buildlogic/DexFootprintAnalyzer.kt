@@ -111,7 +111,9 @@ internal class DexFootprintAnalyzer(
                 val bytes = zip.getInputStream(assetEntry).use { it.readBytes() }
                 webAssetBytes = bytes.size.toLong()
                 hasValidGzipMagic =
-                    bytes.size >= 2 && bytes[0] == GZIP_MAGIC_0 && bytes[1] == GZIP_MAGIC_1
+                    bytes.size >= 2 &&
+                    bytes[0] == GZIP_MAGIC_0 &&
+                    bytes[1] == GZIP_MAGIC_1
             }
 
             val classesJarEntry = zip.getEntry("classes.jar")

@@ -39,10 +39,6 @@ gradlePlugin {
             id = "droidxray.quality"
             implementationClass = "io.droidxray.buildlogic.DroidXRayQualityPlugin"
         }
-        register("droidxrayApiValidation") {
-            id = "droidxray.api.validation"
-            implementationClass = "io.droidxray.buildlogic.DroidXRayApiValidationPlugin"
-        }
         register("droidxrayMavenPublish") {
             id = "droidxray.maven.publish"
             implementationClass = "io.droidxray.buildlogic.DroidXRayMavenPublishPlugin"
