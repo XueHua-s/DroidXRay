@@ -126,7 +126,7 @@ internal class DemoStorageRepository(
                     "id INTEGER PRIMARY KEY, sku TEXT NOT NULL, name TEXT NOT NULL, " +
                     "qty INTEGER NOT NULL, price_cents INTEGER NOT NULL)",
             )
-            db.execSQL("INSERT OR IGNORE INTO users (id, email, tier) VALUES (1, 'dev@droidxray.io', 'STANDARD')")
+            db.execSQL("INSERT OR IGNORE INTO users (id, email, tier) VALUES (1, 'dev@example.com', 'STANDARD')")
             db.execSQL(
                 "INSERT OR IGNORE INTO cart_items (id, sku, name, qty, price_cents) " +
                     "VALUES (1, 'DXRAY-01', 'DroidXRay Pro License', 1, 4900)",

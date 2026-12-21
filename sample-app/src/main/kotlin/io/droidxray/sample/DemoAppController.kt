@@ -62,7 +62,7 @@ internal class DemoAppController private constructor(
     override fun triggerLoginAndProfile(): String {
         val loginPayload =
             JSONObject()
-                .put("username", "dev@droidxray.io")
+                .put("username", "dev@example.com")
                 .put("password", "mySecretPassword")
                 .toString()
         val loginCode = executePostJson("${backend.baseUrl}/api/v1/login", loginPayload).first

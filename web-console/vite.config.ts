@@ -5,6 +5,20 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
+const THIRD_PARTY_LICENSE_COMMENT =
+  "<!-- Third-party notices: Preact (c) 2015-present Jason Miller (MIT); Tailwind CSS (c) Tailwind Labs, Inc. (MIT) -->";
+
+function injectThirdPartyLicenseBanner(html: string): string {
+  if (html.includes(THIRD_PARTY_LICENSE_COMMENT)) {
+    return html;
+  }
+  const doctypePattern = /^(<!doctype html>)(\r?\n)?/i;
+  if (doctypePattern.test(html)) {
+    return html.replace(doctypePattern, `$1\n${THIRD_PARTY_LICENSE_COMMENT}\n`);
+  }
+  return `${THIRD_PARTY_LICENSE_COMMENT}\n${html}`;
+}
+
 function gzipSingleFilePlugin(): Plugin {
   let outDir = "dist";
   return {
@@ -17,7 +31,9 @@ function gzipSingleFilePlugin(): Plugin {
     closeBundle() {
       const htmlPath = resolve(outDir, "index.html");
       const gzPath = resolve(outDir, "index.html.gz");
-      const raw = readFileSync(htmlPath);
+      const htmlWithNotices = injectThirdPartyLicenseBanner(readFileSync(htmlPath, "utf8"));
+      const raw = Buffer.from(htmlWithNotices, "utf8");
+      writeFileSync(htmlPath, raw);
       const compressed = gzipSync(raw, { level: 9 });
       writeFileSync(gzPath, compressed);
     },
