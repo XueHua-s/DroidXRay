@@ -74,13 +74,19 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
     }
 
     private fun Project.resolveMavenCoordinates(): MavenCoordinates {
-        val groupId =
+        val isJitPack =
+            providers
+                .environmentVariable("JITPACK")
+                .orNull
+                ?.trim()
+                .equals("true", ignoreCase = true)
+        val configuredGroupId =
             providers
                 .gradleProperty("POM_GROUP_ID")
                 .orElse(PUBLISHED_GROUP_ID)
                 .get()
                 .trim()
-        val version =
+        val configuredVersion =
             providers
                 .gradleProperty("VERSION_NAME")
                 .orElse(DEFAULT_VERSION)
@@ -98,6 +104,27 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
                 .orElse(pomUrl)
                 .get()
                 .trim()
+        val groupId =
+            if (isJitPack) {
+                deriveJitPackMultiModuleGroupId(
+                    jitpackGroup = providers.environmentVariable("GROUP").orNull,
+                    jitpackArtifact = providers.environmentVariable("ARTIFACT").orNull,
+                    scmUrl = scmUrl,
+                )
+            } else {
+                configuredGroupId
+            }
+        val version =
+            if (isJitPack) {
+                providers
+                    .environmentVariable("VERSION")
+                    .orNull
+                    ?.trim()
+                    ?.takeIf(String::isNotEmpty)
+                    ?: configuredVersion
+            } else {
+                configuredVersion
+            }
         val scmConnection =
             providers
                 .gradleProperty("POM_SCM_CONNECTION")
@@ -246,11 +273,42 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
 
     companion object {
         const val PUBLISHED_GROUP_ID: String = "io.github.xuehua-s"
+        const val DEFAULT_JITPACK_GROUP_ID: String = "com.github.XueHua-s.DroidXRay"
         const val DEFAULT_VERSION: String = "0.1.0"
         const val LOCAL_STAGING_REPO_NAME: String = "LocalStaging"
         private const val DEFAULT_PROJECT_URL: String = "https://github.com/XueHua-s/DroidXRay"
         private const val DEFAULT_DEVELOPER_ID: String = "droidxray"
         private const val DEFAULT_DEVELOPER_NAME: String = "DroidXRay Contributors"
+
+        internal fun deriveJitPackMultiModuleGroupId(
+            jitpackGroup: String?,
+            jitpackArtifact: String?,
+            scmUrl: String,
+        ): String {
+            val cleanGroup = jitpackGroup?.trim().orEmpty()
+            val cleanArtifact = jitpackArtifact?.trim().orEmpty()
+            if (cleanGroup.isNotEmpty() && cleanArtifact.isNotEmpty()) {
+                return if (cleanGroup.endsWith(".$cleanArtifact", ignoreCase = true)) {
+                    cleanGroup
+                } else {
+                    "$cleanGroup.$cleanArtifact"
+                }
+            }
+
+            val cleanScm = scmUrl.trim().removeSuffix("/").removeSuffix(".git")
+            val githubSlug =
+                when {
+                    cleanScm.startsWith("https://github.com/") -> cleanScm.removePrefix("https://github.com/")
+                    cleanScm.startsWith("http://github.com/") -> cleanScm.removePrefix("http://github.com/")
+                    else -> ""
+                }
+            val segments = githubSlug.split('/').filter(String::isNotBlank)
+            return if (segments.size >= 2) {
+                "com.github.${segments[0]}.${segments[1]}"
+            } else {
+                DEFAULT_JITPACK_GROUP_ID
+            }
+        }
 
         internal fun deriveScmConnection(scmUrl: String): String {
             val clean = scmUrl.trim().removeSuffix("/").removeSuffix(".git")

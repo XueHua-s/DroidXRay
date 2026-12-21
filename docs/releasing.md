@@ -8,8 +8,8 @@ This runbook documents how maintainers verify, tag, and publish **DroidXRay** ac
 
 | Artifact | Public Target | Purpose |
 | :--- | :--- | :--- |
-| `io.github.xuehua-s:droidxray` | **Maven Central** + **GitHub Releases** | Android Debug runtime AAR (`<= 350 KB`) embedding the MCP Streamable HTTP server (`/mcp`) and single-file Web Console (`index.html.gzip <= 180 KB`). |
-| `io.github.xuehua-s:droidxray-noop` | **Maven Central** + **GitHub Releases** | Zero-footprint Android Release stub AAR (`< 2 KB` R8 DEX delta, 100% byte-identical `.api` surface, zero permissions/components). |
+| `io.github.xuehua-s:droidxray` / `com.github.XueHua-s.DroidXRay:droidxray` | **Maven Central** + **JitPack** + **GitHub Releases** | Android Debug runtime AAR (`<= 350 KB`) embedding the MCP Streamable HTTP server (`/mcp`) and single-file Web Console (`index.html.gzip <= 180 KB`). |
+| `io.github.xuehua-s:droidxray-noop` / `com.github.XueHua-s.DroidXRay:droidxray-noop` | **Maven Central** + **JitPack** + **GitHub Releases** | Zero-footprint Android Release stub AAR (`< 2 KB` R8 DEX delta, 100% byte-identical `.api` surface, zero permissions/components). |
 | `droidxray-mcp-bridge` | **npm Registry** + **GitHub Releases** | Zero-dependency Node.js (`>= 22.12.0`) ESM CLI (`~23 KB`) bridging MCP `stdio` to DroidXRay's Streamable HTTP endpoint. |
 
 ### Why publish `droidxray-mcp-bridge` to npm while `:droidxray` ships via Maven Central?
@@ -197,6 +197,31 @@ npx -y droidxray-mcp-bridge@0.1.0 --version
 # 2. Verify Maven Central sync (typically 10–30 minutes after Central Portal publish)
 curl -fsSI https://repo1.maven.org/maven2/io/github/xuehua-s/droidxray/0.1.0/droidxray-0.1.0.pom
 curl -fsSI https://repo1.maven.org/maven2/io/github/xuehua-s/droidxray-noop/0.1.0/droidxray-noop-0.1.0.pom
+
+# 3. Verify JitPack multi-module build (configured via root jitpack.yml with OpenJDK 21 + Node 22 + pnpm)
+curl -fsSI https://jitpack.io/com/github/XueHua-s/DroidXRay/droidxray/v0.1.0/droidxray-v0.1.0.pom
+curl -fsSI https://jitpack.io/com/github/XueHua-s/DroidXRay/droidxray-noop/v0.1.0/droidxray-noop-v0.1.0.pom
+```
+
+### JitPack Multi-Module Coordinates (`jitpack.yml`)
+
+[`jitpack.yml`](../jitpack.yml) provisions OpenJDK 21, Node.js 22 (`glibc-217` fallback compatible with legacy JitPack containers), and locked `pnpm`, builds the embedded Web Console (`assets/droidxray/index.html.gzip <= 180 KB`), and publishes `:droidxray` and `:droidxray-noop` without running sample-app tasks. When `JITPACK=true`, [`DroidXRayMavenPublishPlugin.kt`](../build-logic/convention/src/main/kotlin/io/droidxray/buildlogic/DroidXRayMavenPublishPlugin.kt) automatically switches `groupId` to `com.github.XueHua-s.DroidXRay` (keeping `POM_GROUP_ID=io.github.xuehua-s` untouched for Maven Central):
+
+```kotlin
+// settings.gradle.kts
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://jitpack.io")
+    }
+}
+
+// app/build.gradle.kts
+dependencies {
+    debugImplementation("com.github.XueHua-s.DroidXRay:droidxray:v0.1.0")
+    releaseImplementation("com.github.XueHua-s.DroidXRay:droidxray-noop:v0.1.0")
+}
 ```
 
 - **Never mutate or force-move a published `vX.Y.Z` tag**: npm and Maven Central versions are immutable.

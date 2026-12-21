@@ -1,0 +1,15 @@
+jdk:
+  - openjdk21
+
+env:
+  LEFTHOOK: "0"
+
+before_install:
+  - 'NODE_ROOT="$HOME/.local/node" && rm -rf "$NODE_ROOT" && mkdir -p "$NODE_ROOT"'
+  - 'curl -fsSL https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.gz | tar -xz --strip-components=1 -C "$HOME/.local/node" || true'
+  - '"$HOME/.local/node/bin/node" --version >/dev/null 2>&1 || (rm -rf "$HOME/.local/node" && mkdir -p "$HOME/.local/node" && curl -fsSL https://unofficial-builds.nodejs.org/download/release/v22.24.0/node-v22.24.0-linux-x64-glibc-217.tar.gz | tar -xz --strip-components=1 -C "$HOME/.local/node")'
+  - 'export PATH="$HOME/.local/node/bin:$PATH" && npm install -g pnpm@10.34.10 --no-audit --no-fund'
+  - 'export PATH="$HOME/.local/node/bin:$PATH" && node --version && pnpm --version && pnpm install --frozen-lockfile'
+
+install:
+  - 'export PATH="$HOME/.local/node/bin:$PATH" && ./gradlew :droidxray:publishToMavenLocal :droidxray-noop:publishToMavenLocal :droidxray:verifyWebConsoleSize :droidxray:verifyMavenPomPurity :droidxray-noop:verifyMavenPomPurity --no-daemon'
