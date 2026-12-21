@@ -8,8 +8,10 @@ description: >-
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
-  last-updated: '2026-12-20'
+  upstream: android/skills@r8-analyzer
+  optimized-for: DroidXRay Context Engineering
+  modified-by: DroidXRay Contributors (Apache-2.0 §4(b); see LICENSE.txt)
+  last-updated: '2026-12-21'
 ---
 
 # R8 & Release Zero-Footprint Analyzer
@@ -18,8 +20,8 @@ metadata:
 
 Before general R8 analysis, verify DroidXRay's hard Release guarantees ([docs/07-Golden-Verification.md](../../../docs/07-Golden-Verification.md) §3 & [docs/08-Engineering-Guardrails.md](../../../docs/08-Engineering-Guardrails.md) §1):
 
-1. **`droidxray-noop/consumer-rules.pro`**: Apply `-assumenosideeffects` **only** to `Unit` (`void`)-returning methods (`configure`, `start`, `stop`, `registerCustomTool`, `DroidXRayDataStore.register/unregister`, `DroidXRaySqlite.register/unregister`). Never apply `-assumenosideeffects` to value-returning methods (`interceptor()`, `isRunning`, `activePort`); let R8 inline their trivial constant returns.
-2. **`droidxray/consumer-rules.pro`**: Keep `io.droidxray.internal.startup.DroidXRayInitializer` and declare `-dontwarn` for all `compileOnly` packages (`okhttp3.**`, `androidx.datastore.**`, `androidx.sqlite.**`, `androidx.compose.ui.**`, `com.tencent.mmkv.**`) so debug builds with R8 enabled never fail on absent optional libraries.
+1. **`droidxray-noop/consumer-rules.pro`**: Apply `-assumenosideeffects` **only** to `Unit` (`void`)-returning methods (`configure`, `start`, `stop`, `registerCustomTool`, `registerCustomTool$default`, `DroidXRayDataStore.register/unregister`, `DroidXRaySqlite.register/unregister`) plus `-dontwarn` for optional facade types (`okhttp3.**`, `androidx.datastore.**`, `androidx.sqlite.**`). Never apply `-assumenosideeffects` to value-returning methods (`interceptor()`, `isRunning`, `activePort`); let R8 inline their trivial constant returns.
+2. **`droidxray/consumer-rules.pro`**: Keep `io.droidxray.internal.startup.DroidXRayInitializer`, retain `-keepclassmembers` on referenced optional facades (`DroidXRayOkHttp`, `DroidXRayDataStore`, `DroidXRaySqlite`), and declare `-dontwarn` for all `compileOnly` packages (`okhttp3.**`, `okio.**`, `androidx.datastore.**`, `androidx.sqlite.**`, `androidx.compose.ui.**`, `com.tencent.mmkv.**`, `kotlinx.coroutines.**`) so debug builds with R8 enabled never fail on absent optional libraries.
 3. **Release APK assertions (`:sample-app` & `:sample-barebone`)**:
    - `io.droidxray.internal.*` classes in Release DEX == `0`
    - Merged Release `AndroidManifest.xml` has no `DroidXRayInitializer` and (in `:sample-barebone`) no injected `INTERNET` permission

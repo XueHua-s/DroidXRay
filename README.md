@@ -72,7 +72,7 @@ Launch your Debug app on a real device or emulator — Logcat prints a ready-to-
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ 🚀 DroidXRay Server started on 127.0.0.1:18080 (PID: 24918)               │
+│ DroidXRay Server started on 127.0.0.1:18080 (PID: 24918)                 │
 │                                                                          │
 │ 1. Forward port via ADB:                                                 │
 │    adb forward tcp:18080 tcp:18080                                       │
@@ -290,8 +290,8 @@ pnpm check
 ```
 
 - **Architecture &amp; Spec-Driven SSOT:** [AGENTS.md](./AGENTS.md) · [Docs Index (`docs/01`–`08`)](./docs/README.md) · [Public Kotlin API](./docs/02-Public-API-and-DX.md) · [MCP Tool Contracts](./docs/06-Domain-Contracts-Spec.md) · [Golden Verification](./docs/07-Golden-Verification.md)
-- **Project Governance &amp; Releases:** [Contributing Guide](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md)
+- **Project Governance &amp; Releases:** [Contributing Guide](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md)
 
 ## License
 
-Apache License 2.0. See [LICENSE](./LICENSE).
+Apache License 2.0. See [LICENSE](./LICENSE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

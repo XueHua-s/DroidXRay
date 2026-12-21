@@ -7,9 +7,12 @@ description: >-
   and post-publish artifact readback. Use when checking release readiness,
   preparing a release commit/tag, publishing artifacts, or recovering a partial
   release.
+license: Apache-2.0 / MIT (Complete terms in LICENSE.txt)
 metadata:
+  author: Chris Banes
   upstream: chrisbanes/skills@release-kotlin-library
-  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay Context Engineering
+  modified-by: DroidXRay Contributors (see LICENSE.txt)
 ---
 
 # Release Kotlin Library (DroidXRay)
@@ -22,9 +25,9 @@ Never publish artifacts, push release tags, or trigger release CI without passin
 
 Before preparing a release commit for `io.github.droidxray:droidxray` and `io.github.droidxray:droidxray-noop`:
 
-1. **Publishing plugin & clean state**: Confirm both published modules apply `com.vanniktech.maven.publish` (directly or via convention plugin) and verify a clean Git worktree and expected branch/remote. Keep readiness reviews strictly read-only.
+1. **Publishing plugin & clean state**: Confirm both published modules apply `DroidXRayMavenPublishPlugin` (`id("droidxray.maven.publish")`, configuring core Gradle `maven-publish` + `signing`) and verify a clean Git worktree and expected branch/remote. Keep readiness reviews strictly read-only.
 2. **Binary API parity & compatibility**: Run `./gradlew apiCheck verifyNoopApiParity` (Kotlin Binary Compatibility Validator `.api` dumps for `:droidxray` and `:droidxray-noop` must match byte-for-byte).
-3. **Full verification & volume gates**: Run `./gradlew check` covering unit tests (`G-*` golden fixtures), `verifyWebConsoleSize` (`index.html.gz <= 180 KB`), Debug AAR size (`<= 350 KB`), and Release APK zero-footprint assertions (`0` `io.droidxray.internal.*` classes, clean Manifest, `< 2 KB` DEX delta).
+3. **Full verification, zero-footprint & POM purity gates**: Run `./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity` covering unit tests (`G-*` golden fixtures), `verifyWebConsoleSize` (`droidxray/index.html.gzip <= 180 KB`), Release + Debug AAR size (`<= 350 KB`), Release APK zero-footprint assertions (`0` `io.droidxray.internal.*` classes, clean Manifest, `< 2 KB` DEX delta), and pure Maven POMs with zero leaked `compileOnly` dependencies.
 4. **Credentials safety**: Never print, log, or shell-source secret files. For local publication, parse credential env files as data only; for tag-triggered CI, rely on CI-managed secrets.
 
 ## Release Procedure

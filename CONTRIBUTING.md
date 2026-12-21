@@ -36,10 +36,10 @@ DroidXRay combines an Android Gradle build and a `pnpm` workspace in a single re
 
 | Path | Module / Package | Responsibility |
 | :--- | :--- | :--- |
-| `droidxray/` | `:droidxray` | Debug-only in-process Android runtime: `ServerSocket` HTTP/1.1 + SSE micro-kernel, `SecurityGuard`, MCP JSON-RPC 2.0 router, 6 probe domains (14 built-in tools + custom tool registry), crash-surviving forensics, and embedded `assets/droidxray/index.html.gz`. |
+| `droidxray/` | `:droidxray` | Debug-only in-process Android runtime: `ServerSocket` HTTP/1.1 + SSE micro-kernel, `SecurityGuard`, MCP JSON-RPC 2.0 router, 6 probe domains (14 built-in tools + custom tool registry), crash-surviving forensics, and embedded `assets/droidxray/index.html.gzip` (copied from `web-console/dist/index.html.gz` so AGP does not auto-gunzip `.gz`). |
 | `droidxray-noop/` | `:droidxray-noop` | Inert Release companion artifact mirroring `:droidxray`'s public `.api` binary signatures 100% byte-for-byte with zero runtime behavior and `< 2 KB` R8 DEX impact. |
-| `web-console/` | `@droidxray/web-console` | Preact + Tailwind CSS v4 + Vite (`vite-plugin-singlefile`) single-file 7-panel browser workbench (`index.html.gz <= 180 KB`). |
-| `tools/mcp-stdio-bridge/` | `@droidxray/mcp-stdio-bridge` | Zero-dependency ESM CLI (`droidxray-bridge.mjs`) bridging `stdio` MCP clients to `/mcp` with auto `adb forward` and crash/relaunch session re-handshake. |
+| `web-console/` | `@droidxray/web-console` | Preact + Tailwind CSS v4 + Vite (`vite-plugin-singlefile`) single-file 7-panel browser workbench (`dist/index.html.gz <= 180 KB`). |
+| `tools/mcp-stdio-bridge/` | `@droidxray/mcp-stdio-bridge` | Zero-dependency ESM CLI (`dist/droidxray-bridge.mjs`, built from `src/*.ts` via `tsdown`) bridging `stdio` MCP clients to `/mcp` with auto `adb forward` and crash/relaunch session re-handshake. |
 | `sample-app/` | `:sample-app` | Full-stack showcase app integrating OkHttp, Room/SQLite, DataStore, MMKV, SharedPreferences, View + Compose UI, and `integratedRelease` vs `baselineRelease` R8 comparison flavors. |
 | `sample-barebone/` | `:sample-barebone` | Minimal Android app with **zero** optional third-party libraries (`okhttp`, `datastore`, `sqlite`, `mmkv`, `compose` omitted) verifying 100% crash-free `UNAVAILABLE` probe degradation and baseline R8 footprint. |
 | `build-logic/` | `io.droidxray.buildlogic` | Composite Gradle convention plugins (`droidxray.android.library`, `droidxray.android.application`, `droidxray.quality`, Maven publishing) and custom verification tasks (`verifyNoopApiParity`, `verifyReleaseZeroFootprint`, `verifyMavenPomPurity`, `verifyWebConsoleSize`). |
@@ -97,7 +97,7 @@ Every pull request is gated against the **5 Engineering Red Lines** in [AGENTS.m
 ### 5. `<= 32 KB` LLM Context Guard, Concurrency & Size Budgets
 - **MCP output cap**: Every MCP `tools/call` text payload must pass through `McpOutputGuard` (`<= 32_768` UTF-8 bytes by default), returning structured truncation metadata (`truncated = true` + pagination hint/cursor) when exceeded.
 - **Thread discipline**: All socket, file, and database work runs on `DroidXRayDispatchers.io` (4-thread background daemon pool). Only UI hierarchy capture switches briefly to the main thread (`< 8 ms` target, `1500 ms` hard timeout, **zero** main-thread JSON serialization). Cold-start main-thread cost must stay `< 3 ms`.
-- **Artifact & memory caps**: `:droidxray` AAR `<= 350 KB`; embedded `index.html.gz <= 180 KB`; OkHttp capture ring buffer `<= 4 MB` (streaming/binary media bodies are skipped, never buffered in full).
+- **Artifact & memory caps**: `:droidxray` AAR `<= 350 KB`; embedded `assets/droidxray/index.html.gzip` (from `web-console/dist/index.html.gz`) `<= 180 KB`; OkHttp capture ring buffer `<= 4 MB` (streaming/binary media bodies are skipped, never buffered in full).
 
 ### 6. Atomic Deep-Module Source Files (`<= 500 LOC`)
 - Every production business source file must stay **`<= 500` physical lines** (including blank lines and comments).

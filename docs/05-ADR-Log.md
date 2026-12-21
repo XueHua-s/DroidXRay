@@ -8,7 +8,7 @@
 
 * **状态**：已锁定
 * **背景**：现代主流 AI 编码客户端（Claude Code、Cursor、VS Code Copilot 等）均已支持 MCP **Streamable HTTP (`POST/GET /mcp`)**，部分早期客户端仅支持本地 `stdio` 进程通信。
-* **决策**：手机端直接暴露标准 MCP Streamable HTTP 端点（配合系统自带的 `adb forward tcp:18080 tcp:18080` 直连），同时在仓库 `tools/mcp-stdio-bridge/droidxray-bridge.mjs` 提供一个 60 行零 npm 依赖的 Node.js 转发脚本兼容纯 `stdio` 客户端。
+* **决策**：手机端直接暴露标准 MCP Streamable HTTP 端点（配合系统自带的 `adb forward tcp:18080 tcp:18080` 直连），同时在仓库 `tools/mcp-stdio-bridge/` 提供零运行时 npm 依赖的 Node.js 转发桥接包 `@droidxray/mcp-stdio-bridge`（由 `src/*.ts` 经 `tsdown` 构建为 `tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs`，支持 `npx` 免克隆运行）兼容纯 `stdio` 客户端。
 * **理由**：让 95% 的主流用户在无需安装任何桌面守护进程或全局 npm 包的前提下，两行终端命令在 10 秒内连上真机，最大化开源首发的试用转化率。
 
 ---

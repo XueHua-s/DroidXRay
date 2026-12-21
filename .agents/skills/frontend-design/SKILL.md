@@ -9,7 +9,8 @@ description: >-
 license: Complete terms in LICENSE.txt
 metadata:
   upstream: anthropics/skills@frontend-design
-  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay Context Engineering
+  modified-by: DroidXRay Contributors (Apache-2.0 §4(b); see LICENSE.txt)
 ---
 
 # Web Console UI Craft & Visual Verification
@@ -18,7 +19,7 @@ Build `web-console/` as a sharp, zero-bloat, dark developer workstation (Network
 
 ## Design Direction & Budget
 
-- **Hard asset budget (`index.html.gz <= 180 KB`)**: Stay lightweight with Preact + Tailwind CSS + system/tabular monospace stacks. Avoid shipping heavy webfont bundles, bloated charting libraries, or decorative SVG bloat.
+- **Hard asset budget (`dist/index.html.gz` / `assets/droidxray/index.html.gzip <= 180 KB`)**: Stay lightweight with Preact + Tailwind CSS + system/tabular monospace stacks. Avoid shipping heavy webfont bundles, bloated charting libraries, or decorative SVG bloat.
 - **High-density developer ergonomics**: Prioritize scanability, tabular numeric alignment (latency, status codes, byte sizes, SQL rows), keyboard shortcuts, resizable split panes, and instant search/filter over decorative SaaS cards or marketing hero fluff.
 - **Intentional dark palette**: Pick a cohesive 4–6 token palette (deep neutral canvas, subtle 1px hairline borders, crisp semantic status accents for HTTP 2xx/4xx/5xx, Mock-hit highlights, and Error logs) rather than neon clichés or identical shadowed cards.
 - **Restrained motion**: Animate only purposeful state feedback (panel expand, Mock-hit pulse, live SSE row arrival, copy-command confirmation); respect `prefers-reduced-motion`.

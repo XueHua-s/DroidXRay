@@ -25,15 +25,15 @@
      * `app_get_overview`、`logs_query_recent`、原生 `SQLite`、原生 `SharedPreferences`、`fs_*`、传统 `View` 树快照 100% 正常读写返回。
 2. **高并发读写与内存封顶压测（`:sample-app` Stress Test）**：
    * 宿主并发执行 50 路 OkHttp 请求（每路返回 200KB JSON）+ Room 高频批量写入，同时外部测试协程以 25 QPS 并发调用 `network_list_recent`、`db_execute_query`、`kv_list_stores_and_keys` 与 `ui_dump_hierarchy` 持续 30 秒。
-   * **验收标准**：零崩溃、零 ANR、宿主业务请求成功率 100%、`NetworkBuffer` 总字节水位始终 `<= 4 MB`、进程 Java Heap 净增长 `<= 8 MB`。
-3. **同机双 App 端口自动避让测试**：
-   * 同时在同一模拟器拉起 `:sample-app` 与 `:sample-barebone`（均默认配置 `18080`）。
-   * **验收标准**：前者监听 `18080`，后者自动顺延监听 `18081` 且 `DroidXRay.activePort == 18081`。
+   * **验收标准**：零崩溃、零 ANR、宿主业务请求成功率 100%、`NetworkRingBuffer` 总字节水位始终 `<= 4 MB`、进程 Java Heap 净增长 `<= 8 MB`。
+3. **同机双 App 端口自动避让与主进程隔离测试**：
+   * 同时在同一模拟器拉起 `:sample-app` 与 `:sample-barebone`（均由 `ProcessDetector.isMainProcess` 确认主进程后默认配置 `18080`）。
+   * **验收标准**：前者监听 `18080`，后者自动顺延监听 `18081` 且 `DroidXRay.activePort == 18081`（非主进程子进程自动跳过绑定）。
 
 ## 3. Release 生产包“绝对零残留”发版核对清单（CI 自动化脚本）
 
-每次构建 `:sample-app:assembleRelease`（开启 R8 `isMinifyEnabled = true`）后，CI 自动执行以下三条硬性断言：
+每次通过 `./gradlew verifyReleaseZeroFootprint` 构建 `:sample-app:assembleIntegratedRelease` / `:sample-app:assembleBaselineRelease` 与 `:sample-barebone:assembleIntegratedRelease` / `:sample-barebone:assembleBaselineRelease`（均开启 R8 `isMinifyEnabled = true`）后，CI 自动执行以下三条硬性断言：
 
-1. **内部类彻底清零**：扫描 `app-release.apk` 全量 DEX 类表，包名前缀 `io.droidxray.internal` 的类数量必须严格等于 **`0`**。
-2. **Manifest 零污染**：反编译合并后的 Release `AndroidManifest.xml`，断言不存在 `DroidXRayInitializer`；在 `:sample-barebone:assembleRelease`（宿主本身未声明网络权限）中，断言合并后的 Release Manifest **不包含 `android.permission.INTERNET`**！
-3. **体积增量达标**：对比接入 `releaseImplementation(project(":droidxray-noop"))` 与完全移除依赖编出的两个 Release APK，DEX 字节差值必须 `< 2048 Bytes`。
+1. **内部类彻底清零**：扫描 `sample-app-integrated-release.apk` 与 `sample-barebone-integrated-release.apk` 全量 DEX 类表及 R8 mapping，包名前缀 `io.droidxray.internal` 的类数量必须严格等于 **`0`**。
+2. **Manifest 零污染**：反编译合并后的 Release `AndroidManifest.xml`，断言不存在 `DroidXRayInitializer`；在 `:sample-barebone:assembleIntegratedRelease`（宿主本身未声明网络权限）中，断言合并后的 Release Manifest **不包含 `android.permission.INTERNET`**！
+3. **体积增量达标**：对比 `integratedRelease`（接入 `releaseImplementation(project(":droidxray-noop"))`）与 `baselineRelease`（完全移除依赖）编出的两个 Release APK，DEX 字节差值必须 `< 2048 Bytes`。

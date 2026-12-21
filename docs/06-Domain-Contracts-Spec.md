@@ -13,7 +13,7 @@
 | `POST /mcp` | MCP Streamable HTTP JSON-RPC 2.0 主入口（支持单条对象或 Batch 数组） | 请求 `application/json`；<br>Notification 返回 `202 Accepted`（空体）；<br>Request 返回 `200 OK` (`application/json`) |
 | `GET /mcp` | MCP 服务端主动通知 SSE 通道（保活心跳与工具列表变更通知 `notifications/tools/list_changed`） | `text/event-stream` |
 | `DELETE /mcp` | MCP 客户端显式销毁会话（携带 `Mcp-Session-Id`） | `204 No Content` |
-| `GET /` | 返回内置单页 Web 调试工作台（直出 `index.html.gz`） | `text/html; charset=utf-8` (`Content-Encoding: gzip`) |
+| `GET /` | 返回内置单页 Web 调试工作台（直出 AAR 资产 `assets/droidxray/index.html.gzip`，源自 `web-console/dist/index.html.gz`） | `text/html; charset=utf-8` (`Content-Encoding: gzip`) |
 | `POST /api/v1/rpc` | Web 调试台统一调用底层探针的 JSON-RPC 接口（复用全部 MCP 工具执行器 + Web 专属大页读取） | `application/json` |
 | `GET /api/v1/events` | Web 调试台实时事件流（实时推送新增 Network 记录摘要、新增 Error Log、Mock 命中通知） | `text/event-stream` |
 | `GET /api/v1/files/download` | Web 调试台下载沙盒内原始文件（如导出配置文件或图片资产，查询参数 `?root=files&path=...`） | `application/octet-stream` |
@@ -26,7 +26,7 @@
 1. **Host & Origin 防 DNS Rebinding 校验**：
    * 当 `allowLanAccess == false` 时，`Host` 头（剥离端口后）必须属于 `{"127.0.0.1", "localhost", "[::1]"}`；若请求携带 `Origin` 头，其 hostname 也必须属于上述集合（注：Claude Code / curl 等非浏览器客户端不带 `Origin` 头，正常放行；恶意外部网页从浏览器发起请求必带外部 `Origin` 头，直接返回 `403 Forbidden`）。
 2. **LAN Bearer Token 鉴权**：
-   * 当 `allowLanAccess == true` 且请求来源 `socket.inetAddress.isLoopbackAddress == false` 时，校验 `Authorization: Bearer <token>`（Web 控制台首次打开时弹窗输入 6 位配对码并通过该 Header 请求）；针对浏览器原生下载与 `<img>` 资源加载场景，`/api/v1/files/download`、`/api/v1/db/download` 与 `/api/v1/ui/screenshot` 除 `Authorization: Bearer <token>` 外同时支持 `?token=<token>` 查询参数鉴权；不匹配立即返回 `401 Unauthorized`。
+   * 当 `allowLanAccess == true` 且请求来源 `socket.inetAddress.isLoopbackAddress == false` 时，校验 `Authorization: Bearer <token>`（Web 控制台首次打开时弹窗输入 Logcat 打印的 32 位十六进制随机 Bearer Token 并通过该 Header 请求）；针对浏览器原生下载与 `<img>` 资源加载场景，`/api/v1/files/download`、`/api/v1/db/download` 与 `/api/v1/ui/screenshot` 除 `Authorization: Bearer <token>` 外同时支持 `?token=<token>` 查询参数鉴权；不匹配立即返回 `401 Unauthorized`。
 3. **MCP 协议协商与 Session 头**：
    * `initialize` 请求：服务端兼容客户端声明的 `"2025-03-26"`、`"2024-11-05"` 及后续兼容版本，生成唯一 `Mcp-Session-Id` 置于 HTTP 响应头返回；后续请求若携带该 Header 则关联会话，若未携带（无状态简化客户端）同样兼容放行，最大化各类 AI 客户端兼容性。
 

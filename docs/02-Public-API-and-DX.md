@@ -23,7 +23,7 @@ App 启动后，Logcat 自动打印清晰的连接引导面板：
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ 🚀 DroidXRay Server started on 127.0.0.1:18080 (PID: 24918)               │
+│ DroidXRay Server started on 127.0.0.1:18080 (PID: 24918)                 │
 │                                                                          │
 │ 1. Forward port via ADB:                                                 │
 │    adb forward tcp:18080 tcp:18080                                       │

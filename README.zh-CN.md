@@ -72,7 +72,7 @@ dependencies {
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ 🚀 DroidXRay Server started on 127.0.0.1:18080 (PID: 24918)               │
+│ DroidXRay Server started on 127.0.0.1:18080 (PID: 24918)                 │
 │                                                                          │
 │ 1. Forward port via ADB:                                                 │
 │    adb forward tcp:18080 tcp:18080                                       │
@@ -290,8 +290,8 @@ pnpm check
 ```
 
 - **架构宪章与规格驱动文档（SSOT）：** [AGENTS.md](./AGENTS.md) · [文档中心（`docs/01`–`08`）](./docs/README.md) · [公开 Kotlin API 契约](./docs/02-Public-API-and-DX.md) · [14 个 MCP 工具契约](./docs/06-Domain-Contracts-Spec.md) · [黄金测试与零残留验收](./docs/07-Golden-Verification.md)
-- **社区治理与发布：** [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md)
+- **社区治理与发布：** [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md)
 
 ## 开源许可证
 
-Apache License 2.0，详见 [LICENSE](./LICENSE)。
+Apache License 2.0，详见 [LICENSE](./LICENSE) 与 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

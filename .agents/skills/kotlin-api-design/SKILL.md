@@ -6,9 +6,12 @@ description: >-
   physical facade isolation, clean function ownership, and minimal value types.
   Use when designing or changing public Kotlin signatures, facades, or internal
   module boundaries.
+license: Apache-2.0 / MIT (Complete terms in LICENSE.txt)
 metadata:
+  author: Chris Banes
   upstream: chrisbanes/skills@kotlin-api-design
-  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay Context Engineering
+  modified-by: DroidXRay Contributors (see LICENSE.txt)
 ---
 
 # Kotlin API Design (DroidXRay)

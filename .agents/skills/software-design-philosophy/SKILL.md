@@ -6,10 +6,12 @@ description: >-
   comments). Use when designing module boundaries, simplifying complex APIs,
   refactoring shallow classes or pass-through wrappers, or reviewing architecture
   complexity.
-license: MIT
+license: MIT (Complete terms in ../LICENSE.wondelai)
 metadata:
   author: wondelai
-  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
+  upstream: wondelai/skills@software-design-philosophy
+  optimized-for: DroidXRay Context Engineering
+  modified-by: DroidXRay Contributors (see ../LICENSE.wondelai)
   version: "1.4.0-droidxray"
 ---
 

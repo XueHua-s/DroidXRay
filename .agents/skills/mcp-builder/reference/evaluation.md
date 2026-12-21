@@ -417,13 +417,15 @@ Evaluation files use XML format with `<qa_pair>` elements:
 
 ## Running Evaluations Against DroidXRay
 
+> Adapted from `anthropics/skills` by DroidXRay Contributors (Apache-2.0 §4(b); see [../LICENSE.txt](../LICENSE.txt)).
+
 1. **Deterministic protocol & security gates (CI / JVM)**: Encode deterministic protocol, truncation, masking, SQL guard, and path-traversal checks as JVM unit tests matching `docs/07-Golden-Verification.md` (`G-MCP-*`, `G-SEC-*`, `G-SQL-*`, `G-MASK-*`).
 2. **Live multi-tool agent evaluation (Emulator / Device)**:
    - Launch `:sample-app` (debug) and forward the port:
      ```bash
      adb forward tcp:18080 tcp:18080
      ```
-   - Connect Claude Code or Cursor to `http://127.0.0.1:18080/mcp` (or via `tools/mcp-stdio-bridge/droidxray-bridge.mjs`).
+   - Connect Claude Code or Cursor to `http://127.0.0.1:18080/mcp` (or via `npx -y @droidxray/mcp-stdio-bridge` / `tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs`).
    - Run realistic multi-step debugging tasks (starting with the 5-second Hero Demo: diagnosing a `401` login failure + empty/expired MMKV token, querying Room tables, and verifying fallback UI via `network_upsert_mock_rule`).
    - Evaluate accuracy, tool-call efficiency, `<= 32 KB` response truncation behavior, and self-recovery from `isError: true` hints.
 

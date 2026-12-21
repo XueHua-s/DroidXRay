@@ -8,8 +8,10 @@ description: >-
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
-  last-updated: '2026-12-20'
+  upstream: android/skills@anr-audit-and-fix
+  optimized-for: DroidXRay Context Engineering
+  modified-by: DroidXRay Contributors (Apache-2.0 §4(b); see LICENSE.txt)
+  last-updated: '2026-12-21'
 ---
 
 # Android ANR & Main-Thread Discipline

@@ -6,9 +6,11 @@ description: >-
   Gradle buildWebConsole integration. Use when working on vite.config.ts, Vite
   plugins, bundle size budgets, dev-server proxy to Android, or Vite 8 Rolldown
   configuration.
+license: MIT (Complete terms in LICENSE.txt)
 metadata:
   author: Anthony Fu
-  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay Context Engineering
+  modified-by: DroidXRay Contributors (see LICENSE.txt)
   version: "2026.11.5-droidxray"
   source: Generated from https://github.com/vitejs/vite, scripts at https://github.com/antfu/skills
 ---
@@ -19,9 +21,9 @@ metadata:
 
 ## DroidXRay Build Contract
 
-- **Single-file + Gzip artifact**: Bundle `web-console/` with `vite-plugin-singlefile` and emit pre-compressed `dist/index.html.gz` copied into `:droidxray` generated assets (`build/generated/assets/droidxray/index.html.gz`).
-- **Hard size gate (`verifyWebConsoleSize`)**: `index.html.gz` must stay `<= 184_320` bytes (`180 KB`). Keep dependencies minimal (Preact + Tailwind CSS); inspect bundle composition whenever size climbs near `150 KB`.
-- **Deterministic Gradle caching**: Keep `buildWebConsole` inputs clean (`src/`, `index.html`, `package.json`, `pnpm-lock.yaml`, `vite.config.ts`) so unchanged frontend code hits Gradle `UP-TO-DATE` in `0 ms`.
+- **Single-file + Gzip artifact**: Bundle `web-console/` with `vite-plugin-singlefile` to emit pre-compressed `dist/index.html.gz`, which `BuildWebConsoleTask` copies into `:droidxray` generated assets as `build/generated/assets/droidxray/index.html.gzip` (packaged in the AAR as `assets/droidxray/index.html.gzip` with `noCompress += "gzip"` so AGP does not auto-gunzip `.gz` assets).
+- **Hard size gate (`verifyWebConsoleSize`)**: `dist/index.html.gz` / `droidxray/index.html.gzip` must stay `<= 184_320` bytes (`180 KB`). Keep dependencies minimal (Preact + Tailwind CSS); inspect bundle composition whenever size climbs near `150 KB`.
+- **Deterministic Gradle caching**: Keep `buildWebConsole` inputs clean (`web-console/src/`, `web-console/index.html`, `web-console/package.json`, `web-console/vite.config.ts`, and root `pnpm-lock.yaml`) so unchanged frontend code hits Gradle `UP-TO-DATE` in `0 ms`.
 - **Local dev proxy**: Proxy `/api`, `/mcp` during `pnpm dev` to `http://127.0.0.1:18080` (over `adb forward tcp:18080 tcp:18080`) for live device hot-reload without rebuilding the Android APK.
 
 ## Core Commands

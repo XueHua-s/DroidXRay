@@ -8,7 +8,8 @@ description: >-
 license: Complete terms in LICENSE.txt
 metadata:
   upstream: anthropics/skills@mcp-builder
-  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay Context Engineering
+  modified-by: DroidXRay Contributors (Apache-2.0 §4(b); see LICENSE.txt)
 ---
 
 # MCP Server & Tool Contract Guide (DroidXRay)
@@ -24,7 +25,7 @@ Build DroidXRay's embedded MCP endpoint directly from the locked protocol contra
   - `DELETE /mcp`: Tear down session identified by `Mcp-Session-Id` (`204 No Content`).
   - Negotiate `2025-03-26`, `2024-11-05`, and compatible versions; emit `Mcp-Session-Id` on `initialize` while tolerating stateless clients that omit it.
 - **Security middleware first**: Enforce loopback `Host`/`Origin` validation (`403 Forbidden` on DNS Rebinding/CSRF) and LAN Bearer token check (`401 Unauthorized`) before routing to MCP handlers.
-- **Optional stdio bridge**: Keep `tools/mcp-stdio-bridge/droidxray-bridge.mjs` a single zero-dependency Node.js script forwarding stdio to `http://127.0.0.1:<port>/mcp`.
+- **Optional stdio bridge**: Keep `@droidxray/mcp-stdio-bridge` (`tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs`, built from `src/*.ts` via `tsdown`) a zero-runtime-dependency Node.js CLI forwarding stdio to `http://127.0.0.1:<port>/mcp`.
 
 ## Tool & Schema Design for Frontier LLMs
 

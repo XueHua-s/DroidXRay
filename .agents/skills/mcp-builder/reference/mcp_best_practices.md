@@ -1,5 +1,7 @@
 # MCP Server Best Practices (DroidXRay Reference)
 
+> Adapted from `anthropics/skills` by DroidXRay Contributors (Apache-2.0 §4(b); see [../LICENSE.txt](../LICENSE.txt)).
+
 ## Naming Conventions
 
 - **Tool names**: Use `snake_case` with domain prefix `{domain}_{action}_{target}` (e.g., `network_list_recent`, `db_execute_query`, `kv_mutate_entry`, `fs_write_or_delete`, `ui_dump_hierarchy`).
@@ -17,7 +19,7 @@
   - Requests return `200 OK` (`application/json`); JSON-RPC notifications (no `id`) return `202 Accepted` with empty body.
   - `GET /mcp` serves `text/event-stream` keepalive pings (`15s`) and `notifications/tools/list_changed`, isolated from the 4-thread RPC worker pool.
   - `DELETE /mcp` tears down sessions by `Mcp-Session-Id` (`204 No Content`).
-- **Stdio bridge (`tools/mcp-stdio-bridge/droidxray-bridge.mjs`)**: Zero-dependency Node.js forwarder for stdio-only clients; never log diagnostic messages to `stdout` (use `stderr`).
+- **Stdio bridge (`tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs`, built from `src/*.ts` via `tsdown`)**: Zero-dependency Node.js forwarder (`@droidxray/mcp-stdio-bridge`) for stdio-only clients; never log diagnostic messages to `stdout` (use `stderr`).
 
 ## Security Essentials
 

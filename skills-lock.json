@@ -2,59 +2,75 @@
   "skills": {
     "anr-audit-and-fix": {
       "commit": "8e780adf75c24cefcd8d0f239c4b9cd0a4227724",
-      "computedHash": "ab13efcb3b7816b3a0bcbe54245383c85973c87173cb60f3087ee31f2619a54e",
+      "computedHash": "c4d4662d63bab27f335fe593b385b6d108b2937fbd80b2192a5aaaf7824c0c20",
+      "modifiedFor": "DroidXRay",
       "skillPath": "performance/anr-audit-and-fix/SKILL.md",
       "source": "android/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "upstreamComputedHash": "ab13efcb3b7816b3a0bcbe54245383c85973c87173cb60f3087ee31f2619a54e"
     },
     "frontend-design": {
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "computedHash": "65ad160f2c78870870dd48dcf60e0584fc360caee649a818ab54dfffb81b682c",
+      "modifiedFor": "DroidXRay",
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "upstreamComputedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c"
     },
     "kotlin-api-design": {
       "commit": "63bde7b55e7b7ea72bdb34b3c5be22264b026506",
-      "computedHash": "06b6e79a06851f2e7c20ac2a35b67cbc31759e3b1816fc4d477f8276feeef3bb",
+      "computedHash": "ee122cd6e0df2cff4d524fef30ae0ea8f6505c1da4490508e8e7f76e8e4e5ca1",
+      "modifiedFor": "DroidXRay",
       "skillPath": "skills/kotlin-api-design/SKILL.md",
       "source": "chrisbanes/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "upstreamComputedHash": "06b6e79a06851f2e7c20ac2a35b67cbc31759e3b1816fc4d477f8276feeef3bb"
     },
     "mcp-builder": {
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-      "computedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285",
+      "computedHash": "aacaaf420cf848817ca886e2d661198a34b9257239aa18b6066d2e470d5bbc41",
+      "modifiedFor": "DroidXRay",
       "skillPath": "skills/mcp-builder/SKILL.md",
       "source": "anthropics/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "upstreamComputedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285"
     },
     "r8-analyzer": {
       "commit": "8e780adf75c24cefcd8d0f239c4b9cd0a4227724",
-      "computedHash": "eb942c0d84fc4022878f040dceb11be044d9ce8a8cf5d14bf5aebed867a3ac96",
+      "computedHash": "d4564b0c9c395a706e24e4669d17d3b45ef2c2909636011594afb527a6b6c46b",
+      "modifiedFor": "DroidXRay",
       "skillPath": "performance/r8-analyzer/SKILL.md",
       "source": "android/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "upstreamComputedHash": "eb942c0d84fc4022878f040dceb11be044d9ce8a8cf5d14bf5aebed867a3ac96"
     },
     "release-kotlin-library": {
       "commit": "63bde7b55e7b7ea72bdb34b3c5be22264b026506",
-      "computedHash": "855dda568e812343800b0ae77ec79a54295d457e04a362bf3dd85b5994933bbd",
+      "computedHash": "87d7d898af1b394322a427d3fe01c0f20eae77fc1c9b99ae44126d77baef6bcb",
+      "modifiedFor": "DroidXRay",
       "skillPath": "skills/release-kotlin-library/SKILL.md",
       "source": "chrisbanes/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "upstreamComputedHash": "855dda568e812343800b0ae77ec79a54295d457e04a362bf3dd85b5994933bbd"
     },
     "software-design-philosophy": {
       "commit": "a060189f9381540537d899f44761ed08e5e7fa53",
-      "computedHash": "f2f5a2f4e131cc7b8b29e05c80321b56b933ef6a00189725306a745e7b5dc122",
+      "computedHash": "c420ce85c1ef048a3b41a07f36c8e8235ca4473ffc8b6d1cd938565e1bbfc42a",
+      "modifiedFor": "DroidXRay",
       "skillPath": "software-design-philosophy/SKILL.md",
       "source": "wondelai/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "upstreamComputedHash": "f2f5a2f4e131cc7b8b29e05c80321b56b933ef6a00189725306a745e7b5dc122"
     },
     "vite": {
       "commit": "33347c73b1227a4e15ee653fc4d617ac2e820b86",
-      "computedHash": "db9eea82d8bf6ce0f60a4a1d94a626c718df7d97160b5f1d5b150647e0c401b3",
+      "computedHash": "418c0b40619c72fc0d1fe49111db2192a1faf377f30fe30ae759e51d72d764fa",
+      "modifiedFor": "DroidXRay",
       "skillPath": "skills/vite/SKILL.md",
       "source": "antfu/skills",
-      "sourceType": "github"
+      "sourceType": "github",
+      "upstreamComputedHash": "db9eea82d8bf6ce0f60a4a1d94a626c718df7d97160b5f1d5b150647e0c401b3"
     }
   },
   "version": 2

@@ -21,6 +21,7 @@
          public void start(android.content.Context);
          public void stop();
          public void registerCustomTool(...);
+         public static void registerCustomTool$default(...);
      }
      -assumenosideeffects class io.droidxray.DroidXRayDataStore {
          public void register(...);
@@ -30,16 +31,35 @@
          public void register(...);
          public void unregister(...);
      }
+
+     -dontwarn okhttp3.**
+     -dontwarn androidx.datastore.**
+     -dontwarn androidx.sqlite.**
      ```
-   * `droidxray/consumer-rules.pro`（防止宿主在 Debug 模式下开启 `minifyEnabled` 时误删反射或 Startup 入口）：
+   * `droidxray/consumer-rules.pro`（防止宿主在 Debug 模式下开启 `minifyEnabled` 时误删反射、Startup 入口或已引用的可选桥接门面）：
 
      ```proguard
      -keep class io.droidxray.internal.startup.DroidXRayInitializer { *; }
+
+     -keepclassmembers class io.droidxray.DroidXRayOkHttp {
+         public okhttp3.Interceptor interceptor();
+     }
+     -keepclassmembers class io.droidxray.DroidXRayDataStore {
+         public void register(java.lang.String, androidx.datastore.core.DataStore);
+         public void unregister(java.lang.String);
+     }
+     -keepclassmembers class io.droidxray.DroidXRaySqlite {
+         public void register(java.lang.String, androidx.sqlite.db.SupportSQLiteDatabase);
+         public void unregister(java.lang.String);
+     }
+
      -dontwarn okhttp3.**
+     -dontwarn okio.**
      -dontwarn androidx.datastore.**
      -dontwarn androidx.sqlite.**
      -dontwarn androidx.compose.ui.**
      -dontwarn com.tencent.mmkv.**
+     -dontwarn kotlinx.coroutines.**
      ```
    * *注*：`-dontwarn` 极其关键！当宿主在 Debug 包也开启了 R8 但未引入 MMKV 或 DataStore 时，缺少上述 `-dontwarn` 会导致 R8 扫描 `:droidxray` 内部可选桥接类时因找不到 `compileOnly` 引用类而中断构建。
 4. **静态代码安全红线（Detekt）**：
@@ -77,12 +97,12 @@
 
 * **交付范围**：
   * 实现限时主线程采集前台 `DecorView` 与 `AndroidComposeView` Semantics 树的融合快照探针（`ui_dump_hierarchy`）。
-  * 在 `web-console/` 中完成深色极客风单文件 Web 工作台（Overview、Network 瀑布流 & Mock 编辑器、SQL 查询与行内编辑表格、KV 三引擎面板、沙盒文件拖拽上传下载、UI 树检视器、一键复制 Claude/Cursor MCP 命令弹窗），打通 Gradle `buildWebConsole` 自动 Gzip 注入并验证 `index.html.gz <= 180 KB`。
+  * 在 `web-console/` 中完成深色极客风单文件 Web 工作台（Overview、Network 瀑布流 & Mock 编辑器、SQL 查询与行内编辑表格、KV 三引擎面板、沙盒文件拖拽上传下载、UI 树检视器、一键复制 Claude/Cursor MCP 命令弹窗），打通 Gradle `buildWebConsole`（`BuildWebConsoleTask`）将 `web-console/dist/index.html.gz` 自动注入为 AAR 资产 `assets/droidxray/index.html.gzip` 并验证 `<= 180 KB`。
 * **完成判定（DoD）**：电脑浏览器打开 `http://localhost:18080` 秒开控制台，网页端修改 Room 字段或 MMKV 开关，手机端 Compose UI 实时联动刷新。
 
 ### Milestone 5：高转化开源物料打磨与全球社区首发（Day 15 - 17）
 
 * **交付范围**：
-  * 完善 `tools/mcp-stdio-bridge/droidxray-bridge.mjs` 兼容脚本与 Maven Central 自动签名发布流水线。
+  * 完善 `tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs`（由 `src/*.ts` 经 `tsdown` 构建的 `@droidxray/mcp-stdio-bridge`）兼容桥接器与 Maven Central 自动签名发布流水线。
   * 录制 **10 秒首屏一镜到底高帧率分屏 GIF / MP4**（左屏 Claude Code 自动内省抓出真机接口 401 + MMKV 空 Token 隐蔽 Bug 并自愈修复，右屏真机与浏览器 Web 调试台实时联动）。
   * 完成英文主 `README.md` 与中文 `README.zh-CN.md`，按节奏同步投放 V2EX / 掘金、Hacker News (`Show HN`)、Reddit (`r/androiddev`, `r/ClaudeAI`)、X 与 *Android Weekly*。

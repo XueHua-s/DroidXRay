@@ -22,7 +22,7 @@
 
 * **规格驱动（SSOT）**：`docs/01`~`08` 为唯一需求、API、Schema 与验收事实来源（见 `docs/README.md`）。修改公开 API 或 MCP 工具契约前先核对 `docs/02-Public-API-and-DX.md` 与 `docs/06-Domain-Contracts-Spec.md`。
 * **编译与并发纪律**：Kotlin 2.0+ 强制开启 `explicitApi()`，`minSdk = 23` / `compileSdk = 35`。所有 Socket/文件/数据库操作运行于 `DroidXRayDispatchers.io`（4 线程后台守护池）；仅 UI 树快照限时切入主线程（目标 `< 8ms`，硬超时 `1500ms`，严禁主线程 JSON 序列化）；`DroidXRayInitializer` 通过主线程首帧末尾异步投递启动（冷启动主线程耗时 `< 3ms`）。
-* **体积硬上限**：`:droidxray` AAR `<= 350 KB`，内嵌 Gzip 单文件 Web 控制台 `index.html.gz <= 180 KB`；网络缓存受条数与 `4 MB` 字节双封顶。
+* **体积硬上限**：`:droidxray` AAR `<= 350 KB`，内嵌 Gzip 单文件 Web 控制台 `<= 180 KB`（Vite 构建输出 `web-console/dist/index.html.gz`，注入 AAR 资产 `assets/droidxray/index.html.gzip` 以规避 AGP 自动解压 `.gz`）；网络缓存受条数与 `4 MB` 字节双封顶。
 * **原子化开发与文件行数红线**：单个生产业务代码文件**不得超过 500 行（`<= 500 LOC`）**；按深模块的知识边界拆分，切勿为了凑行数制造浅层透传文件。
 * **阶段交接优先于长会话压缩**：完成一个 Milestone 或分叉并行开发（如 Android 运行时 vs `web-console/`）时，将目标、已验证决策与精确文件路径写入简短交接备忘并开启新会话，避免长线程有损压缩。
 

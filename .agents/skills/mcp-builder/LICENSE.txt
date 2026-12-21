@@ -200,3 +200,9 @@
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+   MODIFICATION NOTICE (Apache License 2.0, Section 4(b)):
+   - SKILL.md, reference/mcp_best_practices.md, and reference/evaluation.md
+     were modified by DroidXRay Contributors (2026) for DroidXRay's embedded
+     zero-dependency Kotlin MCP Streamable HTTP server (/mcp) and
+     @droidxray/mcp-stdio-bridge (dist/droidxray-bridge.mjs).

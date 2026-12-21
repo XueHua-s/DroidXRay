@@ -1,6 +1,6 @@
 # 03 - Monorepo 目录拓扑与跨语言构建流水线
 
-`DroidXRay` 采用 **Gradle (Kotlin/Android) + pnpm (Web Console)** 混合单仓（Monorepo）结构。所有子模块保持严格单向无环依赖（DAG），并支持单条 `./gradlew check` 完成前端编译、Gzip 体积断言、Android 打包与 API 镜像校验。
+`DroidXRay` 采用 **Gradle (Kotlin/Android) + pnpm (Web Console & Stdio Bridge)** 混合单仓（Monorepo）结构。所有子模块保持严格单向无环依赖（DAG），支持 `./gradlew check` 完成前端编译、Gzip 体积断言、JVM 黄金单测与双包 API 镜像校验，并由独立任务 `./gradlew verifyReleaseZeroFootprint` 完成 AAR `<= 350 KB` 与 Release R8 `< 2 KB` 零残留验收。
 
 ## 1. 仓库完整目录拓扑
 
@@ -8,10 +8,24 @@
 droidxray/
 ├── AGENTS.md                           # AI 协作全局编码宪章
 ├── CLAUDE.md -> AGENTS.md              # 符号链接，自动兼容 Claude Code 上下文加载
-├── build.gradle.kts                    # 根构建脚本（Binary Compatibility Validator、Detekt、Maven 发布）
-├── settings.gradle.kts                 # 注册 :droidxray, :droidxray-noop, :sample-app, :sample-barebone
+├── THIRD_PARTY_NOTICES.md              # 运行时、内嵌 Web 资产与仓库开发技能第三方许可证声明
+├── package.json                        # pnpm Workspace 根清单（统一 Biome 校验、构建与测试脚本）
+├── pnpm-workspace.yaml                 # 注册 web-console 与 tools/mcp-stdio-bridge 工作区
+├── pnpm-lock.yaml                      # 单仓统一前端与工具链依赖锁文件
+├── build.gradle.kts                    # 根构建脚本（聚合 droidxray.quality、verifyNoopApiParity、verifyReleaseZeroFootprint）
+├── settings.gradle.kts                 # includeBuild("build-logic") 并注册 :droidxray, :droidxray-noop, :sample-app, :sample-barebone
 ├── gradle/
 │   └── libs.versions.toml              # 统一依赖版本目录（Version Catalog）
+├── build-logic/                        # 【Composite Build 约定插件与自定义门禁任务】
+│   └── convention/src/main/kotlin/io/droidxray/buildlogic/
+│       ├── DroidXRayAndroidLibraryPlugin.kt # Android 库模块公共编译、explicitApi() 与 BCV 配置
+│       ├── DroidXRayQualityPlugin.kt        # Spotless (ktlint) 与 Detekt 静态检查约定
+│       ├── DroidXRayMavenPublishPlugin.kt   # 基于 Gradle maven-publish + signing 的发版与 POM 装配
+│       ├── BuildWebConsoleTask.kt           # 驱动 pnpm 构建并将 dist/index.html.gz 注入为 index.html.gzip
+│       ├── VerifyWebConsoleSizeTask.kt      # 内嵌 index.html.gzip <= 180 KB 体积硬门禁
+│       ├── VerifyNoopApiParityTask.kt       # :droidxray 与 :droidxray-noop .api 逐字节镜像锁
+│       ├── VerifyReleaseZeroFootprintTask.kt# Release R8 零内部类、零权限泄漏与 < 2 KB DEX 增量校验
+│       └── VerifyMavenPomPurityTask.kt      # 校验发布 POM 零 compileOnly 三方依赖泄漏
 ├── docs/                               # 规格驱动工程文档集（01 ~ 08）
 │
 ├── droidxray-noop/                      # 【Release 空壳产物】零逻辑、零权限、零运行时三方依赖
@@ -53,15 +67,18 @@ droidxray/
 │
 ├── web-console/                        # 【前端工作台】Preact + Tailwind CSS + Vite 单文件应用
 │   ├── package.json
-│   ├── pnpm-lock.yaml
 │   ├── vite.config.ts                  # vite-plugin-singlefile + 构建后自动生成 dist/index.html.gz
 │   └── src/
 │       ├── transport/                  # /api/v1/rpc 客户端与 /api/v1/events SSE 自动重连订阅
 │       └── panels/                     # Overview, Network & Mock, SQLite Studio, KV Editor, File Explorer, UI Tree, Logs
 │
 ├── tools/
-│   └── mcp-stdio-bridge/               # 单文件零依赖 Node.js 脚本（供仅支持 stdio 的 MCP 客户端转发 HTTP）
-│       └── droidxray-bridge.mjs
+│   └── mcp-stdio-bridge/               # 【零依赖 Stdio 桥接 CLI】@droidxray/mcp-stdio-bridge
+│       ├── package.json
+│       ├── tsdown.config.ts            # 将 TypeScript 源码打包为单文件 ESM CLI
+│       ├── src/                        # cli.ts, bridge.ts, adb.ts, session.ts, sse.ts, config.ts
+│       └── dist/
+│           └── droidxray-bridge.mjs    # 构建产物（供仅支持 stdio 的 MCP 客户端转发 HTTP + 自动 adb forward）
 │
 ├── sample-app/                         # 【全功能演练宿主】集成 Room + DataStore + MMKV + OkHttp + Compose
 └── sample-barebone/                    # 【零三方库纯净宿主】验证缺失所有 compileOnly 库时的绝对免崩能力
@@ -71,7 +88,7 @@ droidxray/
 
 ```text
                ┌────────────────────┐
-               │    web-console     │ (pnpm build -> build/generated/web/droidxray/index.html.gz)
+               │    web-console     │ (pnpm build -> dist/index.html.gz -> build/generated/assets/droidxray/index.html.gzip)
                └─────────┬──────────┘
                          │ Gradle Task Input/Output 绑定
                          ▼
@@ -93,9 +110,9 @@ droidxray/
 ## 3. 跨语言确定性构建流水线（Gradle + pnpm）
 
 1. **增量缓存与免 Node 环境降级策略**：
-   * `:droidxray` 中定义 `register<Exec>("buildWebConsole")` 任务：声明 `web-console/src`、`web-console/index.html`、`web-console/package.json`、`web-console/vite.config.ts` 为 `@InputFiles`，输出路径 `layout.buildDirectory.file("generated/assets/droidxray/index.html.gz")` 为 `@OutputFile`。
+   * `:droidxray` 中定义 `register<BuildWebConsoleTask>("buildWebConsole")` 任务：声明 `web-console/src`、`web-console/index.html`、`web-console/package.json`、`web-console/vite.config.ts` 与仓库根 `pnpm-lock.yaml` 为输入文件（`@InputFiles`），将 Vite 产出的 `web-console/dist/index.html.gz` 复制到输出路径 `layout.buildDirectory.file("generated/assets/droidxray/index.html.gzip")`（`@OutputFile`，最终打包为 AAR 内 `assets/droidxray/index.html.gzip` 并配置 `androidResources.noCompress += "gzip"`，防止 AGP 合并资产时自动解压并剥离 `.gz` 后缀）。
    * 若前端源码无变更，Gradle 直接命中 `UP-TO-DATE` 缓存，耗时 `0ms`。
 2. **硬性体积断言任务（`verifyWebConsoleSize`）**：
-   * 紧随 `buildWebConsole` 之后校验生成的 `index.html.gz` 字节大小：若 `> 184_320` 字节（`180 KB`），立即抛出 `GradleException` 阻断打包。
+   * 紧随 `buildWebConsole` 之后（`VerifyWebConsoleSizeTask`）校验生成的 `droidxray/index.html.gzip`（源自 `web-console/dist/index.html.gz`）字节大小：若 `> 184_320` 字节（`180 KB`），立即抛出 `GradleException` 阻断打包。
 3. **双包 API 镜像一致性锁（`verifyNoopApiParity`）**：
    * 挂载至根工程 `check` 生命周期：自动读取 `droidxray/api/droidxray.api`（将文件头模块名归一化后）与 `droidxray-noop/api/droidxray-noop.api` 进行逐行精确对比，不一致则构建失败并打印 Diff。
