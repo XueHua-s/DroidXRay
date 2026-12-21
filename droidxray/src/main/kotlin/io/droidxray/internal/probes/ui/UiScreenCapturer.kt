@@ -72,11 +72,11 @@ internal object UiScreenCapturer {
     private const val FALLBACK_DARK_BACKGROUND: Int = 0xFF121212.toInt()
     private const val FALLBACK_LIGHT_BACKGROUND: Int = 0xFFFFFFFF.toInt()
 
-    private const val DRAW_STATE_PENDING: Int = 0
-    private const val DRAW_STATE_RUNNING: Int = 1
-    private const val DRAW_STATE_DONE: Int = 2
-    private const val DRAW_STATE_ABORTED: Int = 3
-    private const val DRAW_STATE_TIMED_OUT: Int = 4
+    internal const val DRAW_STATE_PENDING: Int = 0
+    internal const val DRAW_STATE_RUNNING: Int = 1
+    internal const val DRAW_STATE_DONE: Int = 2
+    internal const val DRAW_STATE_ABORTED: Int = 3
+    internal const val DRAW_STATE_TIMED_OUT: Int = 4
 
     private val pixelCopyLock = Any()
 
@@ -281,13 +281,13 @@ internal object UiScreenCapturer {
             return SoftwareCanvasOutcome.FAILED_CALLER_OWNS
         }
         val completed = awaitLatch(latch, MAIN_THREAD_DRAW_TIMEOUT_MS)
-        return resolveSoftwareCanvasOutcome(completed, state, succeeded.get())
+        return resolveSoftwareCanvasOutcome(completed, state, succeeded)
     }
 
-    private fun resolveSoftwareCanvasOutcome(
+    internal fun resolveSoftwareCanvasOutcome(
         completed: Boolean,
         state: AtomicInteger,
-        succeeded: Boolean,
+        succeeded: AtomicBoolean,
     ): SoftwareCanvasOutcome {
         if (!completed) {
             if (state.compareAndSet(DRAW_STATE_PENDING, DRAW_STATE_ABORTED)) {
@@ -297,7 +297,7 @@ internal object UiScreenCapturer {
                 return SoftwareCanvasOutcome.TIMED_OUT_MAIN_OWNS
             }
         }
-        return if (succeeded) SoftwareCanvasOutcome.SUCCESS else SoftwareCanvasOutcome.FAILED_CALLER_OWNS
+        return if (succeeded.get()) SoftwareCanvasOutcome.SUCCESS else SoftwareCanvasOutcome.FAILED_CALLER_OWNS
     }
 
     private fun drawDecorViewToBitmap(
@@ -409,7 +409,7 @@ internal object UiScreenCapturer {
         TIMED_OUT,
     }
 
-    private enum class SoftwareCanvasOutcome {
+    internal enum class SoftwareCanvasOutcome {
         SUCCESS,
         FAILED_CALLER_OWNS,
         TIMED_OUT_MAIN_OWNS,
