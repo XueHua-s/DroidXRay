@@ -1,0 +1,401 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Verify release gates and build staging artifacts without creating a GitHub Release or publishing to npm"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-build:
+    name: Verify Gates & Package Release Artifacts
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      dist_tag: ${{ steps.meta.outputs.dist_tag }}
+      npm_tarball: ${{ steps.collect.outputs.npm_tarball }}
+      npm_tarball_sha256: ${{ steps.collect.outputs.npm_tarball_sha256 }}
+      npm_publish_enabled: ${{ steps.npm-gate.outputs.enabled }}
+    env:
+      LEFTHOOK: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Determine npm publish gate
+        id: npm-gate
+        env:
+          ENABLE_NPM_PUBLISH_VAR: ${{ vars.ENABLE_NPM_PUBLISH }}
+          NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ "${ENABLE_NPM_PUBLISH_VAR:-}" = "true" ] || [ -n "${NPM_TOKEN_SECRET:-}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate tag & manifest version parity
+        id: meta
+        run: |
+          set -euo pipefail
+          GRADLE_VERSION="$(awk -F= '$1 == "VERSION_NAME" { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit }' gradle.properties)"
+          NPM_VERSION="$(node -p 'JSON.parse(require("node:fs").readFileSync("tools/mcp-stdio-bridge/package.json", "utf8")).version.trim()')"
+
+          if [ -z "$GRADLE_VERSION" ] || [ -z "$NPM_VERSION" ]; then
+            echo "Missing VERSION_NAME in gradle.properties or version in tools/mcp-stdio-bridge/package.json" >&2
+            exit 1
+          fi
+
+          if [ "$GRADLE_VERSION" != "$NPM_VERSION" ]; then
+            echo "Version mismatch: gradle.properties VERSION_NAME=$GRADLE_VERSION vs package.json version=$NPM_VERSION" >&2
+            exit 1
+          fi
+
+          if [[ ! "$GRADLE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$ ]]; then
+            echo "Invalid SemVer release version: $GRADLE_VERSION" >&2
+            exit 1
+          fi
+          DIST_TAG="${BASH_REMATCH[2]:-latest}"
+
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG_NAME="${GITHUB_REF#refs/tags/}"
+            TAG_VERSION="${TAG_NAME#v}"
+            if [ "$TAG_VERSION" != "$GRADLE_VERSION" ]; then
+              echo "Git tag ($TAG_NAME) does not match manifest version ($GRADLE_VERSION)" >&2
+              exit 1
+            fi
+          else
+            TAG_NAME="v${GRADLE_VERSION}"
+          fi
+
+          echo "version=$GRADLE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "dist_tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 35 & build-tools 35.0.0
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check atomic file line limits (<= 500 LOC)
+        run: python3 .agents/skills/atomic-development/scripts/check_file_lines.py
+
+      - name: Run web & stdio-bridge checks
+        run: pnpm check
+
+      - name: Run Gradle checks, Release zero-footprint & Maven staging verification
+        env:
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.MAVEN_GPG_KEY_ID }}
+        run: ./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity --no-daemon
+
+      - name: Collect release assets, Central Portal staging zip & SHA256SUMS
+        id: collect
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          OUT_DIR="$RUNNER_TEMP/release-assets"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
+
+          GROUP_ID="$(awk -F= '$1 == "POM_GROUP_ID" { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit }' gradle.properties)"
+          GROUP_ID="${GROUP_ID:-io.github.droidxray}"
+          GROUP_PATH="${GROUP_ID//.//}"
+          STAGING_ROOT="build/maven-staging"
+
+          for artifact in droidxray droidxray-noop; do
+            ARTIFACT_DIR="$STAGING_ROOT/$GROUP_PATH/$artifact/$VERSION"
+            test -f "$ARTIFACT_DIR/$artifact-$VERSION.aar"
+            test -f "$ARTIFACT_DIR/$artifact-$VERSION.pom"
+            cp "$ARTIFACT_DIR/$artifact-$VERSION.aar" "$OUT_DIR/"
+            cp "$ARTIFACT_DIR/$artifact-$VERSION.pom" "$OUT_DIR/"
+          done
+
+          (
+            cd "$STAGING_ROOT"
+            zip -r "$OUT_DIR/maven-central-staging-$VERSION.zip" "$GROUP_PATH" \
+              -x "*/maven-metadata.xml*"
+          )
+
+          cp "tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs" "$OUT_DIR/droidxray-bridge.mjs"
+          chmod 0755 "$OUT_DIR/droidxray-bridge.mjs"
+
+          CLI_VERSION="$(node "$OUT_DIR/droidxray-bridge.mjs" --version)"
+          if [ "$CLI_VERSION" != "$VERSION" ]; then
+            echo "Built droidxray-bridge.mjs --version ($CLI_VERSION) != release version ($VERSION)" >&2
+            exit 1
+          fi
+
+          NPM_TARBALL="$(cd tools/mcp-stdio-bridge && npm pack --pack-destination "$OUT_DIR" | tail -n 1)"
+          test -f "$OUT_DIR/$NPM_TARBALL"
+
+          SMOKE_DIR="$(mktemp -d /tmp/droidxray-release-smoke-XXXXXX)"
+          tar -xzf "$OUT_DIR/$NPM_TARBALL" -C "$SMOKE_DIR"
+          test "$(node "$SMOKE_DIR/package/dist/droidxray-bridge.mjs" --version)" = "$VERSION"
+          node "$SMOKE_DIR/package/dist/droidxray-bridge.mjs" --help >/dev/null
+          rm -rf "$SMOKE_DIR"
+
+          (
+            cd "$OUT_DIR"
+            LC_ALL=C sha256sum \
+              "droidxray-$VERSION.aar" \
+              "droidxray-$VERSION.pom" \
+              "droidxray-noop-$VERSION.aar" \
+              "droidxray-noop-$VERSION.pom" \
+              "maven-central-staging-$VERSION.zip" \
+              "droidxray-bridge.mjs" \
+              "$NPM_TARBALL" > SHA256SUMS.txt
+            sha256sum --check SHA256SUMS.txt
+          )
+
+          NPM_SHA256="$(sha256sum "$OUT_DIR/$NPM_TARBALL" | awk '{print $1}')"
+          echo "npm_tarball=$NPM_TARBALL" >> "$GITHUB_OUTPUT"
+          echo "npm_tarball_sha256=$NPM_SHA256" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Packaged Release Assets (\`v$VERSION\`)"
+            echo '```text'
+            cat "$OUT_DIR/SHA256SUMS.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verified release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: droidxray-release-assets-${{ steps.meta.outputs.version }}
+          path: ${{ runner.temp }}/release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  github-release:
+    name: Create GitHub Release
+    needs: [verify-and-build]
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') &&
+      inputs.dry_run != true &&
+      github.event.inputs.dry_run != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout CHANGELOG.md
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
+      - name: Download verified release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: droidxray-release-assets-${{ needs.verify-and-build.outputs.version }}
+          path: ${{ runner.temp }}/release-assets
+
+      - name: Verify asset checksums & extract release notes from CHANGELOG.md
+        env:
+          RELEASE_VERSION: ${{ needs.verify-and-build.outputs.version }}
+          RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP/release-assets" && sha256sum --check SHA256SUMS.txt)
+
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+
+          version = os.environ["RELEASE_VERSION"]
+          tag = os.environ["RELEASE_TAG"]
+          sums = (pathlib.Path(os.environ["RUNNER_TEMP"]) / "release-assets" / "SHA256SUMS.txt").read_text(encoding="utf-8").strip()
+          changelog = pathlib.Path("CHANGELOG.md")
+          notes = ""
+
+          if changelog.is_file():
+              lines = changelog.read_text(encoding="utf-8").splitlines()
+              header_re = re.compile(r"^##\s+\[?v?" + re.escape(version) + r"\]?(?:\s+[-—–].*|\s*)$")
+              link_def_re = re.compile(r"^\[[^\]]+\]:\s+\S+")
+              capturing = False
+              collected = []
+              for line in lines:
+                  if not capturing:
+                      if header_re.match(line):
+                          capturing = True
+                  else:
+                      if line.startswith("## ") or link_def_re.match(line):
+                          break
+                      collected.append(line)
+              notes = "\n".join(collected).strip()
+
+          if not notes:
+              notes = f"Release `{tag}`."
+
+          body = f"{notes}\n\n### SHA-256 Checksums\n\n```text\n{sums}\n```\n"
+          (pathlib.Path(os.environ["RUNNER_TEMP"]) / "release-notes.md").write_text(body, encoding="utf-8")
+          PY
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.verify-and-build.outputs.tag }}
+          name: DroidXRay ${{ needs.verify-and-build.outputs.tag }}
+          body_path: ${{ runner.temp }}/release-notes.md
+          prerelease: ${{ contains(needs.verify-and-build.outputs.version, '-') }}
+          fail_on_unmatched_files: true
+          files: |
+            ${{ runner.temp }}/release-assets/droidxray-${{ needs.verify-and-build.outputs.version }}.aar
+            ${{ runner.temp }}/release-assets/droidxray-${{ needs.verify-and-build.outputs.version }}.pom
+            ${{ runner.temp }}/release-assets/droidxray-noop-${{ needs.verify-and-build.outputs.version }}.aar
+            ${{ runner.temp }}/release-assets/droidxray-noop-${{ needs.verify-and-build.outputs.version }}.pom
+            ${{ runner.temp }}/release-assets/maven-central-staging-${{ needs.verify-and-build.outputs.version }}.zip
+            ${{ runner.temp }}/release-assets/droidxray-bridge.mjs
+            ${{ runner.temp }}/release-assets/${{ needs.verify-and-build.outputs.npm_tarball }}
+            ${{ runner.temp }}/release-assets/SHA256SUMS.txt
+
+  publish-npm:
+    name: Publish @droidxray/mcp-stdio-bridge to npm
+    needs: [verify-and-build]
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') &&
+      inputs.dry_run != true &&
+      github.event.inputs.dry_run != 'true' &&
+      (vars.ENABLE_NPM_PUBLISH == 'true' || needs.verify-and-build.outputs.npm_publish_enabled == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Download verified release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: droidxray-release-assets-${{ needs.verify-and-build.outputs.version }}
+          path: ${{ runner.temp }}/release-assets
+
+      - name: Setup Node.js 24 (npm OIDC & provenance support)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Publish verified tarball to npm with provenance
+        working-directory: ${{ runner.temp }}/release-assets
+        env:
+          VERSION: ${{ needs.verify-and-build.outputs.version }}
+          DIST_TAG: ${{ needs.verify-and-build.outputs.dist_tag }}
+          TARBALL: ${{ needs.verify-and-build.outputs.npm_tarball }}
+          EXPECTED_SHA256: ${{ needs.verify-and-build.outputs.npm_tarball_sha256 }}
+          NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$TARBALL" | sha256sum --check -
+
+          INTEGRITY="sha512-$(openssl dgst -sha512 -binary "$TARBALL" | openssl base64 -A)"
+          REGISTRY="https://registry.npmjs.org"
+          PKG_URL="$REGISTRY/@droidxray%2fmcp-stdio-bridge"
+
+          HTTP_CODE="$(curl -sS -o "$RUNNER_TEMP/npm-meta.json" -w '%{http_code}' --retry 3 --max-time 20 "$PKG_URL" || true)"
+          if [ "$HTTP_CODE" = "200" ]; then
+            EXISTING_INTEGRITY="$(jq -r --arg v "$VERSION" '.versions[$v].dist.integrity // empty' "$RUNNER_TEMP/npm-meta.json")"
+            if [ -n "$EXISTING_INTEGRITY" ]; then
+              if [ "$EXISTING_INTEGRITY" != "$INTEGRITY" ]; then
+                echo "@droidxray/mcp-stdio-bridge@$VERSION already exists on npm with different integrity!" >&2
+                exit 1
+              fi
+              echo "Already published @droidxray/mcp-stdio-bridge@$VERSION with matching integrity." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+
+          if [ -n "${NPM_TOKEN_SECRET:-}" ]; then
+            umask 077
+            printf '//registry.npmjs.org/:_authToken=%s\n' "$NPM_TOKEN_SECRET" > "$HOME/.npmrc"
+          else
+            unset NODE_AUTH_TOKEN NPM_TOKEN
+            rm -f "$HOME/.npmrc"
+          fi
+
+          PROVENANCE_FLAG="--provenance"
+          if [ "${PRIVATE_REPO:-false}" = "true" ]; then
+            PROVENANCE_FLAG="--no-provenance"
+          fi
+
+          npm publish "./$TARBALL" \
+            --registry="$REGISTRY/" \
+            --access public \
+            --tag "$DIST_TAG" \
+            --ignore-scripts \
+            "$PROVENANCE_FLAG"
+
+          rm -f "$HOME/.npmrc"
+
+      - name: Post-publish registry consumer verification
+        env:
+          VERSION: ${{ needs.verify-and-build.outputs.version }}
+        run: |
+          set -euo pipefail
+          CONSUMER_DIR="$(mktemp -d /tmp/droidxray-npm-consumer-XXXXXX)"
+          trap 'rm -rf "$CONSUMER_DIR"' EXIT
+          cd "$CONSUMER_DIR"
+          npm init -y >/dev/null
+
+          INSTALLED=0
+          for delay in 2 5 10 20 30 30 30 30; do
+            if npm install --no-audit --no-fund --ignore-scripts "@droidxray/mcp-stdio-bridge@$VERSION"; then
+              INSTALLED=1
+              break
+            fi
+            sleep "$delay"
+          done
+
+          if [ "$INSTALLED" -ne 1 ]; then
+            echo "Timed out waiting for @droidxray/mcp-stdio-bridge@$VERSION on public npm registry" >&2
+            exit 1
+          fi
+
+          test "$(./node_modules/.bin/droidxray-bridge --version)" = "$VERSION"
+          ./node_modules/.bin/droidxray-bridge --help | grep -q -- "--url"

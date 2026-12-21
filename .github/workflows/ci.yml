@@ -4,23 +4,89 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  check:
-    name: Web, Tooling & Android Gates
+  web-and-bridge:
+    name: Web Console, Stdio Bridge & Hygiene Gates
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       LEFTHOOK: "0"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install JS dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate PR title (Conventional Commits)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | npx --no-install commitlint
+
+      - name: Check atomic file line limits (<= 500 LOC)
+        run: python3 .agents/skills/atomic-development/scripts/check_file_lines.py
+
+      - name: Run web & tooling checks
+        run: pnpm check
+
+      - name: Consumer smoke check packed @droidxray/mcp-stdio-bridge npm tarball
+        run: |
+          set -euo pipefail
+          SMOKE_DIR="$(mktemp -d /tmp/droidxray-npm-smoke-XXXXXX)"
+          trap 'rm -rf "$SMOKE_DIR"' EXIT
+
+          TARBALL="$(cd tools/mcp-stdio-bridge && npm pack --pack-destination "$SMOKE_DIR" | tail -n 1)"
+          tar -xzf "$SMOKE_DIR/$TARBALL" -C "$SMOKE_DIR"
+
+          test -f "$SMOKE_DIR/package/package.json"
+          test -f "$SMOKE_DIR/package/README.md"
+          test -f "$SMOKE_DIR/package/LICENSE"
+          test -x "$SMOKE_DIR/package/dist/droidxray-bridge.mjs"
+
+          EXPECTED_VERSION="$(node -p 'JSON.parse(require("node:fs").readFileSync("tools/mcp-stdio-bridge/package.json", "utf8")).version')"
+          ACTUAL_VERSION="$(node "$SMOKE_DIR/package/dist/droidxray-bridge.mjs" --version)"
+          if [ "$ACTUAL_VERSION" != "$EXPECTED_VERSION" ]; then
+            echo "Bridge CLI --version ($ACTUAL_VERSION) does not match package.json ($EXPECTED_VERSION)" >&2
+            exit 1
+          fi
+
+          HELP_OUT="$(node "$SMOKE_DIR/package/dist/droidxray-bridge.mjs" --help)"
+          for flag in "--url" "--serial" "--token" "--no-adb" "--retry-window-ms" "--adb-bin"; do
+            printf '%s\n' "$HELP_OUT" | grep -q -- "$flag"
+          done
+
+  android:
+    name: Android Build, Zero-Footprint & Maven Purity
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LEFTHOOK: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -51,14 +117,5 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run web & tooling checks
-        run: pnpm check
-
-      - name: Check atomic file line limits
-        run: python3 .agents/skills/atomic-development/scripts/check_file_lines.py
-
-      - name: Run Gradle check
-        run: ./gradlew check
-
-      - name: Verify Release zero footprint
-        run: ./gradlew verifyReleaseZeroFootprint
+      - name: Run Gradle checks, Release zero-footprint & Maven POM purity
+        run: ./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity --no-daemon
