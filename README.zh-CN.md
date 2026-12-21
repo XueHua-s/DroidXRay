@@ -4,50 +4,50 @@
 
 # DroidXRay
 
-<p><strong>运行在 Android 应用进程内的 MCP 调试服务与浏览器工作台 —— 专为 Claude Code、Cursor 与真机排障打造。</strong></p>
+<p><strong>让 Claude Code、Cursor 和浏览器直接调试正在运行的 Android App。</strong></p>
 
-<p>告别靠 <code>adb</code> 慢速截屏和刷屏日志盲猜。一行 <code>debugImplementation</code>，即可在 AI 助手与本地浏览器中查看 OkHttp 报错报文、在线 Mock 接口、读写 Room/SQLite 与 MMKV/DataStore、检视真机 UI 布局树 —— 免 Root，Release 包零负担。</p>
+<p>不用再靠慢吞吞的截屏和刷屏日志猜 Bug。加一行依赖启动 Debug 包，就能直接看接口报错、在线改接口返回（不用重新编译）、查改本地数据库与缓存、实时看手机画面和布局 —— 免 Root，正式包几乎零体积。</p>
 
-<p><a href="#为什么做-droidxray">核心能力</a> · <strong><a href="#30-秒快速接入">30 秒快速接入</a></strong> · <a href="#七面板工作台与-14-个内置-mcp-工具">七面板与 14 个 MCP 工具</a> · <a href="#横向对比">横向对比</a> · <a href="#安全与零残留保证">安全与零残留</a> · <a href="./docs/README.md">架构与规格</a> · <a href="./docs/releasing.md">发布指南</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
+<p><a href="#它能帮你做什么">能做什么</a> · <strong><a href="#30-秒快速上手">30 秒快速上手</a></strong> · <a href="#功能一览">功能一览</a> · <a href="#和其他调试工具什么区别">工具对比</a> · <a href="#会不会影响正式包拖慢-app-或泄露数据">安全性与体积</a> · <a href="./docs/README.md">架构文档</a> · <a href="./docs/releasing.md">发布指南</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
 
 <p><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
 
 [![npm 版本](https://img.shields.io/npm/v/droidxray-mcp-bridge?style=flat-square&logo=npm)](https://www.npmjs.com/package/droidxray-mcp-bridge)
 [![开源许可证：Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-2563EB?style=flat-square)](./LICENSE)
 [![Android API 23+](https://img.shields.io/badge/Android_API-23%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](./docs/01-PRD-and-Scope.md)
-[![Release 零残留](https://img.shields.io/badge/Release_Footprint-%3C_2_KB_DEX-10B981?style=flat-square)](./docs/07-Golden-Verification.md)
-[![内嵌单文件 Web 调试台](https://img.shields.io/badge/Embedded_Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](./web-console)
-[![MCP Streamable HTTP](https://img.shields.io/badge/MCP-Streamable_HTTP-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
+[![正式包体积增量](https://img.shields.io/badge/Release_DEX-%3C_2_KB-10B981?style=flat-square)](./docs/07-Golden-Verification.md)
+[![内置网页调试台](https://img.shields.io/badge/Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](./web-console)
+[![MCP 协议直连](https://img.shields.io/badge/MCP-Claude_%2F_Cursor-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
 [![新手友好 Issue](https://img.shields.io/github/issues/XueHua-s/DroidXRay/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=7c3aed)](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)
 
 <br>
 
-<img src="./docs/assets/demo.gif" width="880" alt="DroidXRay 连接真实 USB Android 手机实录：真机实时画面与 Compose/View 布局检查器、OkHttp 401/500 抓包与在线 Mock、SQLite 工作台、SP/DataStore/MMKV 统一键值检视及六大探针概览">
+<img src="./docs/assets/demo.gif" width="880" alt="DroidXRay 连接真实 USB Android 手机演示：手机实时画面与页面布局框、OkHttp 401/500 接口报错与在线改返回值、SQLite 数据库表管理、SP/DataStore/MMKV 键值查看与修改">
 
 </div>
 
 ---
 
-## 为什么做 DroidXRay？
+## 它能帮你做什么？
 
-写前端时，AI 编程助手有 Chrome DevTools MCP，能自己查接口报错、看本地存储、检查实时 DOM。写 Android 时，AI 却一直被挡在应用进程之外 —— 只能靠慢速 `adb` 截屏和混杂全系统噪音的 Logcat 连蒙带猜。
+平时用 AI 写网页，AI 可以直接看浏览器控制台里的接口报错、本地存储和页面结构。但写 Android 时，AI 看不到 App 内部发生了什么，只能反复截屏、翻一大堆系统日志去猜。**DroidXRay 把一套轻量的调试服务直接放进了你的 Debug 包里：**
 
-- **让 AI 编程助手直读应用内部状态（`14` 个内置 MCP 工具）** — Claude Code、Cursor、Codex 可在百毫秒内直接拉取失败的 OkHttp `401/500` 完整报文、查询和修改 Room/SQLite 与腾讯 MMKV / DataStore / `SharedPreferences`、读写沙盒文件，并导出 `View` + **Jetpack Compose Semantics** 语义树（`< 8 ms`）。
-- **内置 `113 KB` 单文件浏览器调试台（`http://localhost:18080`）** — 浏览器打开即用，整合数据库管理（现代版 `Android-Debug-Database`）、网络抓包（`Chucker`）与**真机实时画面布局检查器**；支持 `8` 种界面语言与浅/深色主题，免装桌面客户端，无原生 C++ `.so` 依赖。
-- **免重编在线 HTTP Mock 与跨崩溃现场留存** — 运行时动态改写接口状态码、JSON 响应体与延迟，无需重新编译即刻生效；未捕获崩溃堆栈、最后 20 条当前进程日志与最近 12 条失败请求自动落盘保存，配合 `npx droidxray-mcp-bridge` 在崩溃或重装后自动重连。
-- **宿主安全隔离与 Release 包零残留（`< 2 KB` DEX）** — 核心包零第三方网络/JSON 库依赖（基于原生 `java.net.ServerSocket` + `org.json`），可选 SDK 桥接全部 `compileOnly` 隔离（宿主未引入对应库绝不崩溃），敏感 Token/密码落盘前自动脱敏，Release 包切换 `droidxray-noop` 空壳实现 `< 2 KB` DEX 增量。
+- **让 AI 直接读懂 App 内部状态** — Claude Code、Cursor、Codex 可以直接读取失败的接口报文（OkHttp `401/500`）、查改本地数据库（Room / SQLite）和缓存键值（SharedPreferences / DataStore / 腾讯 MMKV）、读写沙盒文件、查看当前页面控件结构（View / Compose）。
+- **电脑浏览器打开就能当可视化调试台** — 不用装任何桌面客户端，浏览器打开 `http://localhost:18080` 就能看网络请求瀑布流、像表格一样查改数据库、实时看真机画面和控件边框（自带简繁中、英、日、韩等 8 种语言与深浅色主题）。
+- **改接口返回不用等重新编译，闪退了也能查现场** — 随时在网页上或让 AI 动态修改某个接口的状态码、返回 JSON 和耗时延迟，立刻生效；就算 App 刚发生崩溃退出，崩溃堆栈、最后 20 条本应用日志和最近 12 条失败请求也会自动保留下来。
+- **接入省心，绝不污染正式包** — Debug 包不强绑任何第三方网络或 JSON 库，你项目里没用到的库（比如没引 MMKV 或 Compose）绝不会报错；正式版使用配套空壳包 `droidxray-noop`，打出来的正式包体积增加不到 `2 KB`。
 
-> **真实排障示例：** 真机上点击「登录」没反应，直接对 Claude Code 说：*“刚点登录没反应，连 DroidXRay 查下原因并修好。”*
-> - **直接定位根因：** AI 调用 `network_list_recent` 与 `kv_list_stores_and_keys`，立即查到 `GET /api/v1/profile` 返回 `401 {"code":"TOKEN_EXPIRED","message":"refresh_token is empty in MMKV auth_store"}`，并确认 MMKV `auth_store` 中的 `refresh_token` 为空。
-> - **免重编现场验证：** AI 修复刷新逻辑代码的同时，调用 `network_upsert_mock_rule` 在线注入 `200 OK` Mock 响应，无需等待 Gradle 重新编译，即可在真机上当场验证恢复流程。
+> **举个日常排障的真实例子：** 你在真机上点「登录」按钮没反应，直接对 Claude Code 说：*“刚点登录没反应，连 DroidXRay 帮我查下原因并修好。”*
+> - **一秒定位原因：** AI 自动查到 `/api/v1/profile` 接口返回了 `401`（提示 Token 过期），同时查出本地 MMKV 里的 `refresh_token` 是空的。
+> - **不用等编译就能现场验证：** AI 一边帮你修好刷新 Token 的代码，一边先在线把该接口临时 Mock 成返回 `200 OK`，不用等 Gradle 重新编译，当场就能在手机上跑通后续页面。
 
 ---
 
-## 30 秒快速接入
+## 30 秒快速上手
 
-### 1. 在 `app/build.gradle.kts` 引入依赖
+### 第一步：加两行依赖
 
-**无需编写初始化代码** —— 启动 Debug 包后，基于 AndroidX App Startup 在 `127.0.0.1:18080` 自动启用 **Room/SQLite**、**SharedPreferences**、**腾讯 MMKV**、**沙盒文件**、**单进程日志与崩溃取证**以及 **真机画面 + View/Compose 语义树**：
+在 `app/build.gradle.kts` 中加入依赖。**不用写任何初始化代码** —— 安装并打开 Debug 版 App 后，数据库、SP/MMKV 存储、沙盒文件、本应用日志和真机画面布局功能就会自动就绪：
 
 ```kotlin
 dependencies {
@@ -56,7 +56,7 @@ dependencies {
 }
 ```
 
-需要同时开启 **OkHttp `401/500` 报文抓包与免重编在线 HTTP Mock**？加一行拦截器即可（Release 包下自动编译为空操作）：
+如果想同时开启 **OkHttp 网络抓包与在线改接口返回（Mock）**，给 `OkHttpClient` 加一行拦截器即可（正式包里会自动变成空操作）：
 
 ```kotlin
 val okHttpClient = OkHttpClient.Builder()
@@ -64,24 +64,24 @@ val okHttpClient = OkHttpClient.Builder()
     .build()
 ```
 
-### 2. 连接浏览器调试台或 AI 编程助手
+### 第二步：在浏览器打开，或连上 AI 助手
 
-**面向人类开发者 — 浏览器调试工作台（`http://localhost:18080`）：**
+**方式 A — 自己在电脑浏览器里看面板（`http://localhost:18080`）：**
 
 ```bash
 adb forward tcp:18080 tcp:18080
-# 桌面浏览器直接打开 http://localhost:18080（免装任何客户端）
+# 然后用电脑浏览器直接打开 http://localhost:18080
 ```
 
-**面向 AI 编程助手 — Claude Code、Cursor、Windsurf 与 Codex：**
+**方式 B — 连上 Claude Code、Cursor、Windsurf 或 Codex：**
 
-[`droidxray-mcp-bridge`](./tools/mcp-stdio-bridge)（`Node.js >= 22.12`，零第三方 npm 依赖）会**自动执行 `adb forward`**，并在 App 崩溃或重装重启后无感恢复 MCP 会话：
+通过 npm 上的 [`droidxray-mcp-bridge`](./tools/mcp-stdio-bridge)（需 `Node.js >= 22.12`）一键接入 —— 它会**自动帮你执行 `adb forward`**，并且当 App 重新安装或崩溃重启后会自动重连，不用手动刷新：
 
 ```bash
 claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
 ```
 
-**Cursor**、**Windsurf** 或 **Claude Desktop**（`mcp.json`）：
+如果你用 **Cursor**、**Windsurf** 或 **Claude Desktop**，把下面配置放进 `mcp.json` 即可：
 
 ```json
 {
@@ -94,90 +94,89 @@ claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:1
 }
 ```
 
-*（不想走 `npx` 桥接？执行 `adb forward tcp:18080 tcp:18080` 后，也可通过原生 MCP Streamable HTTP 直连：`claude mcp add --transport http droidxray http://localhost:18080/mcp`。）*
+*（不想用 `npx`？先执行一次 `adb forward tcp:18080 tcp:18080`，也可以直接用 HTTP 方式连：`claude mcp add --transport http droidxray http://localhost:18080/mcp`。）*
 
-### 3. 可选进阶：DataStore、SQLCipher、自定义 MCP 工具与多设备参数
+### 第三步（可选）：更多进阶用法
 
 <details>
-<summary><strong>展开可选 SDK 桥接、局域网/脱敏配置与多设备 CLI 参数</strong></summary>
+<summary><strong>展开查看：接入 DataStore、加密数据库、自定义 AI 工具与多手机连接</strong></summary>
 
-所有可选生态桥接均按 `compileOnly` 物理隔离在独立门面类（`DroidXRayOkHttp`、`DroidXRayDataStore`、`DroidXRaySqlite`）—— 宿主未引入对应库绝不抛 `NoClassDefFoundError`，Release 包下全部为空操作（[完整 Kotlin API](./docs/02-Public-API-and-DX.md)）：
+如果你的项目用到了 Jetpack DataStore、SQLCipher 加密数据库，或者想把项目自己的调试开关暴露给 AI 和网页调用（正式包下同样自动变为空操作，详见 [完整 Kotlin API](./docs/02-Public-API-and-DX.md)）：
 
 ```kotlin
-DroidXRayDataStore.register("user_prefs", context.userPreferencesDataStore)        // Jetpack Preferences DataStore
-DroidXRaySqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase) // SQLCipher 加密 / 内存数据库
+DroidXRayDataStore.register("user_prefs", context.userPreferencesDataStore)        // 注册 Jetpack DataStore
+DroidXRaySqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase) // 注册加密数据库或内存数据库
 DroidXRay.configure { allowLanAccess = false; redactHeaders("X-Api-Key"); redactJsonKeys("secret") }
 DroidXRay.registerCustomTool("app_switch_env", "切换测试/预发环境") { """{"ok":true}""" }
 ```
 
-多台真机/模拟器同时连接时指定设备（`--serial`），或开启 `allowLanAccess = true` 后跨局域网 Wi-Fi 鉴权连接（`--token`）：
+电脑插了多台手机/模拟器时可指定设备号（`--serial`），或开启局域网模式（`allowLanAccess = true`）后通过 Wi-Fi 口令连接（`--token`）：
 
 ```bash
 npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp --serial emulator-5554
-npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <lan-bearer-token>
+npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat里打印的口令>
 ```
 
 </details>
 
 ---
 
-## 七面板工作台与 14 个内置 MCP 工具
+## 功能一览
 
-单一进程内服务（默认 `127.0.0.1:18080`，端口冲突时在 `18080..18099` 自动顺延）同时驱动 **`113 KB` 七面板浏览器工作台**（内置 `8` 种界面语言与浅/深色主题）和 **14 个内置标准 MCP 工具**（[完整 JSON Schema](./docs/06-Domain-Contracts-Spec.md)）：
+浏览器网页（默认端口 `18080`，被占用时会自动顺延到 `18081..18099`）和 AI 助手共用同一套实时数据，包含 **7 个可视化面板**与 **14 个内置 AI 工具**（[查看详细接口参数](./docs/06-Domain-Contracts-Spec.md)）：
 
-| 调试域 | 七面板浏览器工作台（`http://localhost:18080`） | 14 个内置标准 MCP 工具（`/mcp`） |
+| 模块 | 浏览器可视化面板（`http://localhost:18080`） | AI 助手可调用的工具（MCP） |
 | --- | --- | --- |
-| **全局概览与自定义工具** | **1. Overview & Live MCP Topology** — PID、前台 Activity、JVM 堆水位、六大探针矩阵、MCP 实时拓扑与自定义工具执行器 | `app_get_overview` + `DroidXRay.registerCustomTool(...)` |
-| **网络抓包与在线 Mock** | **2. Network & Mock Studio** — SSE 实时瀑布流、脱敏 Header/JSON 报文与 `0s` 免重编动态修改状态码/Body/延迟的 Mock 编辑器 | `network_list_recent`, `network_get_detail`, `network_upsert_mock_rule`, `network_remove_mock_rules` |
-| **SQLite / Room 数据库** | **3. SQLite Studio** — 自动发现数据库 + SQLCipher、DDL 检视、安全只读 SQL、行内编辑与**一键被动 WAL 检查点 `.db` 导出** | `db_inspect_schema`, `db_execute_query`, `db_execute_mutation` |
-| **统一键值存储** | **4. Unified KV Inspector** — 同屏检索与原地修改 `SharedPreferences`、**Jetpack Preferences DataStore** 与 **腾讯 MMKV** | `kv_list_stores_and_keys`, `kv_mutate_entry` |
-| **沙盒文件系统** | **5. Sandbox Files** — 安全浏览 `filesDir` / `cacheDir` / `externalFilesDir`，支持拖拽上传二进制文件、一键下载与文本/Hex 预览 | `fs_list_or_read`, `fs_write_or_delete` |
-| **真机画面与 UI 语义树** | **6. Live Screen & Layout Inspector** — `PixelCopy` WebP 真机实时画面（API 26+）叠加 `View` + **Compose Semantics** 交互热区框 | `ui_dump_hierarchy` |
-| **单进程日志与崩溃取证** | **7. Single-PID Logs & Crash Forensics** — 零噪音当前 PID 日志流 + **跨崩溃留存**致崩堆栈、最后 20 条日志与最近 12 条失败 OkHttp 请求 | `logs_query_recent`（`includeLastCrash = true`） |
+| **应用概览与自定义动作** | 查看进程号、当前页面 Activity、内存占用、各模块状态，以及一键运行自定义调试动作 | `app_get_overview` + `DroidXRay.registerCustomTool(...)` |
+| **网络抓包与在线 Mock** | 实时查看请求/响应头与格式化 JSON，随时在线修改接口状态码、返回内容和延迟（免重编） | `network_list_recent`, `network_get_detail`, `network_upsert_mock_rule`, `network_remove_mock_rules` |
+| **数据库管理（SQLite / Room）** | 自动发现本地数据库、查看表结构、执行查询、行内直接改数据，支持**一键导出 `.db` 文件** | `db_inspect_schema`, `db_execute_query`, `db_execute_mutation` |
+| **键值存储（SP / DataStore / MMKV）** | 在同一个页面搜索、新增、修改 `SharedPreferences`、**DataStore** 与 **腾讯 MMKV** | `kv_list_stores_and_keys`, `kv_mutate_entry` |
+| **应用沙盒文件** | 浏览应用私有目录（`filesDir` / `cacheDir` 等），支持拖拽上传、下载文件及文本/十六进制预览 | `fs_list_or_read`, `fs_write_or_delete` |
+| **真机画面与页面布局** | 实时投射手机当前画面（Android 8.0+），并在画面上高亮框出传统 `View` 与 **Compose** 控件层级 | `ui_dump_hierarchy` |
+| **本应用日志与闪退记录** | 只看当前 App 自己的干净日志（过滤系统刷屏噪音），并保留上一次闪退的堆栈与失败请求 | `logs_query_recent`（`includeLastCrash = true`） |
 
 ---
 
-## 横向对比
+## 和其他调试工具什么区别？
 
-| 对比维度 | `DroidXRay`（进程内直连） | 外部 `adb` 类 MCP | `Android-Debug-Database` | AS App Inspection / Flipper |
+| 对比项 | `DroidXRay` | 普通 `adb` 脚本 / 外部 MCP | `Android-Debug-Database` | Android Studio 自带 Inspector |
 | --- | --- | --- | --- | --- |
-| **AI 编程助手 MCP（`/mcp`）** | 原生 Streamable HTTP + 免克隆 `npx` 桥接（自动 `adb forward` 与崩溃重连） | 仅限外部 Shell 与慢速截屏 | 不支持 | 不支持（仅限人工图形界面） |
-| **OkHttp 报文与在线 Mock** | 脱敏请求/响应体 + `0s` 免重编动态注入状态码、Body 与延迟规则 | 看不到进程内 HTTP 报文 | 不支持 | 仅只读（AS）或桌面端 + C++ 膨胀（Flipper） |
-| **SQLite / Room 与 `.db` 导出** | 自动发现 + SQLCipher + 安全 SQL + 一键被动 WAL 检查点导出 `.db` | 依赖 Root 或脆弱的 `run-as` 管道 | 仅非加密 SQLite（已停更 6 年+） | 强绑定打开 Android Studio |
-| **统一键值（`SP` + DataStore + MMKV）** | 三大引擎同屏检索与类型安全读写（MCP + 网页同步） | 不支持 | 仅 `SharedPreferences` | 视图割裂，不支持腾讯 MMKV |
-| **真机画面与 View/Compose 语义树** | `PixelCopy` WebP 真机画面 + `View` 与 **Compose Semantics**（`< 8 ms` 采集） | 慢速 `uiautomator` XML 与全屏 PNG | 不支持 | Layout Inspector 连接重、耗资源 |
-| **跨崩溃现场留存** | 未捕获堆栈 + 最后 20 条 PID 日志 + 最近 12 条失败 OkHttp 请求跨崩溃留存 | 混杂全系统噪音的 `adb logcat` | 不支持 | 进程退出即断连 |
-| **宿主安全与 Release 体积** | `0` 三方运行时依赖、`compileOnly` 隔离、**Release DEX 增量 `< 2 KB`** | 外部宿主机进程 | 旧版 AGP 兼容隐患 | 强绑定 IDE 或引入庞大原生 `.so` |
+| **给 Claude Code / Cursor 用** | 原生支持，自动端口转发，App 闪退重启自动重连 | 只能外部敲命令和慢速截屏，看不到内部报错 | 不支持 | 不支持（只能在 IDE 里人工点） |
+| **抓接口报错 & 在线改返回值** | 直接看请求/响应 JSON，支持免重编在线 Mock | 完全看不到应用内网络报文 | 不支持 | 只能看，改返回需要改代码重编 |
+| **查改数据库 & 导出 `.db`** | 自动发现数据库 + 支持加密库 + 一键完整导出 `.db` | 需要 Root 或繁琐命令拷贝 | 仅支持未加密库（已停更 6 年多） | 必须一直开着厚重的 Android Studio |
+| **查改本地缓存键值** | `SharedPreferences` + `DataStore` + **腾讯 MMKV** 同屏读写 | 不支持 | 只支持 `SharedPreferences` | 不支持腾讯 MMKV |
+| **看真机画面与 Compose 布局** | 网页直接看真机实时画面 + `View` / **Compose** 控件树 | 靠 `uiautomator` 导出慢，看不懂 Compose 语义 | 不支持 | Layout Inspector 连接慢、占内存高 |
+| **App 闪退后查死因** | 崩溃堆栈、最后 20 条日志和最近 12 条失败请求自动留存 | 混在全手机几万行系统日志里难找 | 不支持 | 进程一死连接就断 |
 
 ---
 
-## 安全与零残留保证
+## 会不会影响正式包、拖慢 App 或泄露数据？
 
-- **Release DEX `< 2 KB` 与双包 `.api` 100% 字节级镜像** — `:droidxray-noop` 不含任何 Socket、反射、磁盘 I/O、线程、权限或清单组件声明；CI 强制校验 `.api` 二进制一致与 R8 DEX 增量 `< 2 KB`（[黄金测试验收](./docs/07-Golden-Verification.md)、[工程质量门禁](./docs/08-Engineering-Guardrails.md)）。
-- **零强制三方依赖与 `compileOnly` 物理隔离** — `:droidxray`（AAR `<= 350 KB`，兼容 Android `API 23`–`36`）运行时仅依赖 `kotlin-stdlib` + `androidx.startup:startup-runtime`（自研 `java.net.ServerSocket` + `org.json`）；可选 SDK 经 `ClassPresenceGate` 安全降级。
-- **本地回环绑定、防 DNS Rebinding 与局域网 Bearer 鉴权** — 默认仅绑定 `127.0.0.1` 并拦截非本地 `Host`/`Origin` 请求头（`403`）；显式开启 `allowLanAccess = true` 时对非回环请求强制校验 128 位 `SecureRandom` Bearer Token（`401`，详见 [SECURITY.md](./SECURITY.md)）。
-- **落盘前敏感凭据自动脱敏** — 数据进入内存环形缓冲或崩溃快照前，自动遮罩 `Authorization`、`Cookie`、`Set-Cookie`、`password`、`access_token`、`refresh_token` 及自定义敏感字段。
-- **严苛延迟、内存与大模型上下文预算** — 冷启动主线程投递 `< 3 ms`、UI 树采集目标 `< 8 ms`（`1500 ms` 硬超时）、常驻内存 `<= 8 MB`（OkHttp 环形缓存 `4 MB` 封顶），单次 MCP 返回严格 `<= 32 KB` 结构化截断并附带分页游标。
+- **正式包几乎零体积（`< 2 KB`）** — `releaseImplementation` 引入的 `droidxray-noop` 是纯空壳：没有任何网络端口、反射、文件读写、后台线程或额外权限；CI 每次都会自动比对正式包体积与接口一致性（[验证标准](./docs/07-Golden-Verification.md)）。
+- **不会顶翻你项目的依赖版本** — Debug 核心包体积不到 `350 KB`（支持 Android 6.0 / `API 23` 及以上），只依赖 Kotlin 标准库和 AndroidX `App Startup`，不引入 Ktor、Netty、Gson 等第三方库，避免与宿主项目产生版本冲突。
+- **默认只能通过本机数据线访问** — 默认仅监听手机本地回环地址 `127.0.0.1` 并校验浏览器来源，同一 Wi-Fi 下的其他人无法访问；只有你主动开启局域网模式（`allowLanAccess = true`）时才会放开，并强制要求输入随机一次性口令（详见 [安全说明](./SECURITY.md)）。
+- **密码和 Token 自动打码脱敏** — 接口里的 `Authorization`、`Cookie`、`password`、`access_token`、`refresh_token`（以及你自定义的敏感字段）在存入内存或写入崩溃记录前都会自动打码。
+- **不卡主线程、不撑爆内存** — 冷启动主线程耗时 `< 3 ms`；网络抓包缓存严格封顶 `4 MB`；返回给 AI 的单次数据自动控制在 `32 KB` 以内并支持分页读取，不会刷爆大模型上下文。
 
 ---
 
-## 路线图与开源社区
+## 后续计划与参与贡献
 
-欢迎在 [GitHub Issues](https://github.com/XueHua-s/DroidXRay/issues) 点赞 **👍**、认领 [`good first issue`](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)，或前往 [GitHub Discussions](https://github.com/XueHua-s/DroidXRay/discussions) 交流分享：
+欢迎在 [GitHub Issues](https://github.com/XueHua-s/DroidXRay/issues) 点赞 **👍** 投票你最想要的功能、认领 [`good first issue`](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)，或在 [GitHub Discussions](https://github.com/XueHua-s/DroidXRay/discussions) 交流使用反馈：
 
-- [ ] **Compose 重组次数热力图（零 ASM 插桩）** — 按需开启运行时重组计数，在 `ui_dump_hierarchy` 与真机画面覆盖层定位高频重组节点。
-- [ ] **Schema 感知的 Proto DataStore 与 GraphQL / Protobuf 解码** — 支持可选注册 Descriptor 与结构化报文展示。
-- [ ] **多进程与混合 WebView 探针** — 自动发现 `:remote` 子进程，检视内嵌 WebView 控制台报错与 DOM 存储。
-- [ ] **开箱即用的 Agent 排障技能包（`droidxray-debug`）** — 支持 `npx skills add` 一键安装鉴权、崩溃归因与回归验证工作流。
+- [ ] **Compose 重组次数高亮提示** — 在真机画面与控件树上直观标出频繁重绘的 Compose 组件。
+- [ ] **Proto DataStore 与 GraphQL / Protobuf 报文解析** — 支持结构化查看二进制协议内容。
+- [ ] **多进程与内嵌 WebView 调试** — 支持查看 `:remote` 子进程，以及 App 内 WebView 的控制台报错和本地存储。
+- [ ] **开箱即用的 AI 排障技能包（`droidxray-debug`）** — 一键给 AI 装上常见登录鉴权、闪退排查与接口联调经验。
 
-**从源码构建与完整门禁校验**（需 `JDK 21`、`Android SDK 35`、`Node.js >= 22.12.0`、`pnpm 10+`）：
+**本地从源码编译与运行检查**（需 `JDK 21`、`Android SDK 35`、`Node.js >= 22.12.0`、`pnpm 10+`）：
 
 ```bash
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **架构与社区规范：** [架构与规格文档（`docs/01`–`08`）](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md)
+- **更多文档：** [架构与设计文档（`docs/01`–`08`）](./docs/README.md) · [编码规范（AGENTS.md）](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md)
 
 ## 开源许可证
 
-Apache License 2.0，详见 [LICENSE](./LICENSE) 与 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+基于 Apache License 2.0 开源，详见 [LICENSE](./LICENSE) 与 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

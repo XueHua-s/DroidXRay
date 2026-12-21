@@ -4,50 +4,50 @@
 
 # DroidXRay
 
-<p><strong>In-process MCP debugging server and browser workbench for Android Debug builds — built for Claude Code, Cursor &amp; real-device debugging.</strong></p>
+<p><strong>Let Claude Code, Cursor, and your browser directly inspect and debug any running Android app.</strong></p>
 
-<p>Stop debugging Android blind through slow <code>adb</code> screenshots and noisy system logs. Add one line of <code>debugImplementation</code> to inspect failing OkHttp payloads, mock HTTP responses live, read/write Room/SQLite and MMKV/DataStore, and explore live device UI trees from your AI agent or browser — no root, zero Release overhead.</p>
+<p>No more guessing bugs from slow screenshots and noisy system logs. Add one line to your Debug build to inspect failed API calls, mock responses without rebuilding, view and edit local databases &amp; storage, and see the live phone screen &amp; UI layout — no root, near-zero Release size.</p>
 
-<p><a href="#why-droidxray">Why DroidXRay</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="#7-panel-workbench--14-mcp-tools">7 Panels &amp; 14 MCP Tools</a> · <a href="#comparison">Comparison</a> · <a href="#security--zero-footprint-guarantees">Security &amp; Footprint</a> · <a href="./docs/README.md">Architecture &amp; Specs</a> · <a href="./docs/releasing.md">Release Guide</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
+<p><a href="#what-can-it-do">What Can It Do</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="#feature-overview">Feature Overview</a> · <a href="#how-is-it-different">Comparison</a> · <a href="#is-it-safe-for-my-app--release-builds">Safety &amp; Release Size</a> · <a href="./docs/README.md">Architecture Docs</a> · <a href="./docs/releasing.md">Release Guide</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
 
 <p><a href="./README.zh-CN.md">简体中文</a> · <a href="./README.md">English</a></p>
 
 [![npm version](https://img.shields.io/npm/v/droidxray-mcp-bridge?style=flat-square&logo=npm)](https://www.npmjs.com/package/droidxray-mcp-bridge)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-2563EB?style=flat-square)](./LICENSE)
 [![Android API 23+](https://img.shields.io/badge/Android_API-23%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](./docs/01-PRD-and-Scope.md)
-[![Release Footprint](https://img.shields.io/badge/Release_Footprint-%3C_2_KB_DEX-10B981?style=flat-square)](./docs/07-Golden-Verification.md)
-[![Embedded Web UI](https://img.shields.io/badge/Embedded_Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](./web-console)
-[![MCP Streamable HTTP](https://img.shields.io/badge/MCP-Streamable_HTTP-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
+[![Release DEX Size](https://img.shields.io/badge/Release_DEX-%3C_2_KB-10B981?style=flat-square)](./docs/07-Golden-Verification.md)
+[![Built-in Web UI](https://img.shields.io/badge/Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](./web-console)
+[![MCP Ready](https://img.shields.io/badge/MCP-Claude_%2F_Cursor-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
 [![Good first issues](https://img.shields.io/github/issues/XueHua-s/DroidXRay/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=7c3aed)](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)
 
 <br>
 
-<img src="./docs/assets/demo.gif" width="880" alt="Live DroidXRay walkthrough on a real USB Android phone: real-device screen + Compose/View layout inspector, OkHttp 401/500 capture & live HTTP mocking, SQLite studio, unified SP/DataStore/MMKV inspector, and 6-probe overview">
+<img src="./docs/assets/demo.gif" width="880" alt="DroidXRay running on a real USB Android phone: live phone screen & UI layout inspector, OkHttp 401/500 API payloads & live mocking, SQLite table viewer/editor, and SP/DataStore/MMKV key-value editor">
 
 </div>
 
 ---
 
-## Why DroidXRay?
+## What Can It Do?
 
-On the web, AI coding agents have Chrome DevTools MCP to inspect failed API responses, local storage, and live DOM state directly. On Android, AI agents have been locked outside your app process — scraping slow `adb` screenshots and noisy system-wide Logcat.
+When building web apps, AI coding assistants can look straight at browser DevTools to check failed API calls, local storage, and DOM elements. On Android, AI tools can't see inside your app — so they end up taking slow screenshots and digging through thousands of noisy system logs to guess what went wrong. **DroidXRay puts a lightweight debug hub directly inside your Debug app:**
 
-- **Direct In-Process State for AI Agents (`14` Built-in MCP Tools)** — Claude Code, Cursor, and Codex can pull failing OkHttp `401/500` JSON bodies, query and edit Room/SQLite and Tencent MMKV / DataStore / `SharedPreferences`, read/write sandbox files, and dump merged `View` + **Jetpack Compose Semantics** trees (`< 8 ms`) in milliseconds.
-- **Built-In `113 KB` Single-File Browser Workbench (`http://localhost:18080`)** — Opens instantly in any desktop browser with SQLite management (a modern `Android-Debug-Database`), OkHttp capture (`Chucker`), and a **Live Real-Device Screen & Layout Inspector** (`8` UI languages, Light/Dark themes, zero desktop installer or C++ `.so` dependencies).
-- **Zero-Rebuild Live HTTP Mocking & Crash-Surviving Forensics** — Override HTTP status codes, JSON response bodies, and latency at runtime without rebuilding; uncaught crash stack traces, final 20 single-PID logs, and last 12 failed OkHttp calls persist to disk across process death while `npx droidxray-mcp-bridge` auto-reconnects.
-- **Host-Safe Isolation & Zero Release Footprint (`< 2 KB` DEX)** — Zero third-party networking/JSON dependencies (`java.net.ServerSocket` + `org.json`), `compileOnly`-isolated SDK bridges (missing SDKs never crash the host), automatic pre-storage token/password redaction, and an inert `droidxray-noop` stub for Release.
+- **Let AI inspect what's actually happening inside your app** — Claude Code, Cursor, and Codex can directly read failed OkHttp `401/500` responses, query and edit local databases (Room / SQLite) and key-value storage (`SharedPreferences`, DataStore, Tencent MMKV), read/write app files, and inspect the live `View` + **Jetpack Compose** UI tree.
+- **Open a full visual debug dashboard in your desktop browser** — No desktop app to install. Open `http://localhost:18080` to browse network traffic, edit database rows like a spreadsheet, and inspect your phone's live screen with interactive UI bounds (`8` UI languages plus Light and Dark themes built in).
+- **Mock API responses without rebuilding & keep crash clues after a crash** — Change any endpoint's status code, JSON body, or delay live without waiting for Gradle to recompile; if your app crashes, the fatal stack trace, last 20 app logs, and last 12 failed API calls are saved automatically so you or your AI assistant can still read them.
+- **Drop-in safe, with zero bloat in your Release APK** — Zero third-party networking or JSON library conflicts in Debug, missing optional SDKs (like MMKV or Compose) never crash your app, and the `droidxray-noop` Release stub adds less than `2 KB` after R8.
 
-> **Real-world debugging flow:** You tap **Login** on a phone and nothing happens. You tell Claude Code: *"Just tapped Login and nothing happened — check DroidXRay and fix it."*
-> - **Pinpoint the root cause:** Claude calls `network_list_recent` + `kv_list_stores_and_keys`, spotting `401 {"code":"TOKEN_EXPIRED","message":"refresh_token is empty in MMKV auth_store"}` on `GET /api/v1/profile` and confirming `refresh_token` is blank in MMKV `auth_store`.
-> - **Verify without rebuilding:** Claude fixes the token-refresh bug in Kotlin and calls `network_upsert_mock_rule` to inject a live `200 OK` mock response — verifying the recovery flow on the device immediately without waiting for Gradle.
+> **A real everyday example:** You tap **Login** on your phone and nothing happens. You tell Claude Code: *"Just tapped Login and nothing happened — check DroidXRay and fix it."*
+> - **Finds the cause in a second:** Claude checks recent API calls and local storage, immediately seeing that `/api/v1/profile` returned `401` (expired token) and `refresh_token` in MMKV is empty.
+> - **Tests the fix without waiting for a rebuild:** While fixing the token-refresh bug in Kotlin, Claude injects a temporary `200 OK` mock response on the device so you can test the recovery screen right away.
 
 ---
 
 ## 30-Second Quickstart
 
-### 1. Add DroidXRay to `app/build.gradle.kts`
+### Step 1: Add two lines to `app/build.gradle.kts`
 
-**No initialization code required** — launching your Debug build auto-starts **Room/SQLite**, **SharedPreferences**, **Tencent MMKV**, **Sandbox Files**, **Single-PID Logs & Crash Forensics**, and **Live Screen + View/Compose UI Tree** on `127.0.0.1:18080` via AndroidX App Startup:
+**No initialization code needed** — install and launch your Debug build, and database browsing, SP/MMKV storage, app files, app logs, and live screen + UI layout inspection start automatically:
 
 ```kotlin
 dependencies {
@@ -56,7 +56,7 @@ dependencies {
 }
 ```
 
-Want **OkHttp `401/500` capture & live HTTP mocking** too? Add one interceptor line (compiles to a no-op in Release):
+Want **OkHttp network capture & live API mocking** too? Add one interceptor line to your `OkHttpClient` (it becomes a no-op in Release builds):
 
 ```kotlin
 val okHttpClient = OkHttpClient.Builder()
@@ -64,24 +64,24 @@ val okHttpClient = OkHttpClient.Builder()
     .build()
 ```
 
-### 2. Connect Your Browser or AI Coding Agent
+### Step 2: Open in your browser or connect your AI tool
 
-**For Humans — Browser Workbench (`http://localhost:18080`):**
+**Option A — Open the visual dashboard in your browser (`http://localhost:18080`):**
 
 ```bash
 adb forward tcp:18080 tcp:18080
-# Open http://localhost:18080 in any desktop browser (zero install)
+# Then open http://localhost:18080 in any desktop browser
 ```
 
-**For AI Coding Agents — Claude Code, Cursor, Windsurf & Codex:**
+**Option B — Connect Claude Code, Cursor, Windsurf, or Codex:**
 
-[`droidxray-mcp-bridge`](./tools/mcp-stdio-bridge) (`Node.js >= 22.12`, zero npm deps) **auto-runs `adb forward`** and transparently re-handshakes MCP sessions across app crashes or reinstalls:
+Use [`droidxray-mcp-bridge`](./tools/mcp-stdio-bridge) (`Node.js >= 22.12`) via `npx` — it **runs `adb forward` automatically** and reconnects seamlessly whenever your app restarts, crashes, or reinstalls:
 
 ```bash
 claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
 ```
 
-For **Cursor**, **Windsurf**, or **Claude Desktop** (`mcp.json`):
+For **Cursor**, **Windsurf**, or **Claude Desktop**, paste this into `mcp.json`:
 
 ```json
 {
@@ -94,90 +94,89 @@ For **Cursor**, **Windsurf**, or **Claude Desktop** (`mcp.json`):
 }
 ```
 
-*(Prefer direct MCP Streamable HTTP without `npx`? After `adb forward tcp:18080 tcp:18080`, run `claude mcp add --transport http droidxray http://localhost:18080/mcp`.)*
+*(Prefer connecting without `npx`? Run `adb forward tcp:18080 tcp:18080` once, then connect directly over HTTP: `claude mcp add --transport http droidxray http://localhost:18080/mcp`.)*
 
-### 3. Optional: DataStore, SQLCipher, Custom MCP Tools & Multi-Device Flags
+### Step 3 (Optional): DataStore, encrypted DBs & multi-device setup
 
 <details>
-<summary><strong>Expand optional SDK bridges, LAN/redaction config &amp; CLI flags</strong></summary>
+<summary><strong>Click to expand: Jetpack DataStore, SQLCipher, custom AI tools &amp; multi-device flags</strong></summary>
 
-Optional SDK bridges live in `compileOnly`-isolated facades (`DroidXRayOkHttp`, `DroidXRayDataStore`, `DroidXRaySqlite`) — missing libraries never trigger `NoClassDefFoundError`, and every call is a stateless no-op in Release ([full Kotlin API](./docs/02-Public-API-and-DX.md)):
+If your app uses Jetpack DataStore, encrypted SQLCipher databases, or you want to expose your own debug actions to AI and the browser dashboard (all compile to empty no-ops in Release — see [full Kotlin API](./docs/02-Public-API-and-DX.md)):
 
 ```kotlin
 DroidXRayDataStore.register("user_prefs", context.userPreferencesDataStore)        // Jetpack Preferences DataStore
-DroidXRaySqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase) // SQLCipher / in-memory Room DB
+DroidXRaySqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase) // Encrypted or in-memory Room DB
 DroidXRay.configure { allowLanAccess = false; redactHeaders("X-Api-Key"); redactJsonKeys("secret") }
 DroidXRay.registerCustomTool("app_switch_env", "Switch staging/prod env") { """{"ok":true}""" }
 ```
 
-Multi-device USB/emulator targeting (`--serial`) and opt-in Wi-Fi LAN auth (`--token` when `allowLanAccess = true`):
+Target a specific phone/emulator when multiple devices are plugged in (`--serial`), or connect over Wi-Fi when `allowLanAccess = true` (`--token`):
 
 ```bash
 npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp --serial emulator-5554
-npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <lan-bearer-token>
+npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <token-from-logcat>
 ```
 
 </details>
 
 ---
 
-## 7-Panel Workbench & 14 MCP Tools
+## Feature Overview
 
-One embedded runtime (`127.0.0.1:18080`, auto-advancing across `18080..18099` on port collision) powers both the **`113 KB` 7-panel Browser Workbench** (`8` UI languages, Light/Dark themes) and **14 built-in MCP tools** ([full JSON Schemas](./docs/06-Domain-Contracts-Spec.md)):
+The browser dashboard (default port `18080`, auto-stepping across `18081..18099` if busy) and your AI coding tool share the exact same live data across **7 visual tabs** and **14 built-in AI tools** ([full tool parameters](./docs/06-Domain-Contracts-Spec.md)):
 
-| Domain | 7-Panel Browser Workbench (`http://localhost:18080`) | 14 Built-in MCP Tools (`/mcp`) |
+| Area | Browser Dashboard (`http://localhost:18080`) | AI Tools Exposed via MCP |
 | --- | --- | --- |
-| **Overview & Custom Tools** | **1. Overview & Live MCP Topology** — PID, foreground Activity, JVM heap, 6-probe matrix, live MCP topology & custom tool runner | `app_get_overview` + `DroidXRay.registerCustomTool(...)` |
-| **Network & Live Mock** | **2. Network & Mock Studio** — SSE waterfall, redacted headers/JSON bodies & live status/body/latency mock editor (`0s` rebuild) | `network_list_recent`, `network_get_detail`, `network_upsert_mock_rule`, `network_remove_mock_rules` |
-| **SQLite / Room** | **3. SQLite Studio** — Auto-discovered DBs + SQLCipher, DDL viewer, safe SQL, inline row edits & **1-click WAL-checkpointed `.db` export** | `db_inspect_schema`, `db_execute_query`, `db_execute_mutation` |
-| **Unified Key-Value** | **4. Unified KV Inspector** — Search & edit `SharedPreferences`, **Jetpack Preferences DataStore** & **Tencent MMKV** side by side | `kv_list_stores_and_keys`, `kv_mutate_entry` |
-| **Sandbox Files** | **5. Sandbox Files** — Browse `filesDir` / `cacheDir` / `externalFilesDir` with drag-and-drop binary upload, download & text/hex preview | `fs_list_or_read`, `fs_write_or_delete` |
-| **Live Screen & UI Tree** | **6. Live Screen & Layout Inspector** — Real-device `PixelCopy` WebP stream (API 26+) overlaid with merged `View` + **Compose Semantics** boxes | `ui_dump_hierarchy` |
-| **Logs & Crash Forensics** | **7. Single-PID Logs & Crash Forensics** — Noise-free PID Logcat + **crash-surviving** stack trace, final 20 logs & last 12 failed OkHttp calls | `logs_query_recent` (`includeLastCrash = true`) |
+| **App Overview & Custom Actions** | Check PID, current Activity, memory usage, active modules, and trigger custom app actions | `app_get_overview` + `DroidXRay.registerCustomTool(...)` |
+| **Network Traffic & Live Mock** | Inspect request/response headers & formatted JSON; override status codes, bodies, or latency live | `network_list_recent`, `network_get_detail`, `network_upsert_mock_rule`, `network_remove_mock_rules` |
+| **Databases (SQLite / Room)** | Auto-discover DBs, inspect schemas, run queries, edit rows inline & **1-click export `.db` files** | `db_inspect_schema`, `db_execute_query`, `db_execute_mutation` |
+| **Key-Value (`SP` / DataStore / MMKV)** | Search, add, and edit `SharedPreferences`, **DataStore**, and **Tencent MMKV** in one place | `kv_list_stores_and_keys`, `kv_mutate_entry` |
+| **App Sandbox Files** | Browse app-private folders (`filesDir` / `cacheDir`) with drag-and-drop upload, download & preview | `fs_list_or_read`, `fs_write_or_delete` |
+| **Live Screen & UI Layout** | Stream the phone's live screen (Android 8.0+) with interactive `View` and **Compose** layout boxes | `ui_dump_hierarchy` |
+| **App Logs & Crash Records** | Clean logs filtered strictly to your app's process, plus saved crash stack traces & failed requests | `logs_query_recent` (`includeLastCrash = true`) |
 
 ---
 
-## Comparison
+## How Is It Different?
 
-| Capability | `DroidXRay` (In-Process) | External `adb` MCPs | `Android-Debug-Database` | AS App Inspection / Flipper |
+| Feature | `DroidXRay` | Plain `adb` Scripts / External MCPs | `Android-Debug-Database` | Android Studio Inspectors |
 | --- | --- | --- | --- | --- |
-| **AI Agent MCP (`/mcp`)** | Streamable HTTP + zero-clone `npx` bridge (auto `adb forward` & crash reconnect) | External shell & slow screenshots only | None | None (human GUI only) |
-| **OkHttp Payloads & Live Mock** | Redacted headers/bodies + `0s`-rebuild live status/body/latency mocks | Blind to in-process HTTP payloads | None | Read-only (AS) or desktop + C++ bloat (Flipper) |
-| **SQLite / Room & `.db` Export** | Auto-discovery + SQLCipher + safe SQL + 1-click WAL-checkpointed `.db` export | Root or fragile `run-as` pipes | Unencrypted SQLite only (unmaintained 6+ yrs) | Locked to open Android Studio |
-| **Unified KV (`SP` + DataStore + MMKV)** | Read & mutate all 3 engines in one view (MCP + browser) | None | `SharedPreferences` only | Fragmented; no Tencent MMKV |
-| **Live Screen & View/Compose Tree** | `PixelCopy` WebP screen + merged `View` & **Compose Semantics** (`< 8 ms` capture) | Slow `uiautomator` XML & PNG dumps | None | Heavy IDE Layout Inspector |
-| **Crash-Surviving Forensics** | Uncaught stack trace + final 20 PID logs + last 12 failed OkHttp calls survive exit | Unfiltered system-wide Logcat | None | Lost on process exit unless attached |
-| **Host Safety & Release Footprint** | `0` third-party runtime deps, `compileOnly` isolation, **`< 2 KB` Release DEX delta** | External host process | Legacy AGP issues | IDE-bound or native `.so` conflicts |
+| **Works with Claude Code / Cursor** | Built-in MCP + auto `adb forward` & auto-reconnect after crashes | Slow screenshots & shell commands only; blind to app internals | No | No (manual IDE GUI only) |
+| **API Payloads & Live Mocking** | Full headers/JSON bodies + live status/body/delay mocks (no rebuild) | Cannot see in-process HTTP calls | No | View-only; mocking requires code edits & rebuild |
+| **Database Editing & `.db` Export** | Auto-discovery + encrypted DB support + 1-click `.db` download | Needs root or fragile shell pipes | Unencrypted SQLite only (unmaintained 6+ yrs) | Requires keeping heavy Android Studio open |
+| **Key-Value Storage** | `SharedPreferences` + `DataStore` + **Tencent MMKV** in one view | No | `SharedPreferences` only | No Tencent MMKV support |
+| **Live Screen & Compose Layout** | Live phone screen + `View` & **Compose** hierarchy right in browser | Slow `uiautomator` XML dumps; misses Compose details | No | Layout Inspector is heavy and slow to attach |
+| **Post-Crash Clues** | Saves crash stack trace, last 20 app logs & last 12 failed API calls | Buried in thousands of system-wide Logcat lines | No | Connection drops as soon as the app dies |
 
 ---
 
-## Security & Zero-Footprint Guarantees
+## Is It Safe for My App & Release Builds?
 
-- **`< 2 KB` Release DEX & 100% `.api` Binary Parity** — `:droidxray-noop` contains zero sockets, reflection, disk I/O, threads, permissions, or manifest components; CI enforces byte-identical `.api` signatures and `< 2 KB` R8 DEX delta ([golden verification](./docs/07-Golden-Verification.md), [engineering guardrails](./docs/08-Engineering-Guardrails.md)).
-- **Zero Mandatory Third-Party Deps & `compileOnly` Isolation** — `:droidxray` (`<= 350 KB` AAR, Android `API 23`–`36`) depends only on `kotlin-stdlib` + `androidx.startup:startup-runtime` (`java.net.ServerSocket` + `org.json`); optional SDKs stay `compileOnly` behind `ClassPresenceGate`.
-- **Loopback Shield, DNS-Rebinding Guard & Opt-In LAN Bearer Auth** — Binds `127.0.0.1` by default and rejects non-local `Host`/`Origin` headers (`403`); `allowLanAccess = true` requires a 128-bit `SecureRandom` Bearer token on non-loopback requests (`401`, see [SECURITY.md](./SECURITY.md)).
-- **Pre-Storage Credential Redaction** — Masks `Authorization`, `Cookie`, `Set-Cookie`, `password`, `access_token`, and `refresh_token` (plus custom rules) before records enter memory ring buffers or crash snapshots.
-- **Strict Latency, Memory & LLM Context Budgets** — `< 3 ms` cold-start main-thread post, `< 8 ms` UI tree capture target (`1500 ms` timeout), `<= 8 MB` resident memory (`4 MB` OkHttp ring cap), and `<= 32 KB` structured MCP payload truncation with pagination cursors.
+- **Near-zero impact on Release APKs (`< 2 KB`)** — `droidxray-noop` is an empty stub with zero sockets, reflection, file I/O, background threads, or extra permissions; CI verifies binary API parity and `< 2 KB` Release size on every build ([verification details](./docs/07-Golden-Verification.md)).
+- **No dependency conflicts with your app** — The Debug library is under `350 KB` (supports Android 6.0 / `API 23`+) and depends only on Kotlin's standard library and AndroidX `App Startup` — no Ktor, Netty, or Gson to clash with your dependencies.
+- **USB-local by default** — Listens only on `127.0.0.1` and blocks cross-site browser requests by default, so nobody else on your Wi-Fi can reach it unless you explicitly turn on `allowLanAccess = true` (which requires a random one-time pairing token; see [SECURITY.md](./SECURITY.md)).
+- **Automatic password & token masking** — Sensitive headers and fields (`Authorization`, `Cookie`, `password`, `access_token`, `refresh_token`, plus any custom keys you add) are masked before entering memory or crash logs.
+- **Won't lag your UI or blow up memory** — Adds `< 3 ms` to cold startup on the main thread, caps network history at `4 MB`, and automatically paginates AI tool responses at `32 KB` so large payloads never flood your AI context window.
 
 ---
 
-## Roadmap & Community
+## Roadmap & Contributing
 
-Vote with **👍** on [GitHub Issues](https://github.com/XueHua-s/DroidXRay/issues), pick up a [`good first issue`](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue), or join [GitHub Discussions](https://github.com/XueHua-s/DroidXRay/discussions):
+Vote with **👍** on [GitHub Issues](https://github.com/XueHua-s/DroidXRay/issues) for what you want next, pick up a [`good first issue`](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue), or share feedback in [GitHub Discussions](https://github.com/XueHua-s/DroidXRay/discussions):
 
-- [ ] **Compose Recomposition Heatmap (Zero-ASM)** — Opt-in recomposition counters in `ui_dump_hierarchy` and the Live Screen overlay.
-- [ ] **Schema-Aware Proto DataStore & GraphQL / Protobuf Decoders** — Optional descriptor registration and structured frame decoding.
-- [ ] **Multi-Process & Hybrid WebView Probes** — Discover `:remote` child processes and inspect embedded WebView console & DOM storage.
-- [ ] **Reusable Agent Skill Pack (`droidxray-debug`)** — Turnkey `npx skills add` playbooks for autonomous auth, crash, and regression triage.
+- [ ] **Compose Recomposition Highlights** — Visually highlight frequently recomposing Compose components on the live screen.
+- [ ] **Proto DataStore & GraphQL / Protobuf Viewers** — Decode binary payloads into readable structured views.
+- [ ] **Multi-Process & WebView Inspection** — Inspect `:remote` child processes and embedded WebView console errors & storage.
+- [ ] **Turnkey AI Debugging Skill Pack (`droidxray-debug`)** — Prebuilt workflows for auth debugging, crash triage, and API mocking.
 
-**Build & verify from source** (`JDK 21`, `Android SDK 35`, `Node.js >= 22.12.0`, `pnpm 10+`):
+**Build and run all checks from source** (`JDK 21`, `Android SDK 35`, `Node.js >= 22.12.0`, `pnpm 10+`):
 
 ```bash
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **Docs & Governance:** [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md)
+- **More docs:** [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md)
 
 ## License
 
-Apache License 2.0. See [LICENSE](./LICENSE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+Licensed under Apache License 2.0. See [LICENSE](./LICENSE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
