@@ -58,8 +58,10 @@ if (invalidImports.length > 0) {
 const helpOutput = execFileSync(process.execPath, [distPath, "--help"], {
   encoding: "utf8",
 });
-if (!helpOutput.includes("droidmcp-bridge") || !helpOutput.includes("--url")) {
-  fail(`Unexpected --help output:\n${helpOutput}`);
+for (const flag of ["--url", "--no-adb", "--serial", "--retry-window-ms", "--adb-bin"]) {
+  if (!helpOutput.includes("droidmcp-bridge") || !helpOutput.includes(flag)) {
+    fail(`Unexpected --help output (missing ${flag}):\n${helpOutput}`);
+  }
 }
 
 console.log(

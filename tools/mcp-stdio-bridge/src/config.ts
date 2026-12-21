@@ -1,9 +1,17 @@
 export const DEFAULT_MCP_URL = "http://127.0.0.1:18080/mcp";
+export const DEFAULT_RETRY_WINDOW_MS = 8_000;
+export const DEFAULT_ADB_BIN = "adb";
 export const BRIDGE_VERSION = "0.1.0";
 
 export interface BridgeConfig {
   url: string;
+  port: number;
   token?: string;
+  noAdb: boolean;
+  adbEnabled: boolean;
+  adbBin: string;
+  serial?: string;
+  retryWindowMs: number;
   showHelp: boolean;
   showVersion: boolean;
 }
@@ -11,17 +19,52 @@ export interface BridgeConfig {
 export const HELP_TEXT = `droidmcp-bridge v${BRIDGE_VERSION}
 
 Forward newline-delimited MCP JSON-RPC messages over stdio to a DroidMCP
-Streamable HTTP endpoint (POST/DELETE /mcp).
+Streamable HTTP endpoint (POST/DELETE /mcp) with automatic adb port-forwarding
+and transparent session recovery across Android process restarts.
 
 Usage:
-  droidmcp-bridge [--url <endpoint>] [--token <bearer-token>]
+  droidmcp-bridge [options]
 
 Options:
-  --url <url>      DroidMCP HTTP endpoint (default: ${DEFAULT_MCP_URL}, env: DROIDMCP_URL)
-  --token <token>  Optional LAN Bearer token (env: DROIDMCP_TOKEN)
-  -h, --help       Show this help text and exit
-  -v, --version    Show version and exit
+  --url <url>               DroidMCP HTTP endpoint (default: ${DEFAULT_MCP_URL}, env: DROIDMCP_URL)
+  --token <token>           Optional LAN Bearer token (env: DROIDMCP_TOKEN)
+  --no-adb                  Disable automatic adb forward on loopback targets (env: DROIDMCP_NO_ADB=1)
+  --serial <serial>         Android device serial passed to adb -s (env: ANDROID_SERIAL)
+  --retry-window-ms <ms>    Reconnect retry window in ms, 0 disables retries (default: ${DEFAULT_RETRY_WINDOW_MS}, env: DROIDMCP_RETRY_WINDOW_MS)
+  --adb-bin <path>          Path to adb binary (default: ${DEFAULT_ADB_BIN}, env: DROIDMCP_ADB_BIN)
+  -h, --help                Show this help text and exit
+  -v, --version             Show version and exit
 `;
+
+export function isLoopbackHost(hostname: string): boolean {
+  const normalized = hostname.toLowerCase();
+  return (
+    normalized === "127.0.0.1" ||
+    normalized === "localhost" ||
+    normalized === "::1" ||
+    normalized === "[::1]"
+  );
+}
+
+function parseBoolEnv(raw: string | undefined): boolean {
+  if (!raw) {
+    return false;
+  }
+  const normalized = raw.trim().toLowerCase();
+  return normalized === "1" || normalized === "true" || normalized === "yes";
+}
+
+function parseRetryWindowMs(raw: string): number {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    throw new Error(`Invalid --retry-window-ms value: ${raw}`);
+  }
+  const value = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`Invalid --retry-window-ms value: ${raw}`);
+  }
+  return value;
+}
 
 function takeValue(argv: readonly string[], index: number, flag: string): string {
   const value = argv[index + 1];
@@ -37,6 +80,13 @@ export function parseCliArgs(
 ): BridgeConfig {
   let url = env.DROIDMCP_URL?.trim() || DEFAULT_MCP_URL;
   let token = env.DROIDMCP_TOKEN?.trim() || undefined;
+  let noAdb = parseBoolEnv(env.DROIDMCP_NO_ADB);
+  let serial = env.ANDROID_SERIAL?.trim() || undefined;
+  let adbBin = env.DROIDMCP_ADB_BIN?.trim() || DEFAULT_ADB_BIN;
+  let retryWindowMs =
+    env.DROIDMCP_RETRY_WINDOW_MS !== undefined && env.DROIDMCP_RETRY_WINDOW_MS.trim().length > 0
+      ? parseRetryWindowMs(env.DROIDMCP_RETRY_WINDOW_MS)
+      : DEFAULT_RETRY_WINDOW_MS;
   let showHelp = false;
   let showVersion = false;
 
@@ -50,6 +100,8 @@ export function parseCliArgs(
       showHelp = true;
     } else if (arg === "-v" || arg === "--version") {
       showVersion = true;
+    } else if (arg === "--no-adb") {
+      noAdb = true;
     } else if (arg === "--url") {
       url = takeValue(argv, i, "--url");
       i++;
@@ -59,10 +111,29 @@ export function parseCliArgs(
       token = takeValue(argv, i, "--token");
       i++;
     } else if (arg.startsWith("--token=")) {
-      token = arg.slice("--token=".length);
+      token = arg.slice("--token=".length) || undefined;
+    } else if (arg === "--serial") {
+      serial = takeValue(argv, i, "--serial");
+      i++;
+    } else if (arg.startsWith("--serial=")) {
+      serial = arg.slice("--serial=".length).trim() || undefined;
+    } else if (arg === "--retry-window-ms") {
+      retryWindowMs = parseRetryWindowMs(takeValue(argv, i, "--retry-window-ms"));
+      i++;
+    } else if (arg.startsWith("--retry-window-ms=")) {
+      retryWindowMs = parseRetryWindowMs(arg.slice("--retry-window-ms=".length));
+    } else if (arg === "--adb-bin") {
+      adbBin = takeValue(argv, i, "--adb-bin").trim();
+      i++;
+    } else if (arg.startsWith("--adb-bin=")) {
+      adbBin = arg.slice("--adb-bin=".length).trim();
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
+  }
+
+  if (adbBin.length === 0) {
+    throw new Error("Invalid --adb-bin value: must not be empty");
   }
 
   let parsedUrl: URL;
@@ -75,9 +146,22 @@ export function parseCliArgs(
     throw new Error(`Unsupported URL protocol: ${parsedUrl.protocol}`);
   }
 
+  const port = parsedUrl.port
+    ? Number.parseInt(parsedUrl.port, 10)
+    : parsedUrl.protocol === "https:"
+      ? 443
+      : 80;
+  const adbEnabled = !noAdb && isLoopbackHost(parsedUrl.hostname);
+
   return {
     url: parsedUrl.toString(),
+    port,
     ...(token ? { token } : {}),
+    noAdb,
+    adbEnabled,
+    adbBin,
+    ...(serial ? { serial } : {}),
+    retryWindowMs,
     showHelp,
     showVersion,
   };
