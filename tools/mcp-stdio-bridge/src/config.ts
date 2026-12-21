@@ -74,6 +74,10 @@ function takeValue(argv: readonly string[], index: number, flag: string): string
   return value;
 }
 
+/**
+ * Resolves bridge configuration with precedence `CLI flags > environment variables > defaults`.
+ * Automatic `adb forward` is enabled only for loopback hosts unless explicitly disabled via `--no-adb`.
+ */
 export function parseCliArgs(
   argv: readonly string[],
   env: NodeJS.ProcessEnv = process.env,

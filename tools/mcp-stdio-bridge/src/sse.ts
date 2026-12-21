@@ -1,3 +1,8 @@
+/**
+ * Incrementally decodes a Server-Sent Events byte stream and invokes [onData] once per non-empty
+ * event frame (joining multi-line `data:` fields with `\n`, skipping `:` comments, flushing any
+ * trailing frame on EOF, and always releasing the reader lock).
+ */
 export async function consumeSseStream(
   body: ReadableStream<Uint8Array>,
   onData: (payload: string) => void,

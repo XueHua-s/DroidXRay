@@ -67,4 +67,3 @@ binary-compatibility-validator = { id = "org.jetbrains.kotlinx.binary-compatibil
 droidxray-android-library = { id = "droidxray.android.library" }
 droidxray-android-application = { id = "droidxray.android.application" }
 droidxray-quality = { id = "droidxray.quality" }
-droidxray-api-validation = { id = "droidxray.api.validation" }
