@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class UiScreenCapturerTest {
     @Test
@@ -47,5 +49,40 @@ class UiScreenCapturerTest {
         assertNull(UiScreenCapturer.computeScaledDimensions(0, 1920, maxWidth = 540))
         assertNull(UiScreenCapturer.computeScaledDimensions(1080, 0, maxWidth = 540))
         assertNull(UiScreenCapturer.computeScaledDimensions(-10, 1920, maxWidth = 540))
+    }
+
+    @Test
+    fun `resolveSoftwareCanvasOutcome reads succeeded after CAS confirms DRAW_STATE_DONE`() {
+        // Race case: awaitLatch returned false, but main thread completed draw & set DONE before CAS ran
+        val doneState = AtomicInteger(UiScreenCapturer.DRAW_STATE_DONE)
+        val succeeded = AtomicBoolean(true)
+        assertEquals(
+            UiScreenCapturer.SoftwareCanvasOutcome.SUCCESS,
+            UiScreenCapturer.resolveSoftwareCanvasOutcome(completed = false, state = doneState, succeeded = succeeded),
+        )
+
+        // Timeout before main thread started: aborts cleanly, caller owns bitmap
+        val pendingState = AtomicInteger(UiScreenCapturer.DRAW_STATE_PENDING)
+        assertEquals(
+            UiScreenCapturer.SoftwareCanvasOutcome.FAILED_CALLER_OWNS,
+            UiScreenCapturer.resolveSoftwareCanvasOutcome(
+                completed = false,
+                state = pendingState,
+                succeeded = AtomicBoolean(false),
+            ),
+        )
+        assertEquals(UiScreenCapturer.DRAW_STATE_ABORTED, pendingState.get())
+
+        // Timeout while main thread is drawing: transfers bitmap ownership to main thread
+        val runningState = AtomicInteger(UiScreenCapturer.DRAW_STATE_RUNNING)
+        assertEquals(
+            UiScreenCapturer.SoftwareCanvasOutcome.TIMED_OUT_MAIN_OWNS,
+            UiScreenCapturer.resolveSoftwareCanvasOutcome(
+                completed = false,
+                state = runningState,
+                succeeded = AtomicBoolean(false),
+            ),
+        )
+        assertEquals(UiScreenCapturer.DRAW_STATE_TIMED_OUT, runningState.get())
     }
 }
