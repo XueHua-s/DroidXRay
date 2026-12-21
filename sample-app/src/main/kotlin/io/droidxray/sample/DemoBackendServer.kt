@@ -109,7 +109,7 @@ internal class DemoBackendServer {
                 DemoReply(
                     statusCode = 200,
                     reason = "OK",
-                    body = """{"status":"authenticated","user":"dev@droidxray.io"}""".toByteArray(Charsets.UTF_8),
+                    body = """{"status":"authenticated","user":"dev@example.com"}""".toByteArray(Charsets.UTF_8),
                 )
             method == "GET" && path == "/api/v1/profile" -> handleProfile(headers)
             method == "POST" && path == "/api/v1/checkout" ->
@@ -145,7 +145,7 @@ internal class DemoBackendServer {
                 statusCode = 200,
                 reason = "OK",
                 body =
-                    """{"user":"dev@droidxray.io","tier":"PRO","tokenActive":true}"""
+                    """{"user":"dev@example.com","tier":"PRO","tokenActive":true}"""
                         .toByteArray(Charsets.UTF_8),
             )
         }

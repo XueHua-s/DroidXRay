@@ -142,7 +142,7 @@ class DroidXRayFullServerIntegrationTest {
                     .put("method", "GET")
                     .put("urlPattern", "/api/v1/profile")
                     .put("statusCode", 200)
-                    .put("responseBody", """{"mocked":true,"user":"dev@droidxray.io"}"""),
+                    .put("responseBody", """{"mocked":true,"user":"dev@example.com"}"""),
             )
         val ruleId = upsert.getJSONObject("rule").getString("ruleId")
         val client = OkHttpClient.Builder().addInterceptor(interceptor).build()

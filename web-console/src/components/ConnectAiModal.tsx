@@ -19,8 +19,21 @@ export function ConnectAiModal({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const browserHost = typeof window !== "undefined" ? window.location.hostname.trim() : "";
+  const isNonLoopbackHost =
+    browserHost.length > 0 &&
+    browserHost.toLowerCase() !== "localhost" &&
+    browserHost !== "127.0.0.1" &&
+    browserHost !== "::1" &&
+    browserHost !== "[::1]";
+  const formattedHost = isNonLoopbackHost
+    ? browserHost.includes(":") && !browserHost.startsWith("[")
+      ? `[${browserHost}]`
+      : browserHost
+    : "localhost";
+  const isLan = allowLanAccess || isNonLoopbackHost;
   const adbCmd = `adb forward tcp:${port} tcp:${port}`;
-  const mcpUrl = `http://localhost:${port}/mcp`;
+  const mcpUrl = `http://${formattedHost}:${port}/mcp`;
   const claudeCmd = `claude mcp add --transport http droidxray ${mcpUrl}`;
   const cursorHttpJson = JSON.stringify(
     {
@@ -33,12 +46,16 @@ export function ConnectAiModal({
     null,
     2,
   );
+  const stdioArgs = ["-y", "@droidxray/mcp-stdio-bridge", "--url", mcpUrl];
+  if (isLan) {
+    stdioArgs.push("--token", "<YOUR_LAN_BEARER_TOKEN>");
+  }
   const cursorStdioJson = JSON.stringify(
     {
       mcpServers: {
         droidxray: {
-          command: "node",
-          args: ["./tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs", "--url", mcpUrl],
+          command: "npx",
+          args: stdioArgs,
         },
       },
     },
@@ -72,7 +89,7 @@ export function ConnectAiModal({
       id: "cursor-stdio",
       title: t("connectAi.cursorStdioTitle"),
       badge: t("connectAi.cursorStdioBadge"),
-      tone: "neutral" as const,
+      tone: "info" as const,
       code: cursorStdioJson,
     },
   ];
@@ -86,7 +103,7 @@ export function ConnectAiModal({
       maxWidth="max-w-2xl"
     >
       <div class="space-y-3.5">
-        {allowLanAccess && (
+        {isLan && (
           <div class="dm-callout-warning px-3 py-2 text-[11px] leading-relaxed">
             {t("connectAi.lanWarningPrefix")}{" "}
             <code class="font-mono-tabular font-semibold">Authorization: Bearer &lt;token&gt;</code>{" "}
