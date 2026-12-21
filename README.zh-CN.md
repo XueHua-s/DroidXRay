@@ -4,20 +4,20 @@
 
 # DroidXRay
 
-<p><strong>给 Claude Code、Cursor 和浏览器装上 Android 真机「进程内透视眼」。</strong></p>
+<p><strong>运行在 Android 应用进程内的 MCP 调试服务与浏览器工作台 —— 专为 Claude Code、Cursor 与真机排障打造。</strong></p>
 
-<p>一行 <code>debugImplementation</code>，即可直连失败的 OkHttp 报文与免重编在线 Mock、Room/SQLite、DataStore/MMKV/SP、沙盒文件、跨崩溃现场留存及真机 View/Compose 语义树 —— 免 Root、零三方运行时依赖、Release 包 DEX 增量 <code>&lt; 2 KB</code>。</p>
+<p>告别靠 <code>adb</code> 慢速截屏和刷屏日志盲猜。一行 <code>debugImplementation</code>，即可在 AI 助手与本地浏览器中查看 OkHttp 报错报文、在线 Mock 接口、读写 Room/SQLite 与 MMKV/DataStore、检视真机 UI 布局树 —— 免 Root，Release 包零负担。</p>
 
-<p><a href="#它能做什么四大核心亮点">核心亮点</a> · <strong><a href="#30-秒开箱即用">30 秒开箱即用</a></strong> · <a href="#七面板工作台与-14-个内置-mcp-工具">七面板与 14 个 MCP 工具</a> · <a href="#横向对比">横向对比</a> · <a href="#安全与零残留保证">安全与零残留</a> · <a href="./docs/README.md">架构与规格</a> · <a href="./docs/releasing.md">发布指南</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
+<p><a href="#为什么做-droidxray">核心能力</a> · <strong><a href="#30-秒快速接入">30 秒快速接入</a></strong> · <a href="#七面板工作台与-14-个内置-mcp-工具">七面板与 14 个 MCP 工具</a> · <a href="#横向对比">横向对比</a> · <a href="#安全与零残留保证">安全与零残留</a> · <a href="./docs/README.md">架构与规格</a> · <a href="./docs/releasing.md">发布指南</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
 
 <p><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
 
+[![npm 版本](https://img.shields.io/npm/v/droidxray-mcp-bridge?style=flat-square&logo=npm)](https://www.npmjs.com/package/droidxray-mcp-bridge)
 [![开源许可证：Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-2563EB?style=flat-square)](./LICENSE)
 [![Android API 23+](https://img.shields.io/badge/Android_API-23%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](./docs/01-PRD-and-Scope.md)
 [![Release 零残留](https://img.shields.io/badge/Release_Footprint-%3C_2_KB_DEX-10B981?style=flat-square)](./docs/07-Golden-Verification.md)
 [![内嵌单文件 Web 调试台](https://img.shields.io/badge/Embedded_Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](./web-console)
 [![MCP Streamable HTTP](https://img.shields.io/badge/MCP-Streamable_HTTP-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
-[![npm droidxray-mcp-bridge](https://img.shields.io/badge/npm-droidxray--mcp--bridge-CB3837?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/droidxray-mcp-bridge)
 [![新手友好 Issue](https://img.shields.io/github/issues/XueHua-s/DroidXRay/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=7c3aed)](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)
 
 <br>
@@ -28,26 +28,26 @@
 
 ---
 
-## 它能做什么？（四大核心亮点）
+## 为什么做 DroidXRay？
 
-写前端时，AI 编程助手有 Chrome DevTools MCP，能自己查接口报错、看本地存储、审视实时 DOM。写 Android 时，AI 却一直被挡在进程外“半盲”排障 —— 只能靠慢吞吞的 `adb` 截屏和混杂全系统噪音的 Logcat 连蒙带猜。
+写前端时，AI 编程助手有 Chrome DevTools MCP，能自己查接口报错、看本地存储、检查实时 DOM。写 Android 时，AI 却一直被挡在应用进程之外 —— 只能靠慢速 `adb` 截屏和混杂全系统噪音的 Logcat 连蒙带猜。
 
-- **AI 编程助手的 `0.2s` 进程内透视眼（`14` 个内置 MCP 工具）** — 让 Claude Code、Cursor、Codex 直接拉取失败的 OkHttp `401/500` 完整报文、查询与修改 Room/SQLite 及腾讯 MMKV / DataStore / `SharedPreferences`、读写沙盒文件、导出 `View` + **Jetpack Compose Semantics** 融合语义树（`< 8 ms`），彻底告别慢速截屏盲猜。
-- **`113 KB` 浏览器即开即用的三合一现代调试台（`http://localhost:18080`）** — 把现代版 `Android-Debug-Database`（8.6k★ 已停更）+ `Chucker` + **真机实时画面布局检查器**浓缩进 `113 KB` 单文件网页并直接内嵌于 App（内置 `8` 种界面语言与浅/深色主题，零桌面客户端安装、零原生 C++ `.so` 冲突）。
-- **`0s` 免重编在线 HTTP Mock 与跨崩溃现场留存** — 运行时动态改写接口状态码、JSON 响应体与延迟，**`0` 秒免 Gradle 重编**即刻生效；未捕获致崩堆栈、最后 20 条当前进程日志与最近 12 条失败请求自动落盘留存，配合 `npx droidxray-mcp-bridge` 在崩溃或重装后无感重连。
-- **宿主免崩零依赖架构与 `< 2 KB` Release 零残留** — 零强制第三方传递依赖（纯 `java.net.ServerSocket` + `org.json` 自研微内核），可选 SDK 桥接全量 `compileOnly` 物理隔离（未引库绝不抛 `NoClassDefFoundError`），敏感 Token/密码落盘前自动脱敏，Release 包切换 `droidxray-noop` 空壳实现 `< 2 KB` DEX 零泄漏。
+- **让 AI 编程助手直读应用内部状态（`14` 个内置 MCP 工具）** — Claude Code、Cursor、Codex 可在百毫秒内直接拉取失败的 OkHttp `401/500` 完整报文、查询和修改 Room/SQLite 与腾讯 MMKV / DataStore / `SharedPreferences`、读写沙盒文件，并导出 `View` + **Jetpack Compose Semantics** 语义树（`< 8 ms`）。
+- **内置 `113 KB` 单文件浏览器调试台（`http://localhost:18080`）** — 浏览器打开即用，整合数据库管理（现代版 `Android-Debug-Database`）、网络抓包（`Chucker`）与**真机实时画面布局检查器**；支持 `8` 种界面语言与浅/深色主题，免装桌面客户端，无原生 C++ `.so` 依赖。
+- **免重编在线 HTTP Mock 与跨崩溃现场留存** — 运行时动态改写接口状态码、JSON 响应体与延迟，无需重新编译即刻生效；未捕获崩溃堆栈、最后 20 条当前进程日志与最近 12 条失败请求自动落盘保存，配合 `npx droidxray-mcp-bridge` 在崩溃或重装后自动重连。
+- **宿主安全隔离与 Release 包零残留（`< 2 KB` DEX）** — 核心包零第三方网络/JSON 库依赖（基于原生 `java.net.ServerSocket` + `org.json`），可选 SDK 桥接全部 `compileOnly` 隔离（宿主未引入对应库绝不崩溃），敏感 Token/密码落盘前自动脱敏，Release 包切换 `droidxray-noop` 空壳实现 `< 2 KB` DEX 增量。
 
-> **5 秒真实排障闭环：** 真机上点击「登录」毫无反应 → 直接对 Claude Code 说：*“刚点登录没反应，连 DroidXRay 查下原因并修好。”*
-> - **`0.2s` 秒级抓出真凶：** AI 调用 `network_list_recent` 与 `kv_list_stores_and_keys`，当场抓出 `GET /api/v1/profile` 返回的 `401 {"code":"TOKEN_EXPIRED","message":"refresh_token is empty in MMKV auth_store"}`，并确认腾讯 MMKV（`auth_store`）里 `refresh_token` 为空。
-> - **`0s` 免重编现场验证：** AI 修复刷新逻辑代码的同时，调用 `network_upsert_mock_rule` 在线注入 `200 OK` Mock 响应，无需等待 Gradle 重新编译，即可在真机上立刻验证登录恢复流程。
+> **真实排障示例：** 真机上点击「登录」没反应，直接对 Claude Code 说：*“刚点登录没反应，连 DroidXRay 查下原因并修好。”*
+> - **直接定位根因：** AI 调用 `network_list_recent` 与 `kv_list_stores_and_keys`，立即查到 `GET /api/v1/profile` 返回 `401 {"code":"TOKEN_EXPIRED","message":"refresh_token is empty in MMKV auth_store"}`，并确认 MMKV `auth_store` 中的 `refresh_token` 为空。
+> - **免重编现场验证：** AI 修复刷新逻辑代码的同时，调用 `network_upsert_mock_rule` 在线注入 `200 OK` Mock 响应，无需等待 Gradle 重新编译，即可在真机上当场验证恢复流程。
 
 ---
 
-## 30 秒开箱即用
+## 30 秒快速接入
 
 ### 1. 在 `app/build.gradle.kts` 引入依赖
 
-**0 行 Kotlin 代码侵入** —— 启动 Debug 包后，基于 AndroidX App Startup 在 `127.0.0.1:18080` 自动挂载 **Room/SQLite**、**SharedPreferences**、**腾讯 MMKV**、**沙盒文件系统**、**单进程日志与崩溃取证**以及 **真机画面 + View/Compose 语义树**：
+**无需编写初始化代码** —— 启动 Debug 包后，基于 AndroidX App Startup 在 `127.0.0.1:18080` 自动启用 **Room/SQLite**、**SharedPreferences**、**腾讯 MMKV**、**沙盒文件**、**单进程日志与崩溃取证**以及 **真机画面 + View/Compose 语义树**：
 
 ```kotlin
 dependencies {
@@ -56,7 +56,7 @@ dependencies {
 }
 ```
 
-需要同时开启 **OkHttp `401/500` 报文抓包与 `0s` 免重编在线 HTTP Mock**？加一行拦截器即可（Release 包下自动编译为无状态直通空操作）：
+需要同时开启 **OkHttp `401/500` 报文抓包与免重编在线 HTTP Mock**？加一行拦截器即可（Release 包下自动编译为空操作）：
 
 ```kotlin
 val okHttpClient = OkHttpClient.Builder()
@@ -64,7 +64,7 @@ val okHttpClient = OkHttpClient.Builder()
     .build()
 ```
 
-### 2. 单一端口 `127.0.0.1:18080` 同时解锁两大能力
+### 2. 连接浏览器调试台或 AI 编程助手
 
 **面向人类开发者 — 浏览器调试工作台（`http://localhost:18080`）：**
 
