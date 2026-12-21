@@ -58,7 +58,7 @@ if (invalidImports.length > 0) {
 const helpOutput = execFileSync(process.execPath, [distPath, "--help"], {
   encoding: "utf8",
 });
-for (const flag of ["--url", "--no-adb", "--serial", "--retry-window-ms", "--adb-bin"]) {
+for (const flag of ["--url", "--token", "--no-adb", "--serial", "--retry-window-ms", "--adb-bin"]) {
   if (!helpOutput.includes("droidxray-bridge") || !helpOutput.includes(flag)) {
     fail(`Unexpected --help output (missing ${flag}):\n${helpOutput}`);
   }

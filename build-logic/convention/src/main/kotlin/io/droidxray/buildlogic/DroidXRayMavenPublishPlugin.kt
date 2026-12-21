@@ -146,14 +146,17 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
                 .gradleProperty("signingInMemoryKeyPassword")
                 .orElse(providers.environmentVariable("ORG_GRADLE_PROJECT_signingInMemoryKeyPassword"))
                 .orNull
+        val localKeyringKeyId = normalizePgpKeyId(providers.gradleProperty("signing.keyId").orNull)
         val signingKeyId =
-            providers
-                .gradleProperty("signing.keyId")
-                .orElse(providers.gradleProperty("signingInMemoryKeyId"))
-                .orElse(providers.environmentVariable("ORG_GRADLE_PROJECT_signingInMemoryKeyId"))
-                .orNull
+            normalizePgpKeyId(
+                providers
+                    .gradleProperty("signing.keyId")
+                    .orElse(providers.gradleProperty("signingInMemoryKeyId"))
+                    .orElse(providers.environmentVariable("ORG_GRADLE_PROJECT_signingInMemoryKeyId"))
+                    .orNull,
+            )
 
-        if (!signingKey.isNullOrBlank() || !signingKeyId.isNullOrBlank()) {
+        if (!signingKey.isNullOrBlank() || !localKeyringKeyId.isNullOrBlank()) {
             pluginManager.apply("signing")
             extensions.configure<SigningExtension> {
                 if (!signingKey.isNullOrBlank()) {
@@ -251,11 +254,18 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
 
         internal fun deriveScmConnection(scmUrl: String): String {
             val clean = scmUrl.trim().removeSuffix("/").removeSuffix(".git")
-            return if (clean.startsWith("https://github.com/")) {
-                val slug = clean.removePrefix("https://github.com/")
-                "scm:git:git://github.com/$slug.git"
-            } else {
-                "scm:git:$clean.git"
+            return when {
+                clean.startsWith("https://github.com/") -> {
+                    val slug = clean.removePrefix("https://github.com/")
+                    "scm:git:https://github.com/$slug.git"
+                }
+
+                clean.startsWith("http://github.com/") -> {
+                    val slug = clean.removePrefix("http://github.com/")
+                    "scm:git:https://github.com/$slug.git"
+                }
+
+                else -> "scm:git:$clean.git"
             }
         }
 
@@ -266,6 +276,24 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
                 "scm:git:ssh://git@github.com/$slug.git"
             } else {
                 "scm:git:$clean.git"
+            }
+        }
+
+        internal fun normalizePgpKeyId(rawKeyId: String?): String? {
+            val compact =
+                rawKeyId
+                    ?.filterNot(Char::isWhitespace)
+                    ?.removePrefix("0x")
+                    ?.removePrefix("0X")
+                    .orEmpty()
+            if (compact.isEmpty()) {
+                return null
+            }
+            val isHex = compact.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+            return when {
+                isHex && compact.length > 8 -> compact.takeLast(8).uppercase()
+                isHex -> compact.uppercase()
+                else -> compact
             }
         }
     }

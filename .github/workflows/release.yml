@@ -28,28 +28,68 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
       dist_tag: ${{ steps.meta.outputs.dist_tag }}
+      should_publish: ${{ steps.gates.outputs.should_publish }}
+      maven_signed: ${{ steps.gates.outputs.maven_signed }}
+      npm_publish_enabled: ${{ steps.gates.outputs.npm_publish_enabled }}
       npm_tarball: ${{ steps.collect.outputs.npm_tarball }}
       npm_tarball_sha256: ${{ steps.collect.outputs.npm_tarball_sha256 }}
-      npm_publish_enabled: ${{ steps.npm-gate.outputs.enabled }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     env:
       LEFTHOOK: "0"
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Determine npm publish gate
-        id: npm-gate
+      - name: Evaluate publication, repository & PGP signing gates
+        id: gates
         env:
+          CANONICAL_REPO: ${{ vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidMCP' }}
+          IS_FORK: ${{ github.event.repository.fork }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          DRY_RUN_EVENT_INPUT: ${{ github.event.inputs.dry_run }}
           ENABLE_NPM_PUBLISH_VAR: ${{ vars.ENABLE_NPM_PUBLISH }}
+          REQUIRE_MAVEN_SIGNING_VAR: ${{ vars.REQUIRE_MAVEN_SIGNING }}
           NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
+          MAVEN_GPG_PRIVATE_KEY_SECRET: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
         run: |
-          if [ "${ENABLE_NPM_PUBLISH_VAR:-}" = "true" ] || [ -n "${NPM_TOKEN_SECRET:-}" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+
+          SHOULD_PUBLISH="false"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]] && \
+             [ "${IS_FORK:-false}" != "true" ] && \
+             [ "$GITHUB_REPOSITORY" = "$CANONICAL_REPO" ] && \
+             [ "${DRY_RUN_INPUT:-false}" != "true" ] && \
+             [ "${DRY_RUN_EVENT_INPUT:-false}" != "true" ]; then
+            SHOULD_PUBLISH="true"
           fi
+
+          if [ "${ENABLE_NPM_PUBLISH_VAR:-}" = "true" ] || [ -n "${NPM_TOKEN_SECRET:-}" ]; then
+            NPM_ENABLED="true"
+          else
+            NPM_ENABLED="false"
+          fi
+
+          if [ -n "${MAVEN_GPG_PRIVATE_KEY_SECRET:-}" ]; then
+            MAVEN_SIGNED="true"
+          else
+            MAVEN_SIGNED="false"
+          fi
+
+          if [ "$SHOULD_PUBLISH" = "true" ] && [ "$MAVEN_SIGNED" != "true" ]; then
+            if [ "${REQUIRE_MAVEN_SIGNING_VAR:-true}" != "false" ]; then
+              echo "MAVEN_GPG_PRIVATE_KEY is required on non-dry-run v* tag releases so immutable GitHub/npm releases never ship an unsigned Maven Central bundle. Configure MAVEN_GPG_PRIVATE_KEY + MAVEN_GPG_PASSPHRASE secrets (see docs/releasing.md) or set repository variable REQUIRE_MAVEN_SIGNING=false to explicitly allow an unsigned bundle." >&2
+              exit 1
+            fi
+            echo "::warning::REQUIRE_MAVEN_SIGNING=false and MAVEN_GPG_PRIVATE_KEY is unset: maven-central-staging-<ver>.zip will NOT contain PGP .asc signatures and cannot be uploaded to Sonatype Central Portal."
+          elif [ "$MAVEN_SIGNED" != "true" ]; then
+            echo "::warning::Dry-run without MAVEN_GPG_PRIVATE_KEY (maven_signed=false): staging bundle omits PGP .asc signatures."
+          fi
+
+          echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "npm_publish_enabled=$NPM_ENABLED" >> "$GITHUB_OUTPUT"
+          echo "maven_signed=$MAVEN_SIGNED" >> "$GITHUB_OUTPUT"
 
       - name: Validate tag & manifest version parity
         id: meta
@@ -90,30 +130,47 @@ jobs:
           echo "dist_tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 35 & build-tools 35.0.0
+      - name: Configure Android SDK 35 & build-tools 35.0.0
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=""
+          for candidate in \
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager \
+            "$(command -v sdkmanager 2>/dev/null || true)"; do
+            if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under ANDROID_HOME ($SDK_ROOT)" >&2
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
@@ -129,12 +186,15 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
           ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.MAVEN_GPG_KEY_ID }}
-        run: ./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity --no-daemon
+        run: |
+          rm -rf build/maven-staging
+          ./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity --no-daemon
 
       - name: Collect release assets, Central Portal staging zip & SHA256SUMS
         id: collect
         env:
           VERSION: ${{ steps.meta.outputs.version }}
+          MAVEN_SIGNED: ${{ steps.gates.outputs.maven_signed }}
         run: |
           set -euo pipefail
           OUT_DIR="$RUNNER_TEMP/release-assets"
@@ -148,17 +208,44 @@ jobs:
 
           for artifact in droidxray droidxray-noop; do
             ARTIFACT_DIR="$STAGING_ROOT/$GROUP_PATH/$artifact/$VERSION"
-            test -f "$ARTIFACT_DIR/$artifact-$VERSION.aar"
-            test -f "$ARTIFACT_DIR/$artifact-$VERSION.pom"
+            for suffix in ".aar" ".pom" "-sources.jar" "-javadoc.jar" ".module"; do
+              BASE_FILE="$ARTIFACT_DIR/$artifact-$VERSION$suffix"
+              test -s "$BASE_FILE"
+              test -s "${BASE_FILE}.md5"
+              test -s "${BASE_FILE}.sha1"
+              if [ "$MAVEN_SIGNED" = "true" ]; then
+                test -s "${BASE_FILE}.asc"
+              fi
+            done
             cp "$ARTIFACT_DIR/$artifact-$VERSION.aar" "$OUT_DIR/"
             cp "$ARTIFACT_DIR/$artifact-$VERSION.pom" "$OUT_DIR/"
           done
 
+          ZIP_PATH="$OUT_DIR/maven-central-staging-$VERSION.zip"
           (
             cd "$STAGING_ROOT"
-            zip -r "$OUT_DIR/maven-central-staging-$VERSION.zip" "$GROUP_PATH" \
-              -x "*/maven-metadata.xml*"
+            zip -r "$ZIP_PATH" \
+              "$GROUP_PATH/droidxray/$VERSION" \
+              "$GROUP_PATH/droidxray-noop/$VERSION" \
+              -x "*/maven-metadata.xml*" "*.asc.md5" "*.asc.sha1" "*.asc.sha256" "*.asc.sha512"
           )
+
+          ZIP_ENTRIES="$(unzip -Z1 "$ZIP_PATH")"
+          if printf '%s\n' "$ZIP_ENTRIES" | grep -Eq 'maven-metadata\.xml|\.asc\.(md5|sha1|sha256|sha512)$'; then
+            echo "Central Portal ZIP contains forbidden metadata or .asc checksum sidecars!" >&2
+            printf '%s\n' "$ZIP_ENTRIES" >&2
+            exit 1
+          fi
+          ASC_COUNT="$(printf '%s\n' "$ZIP_ENTRIES" | grep -Ec '\.asc$' || true)"
+          if [ "$MAVEN_SIGNED" = "true" ]; then
+            if [ "$ASC_COUNT" -ne 10 ]; then
+              echo "Expected 10 PGP .asc signature entries in Central Portal ZIP, found $ASC_COUNT" >&2
+              exit 1
+            fi
+          elif [ "$ASC_COUNT" -ne 0 ]; then
+            echo "Unexpected .asc entries ($ASC_COUNT) when maven_signed=false" >&2
+            exit 1
+          fi
 
           cp "tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs" "$OUT_DIR/droidxray-bridge.mjs"
           chmod 0755 "$OUT_DIR/droidxray-bridge.mjs"
@@ -170,12 +257,21 @@ jobs:
           fi
 
           NPM_TARBALL="$(cd tools/mcp-stdio-bridge && npm pack --pack-destination "$OUT_DIR" | tail -n 1)"
-          test -f "$OUT_DIR/$NPM_TARBALL"
+          test -s "$OUT_DIR/$NPM_TARBALL"
 
           SMOKE_DIR="$(mktemp -d /tmp/droidxray-release-smoke-XXXXXX)"
           tar -xzf "$OUT_DIR/$NPM_TARBALL" -C "$SMOKE_DIR"
+          jq -e --arg v "$VERSION" '
+            .name == "@droidxray/mcp-stdio-bridge" and
+            .version == $v and
+            .dependencies == null and
+            .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}
+          ' "$SMOKE_DIR/package/package.json" >/dev/null
           test "$(node "$SMOKE_DIR/package/dist/droidxray-bridge.mjs" --version)" = "$VERSION"
-          node "$SMOKE_DIR/package/dist/droidxray-bridge.mjs" --help >/dev/null
+          HELP_OUT="$(node "$SMOKE_DIR/package/dist/droidxray-bridge.mjs" --help)"
+          for flag in "--url" "--serial" "--token" "--no-adb" "--retry-window-ms" "--adb-bin"; do
+            printf '%s\n' "$HELP_OUT" | grep -q -- "$flag"
+          done
           rm -rf "$SMOKE_DIR"
 
           (
@@ -196,34 +292,69 @@ jobs:
           echo "npm_tarball_sha256=$NPM_SHA256" >> "$GITHUB_OUTPUT"
 
           {
-            echo "### Packaged Release Assets (\`v$VERSION\`)"
+            echo "### Packaged Release Assets (\`v$VERSION\`, \`maven_signed=$MAVEN_SIGNED\`)"
+            if [ "$MAVEN_SIGNED" != "true" ]; then
+              echo "> **Warning**: \`maven_signed=false\` — \`maven-central-staging-$VERSION.zip\` is unsigned (no PGP \`.asc\` files) and cannot be uploaded to Sonatype Central Portal."
+              echo ""
+            fi
             echo '```text'
             cat "$OUT_DIR/SHA256SUMS.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload verified release assets
-        uses: actions/upload-artifact@v4
+      - name: Setup Node.js 22 (minimum supported engine >= 22.12.0)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          name: droidxray-release-assets-${{ steps.meta.outputs.version }}
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Verify bridge test suite & packed tarball consumer install on Node 22
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          NPM_TARBALL: ${{ steps.collect.outputs.npm_tarball }}
+        run: |
+          set -euo pipefail
+          node --version
+          node --test tools/mcp-stdio-bridge/test/*.test.mjs
+
+          CONSUMER_DIR="$(mktemp -d /tmp/droidxray-release-node22-XXXXXX)"
+          trap 'rm -rf "$CONSUMER_DIR"' EXIT
+          cd "$CONSUMER_DIR"
+          printf '%s\n' '{"private":true,"type":"module"}' > package.json
+          npm install --offline --engine-strict --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/release-assets/$NPM_TARBALL"
+
+          test "$(./node_modules/.bin/droidxray-bridge --version)" = "$VERSION"
+          HELP_OUT="$(./node_modules/.bin/droidxray-bridge --help)"
+          for flag in "--url" "--serial" "--token" "--no-adb" "--retry-window-ms" "--adb-bin"; do
+            printf '%s\n' "$HELP_OUT" | grep -q -- "$flag"
+          done
+
+      - name: Upload verified release assets
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: droidxray-release-assets-${{ steps.meta.outputs.version }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/release-assets/*
           if-no-files-found: error
+          compression-level: 0
           retention-days: 14
 
   github-release:
     name: Create GitHub Release
     needs: [verify-and-build]
     if: >-
+      !github.event.repository.fork &&
+      github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidMCP') &&
       startsWith(github.ref, 'refs/tags/v') &&
-      inputs.dry_run != true &&
-      github.event.inputs.dry_run != 'true'
+      needs.verify-and-build.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: write
     steps:
       - name: Checkout CHANGELOG.md
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -231,15 +362,17 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Download verified release assets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: droidxray-release-assets-${{ needs.verify-and-build.outputs.version }}
+          artifact-ids: ${{ needs.verify-and-build.outputs.artifact_id }}
+          digest-mismatch: error
           path: ${{ runner.temp }}/release-assets
 
       - name: Verify asset checksums & extract release notes from CHANGELOG.md
         env:
           RELEASE_VERSION: ${{ needs.verify-and-build.outputs.version }}
           RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
+          MAVEN_SIGNED: ${{ needs.verify-and-build.outputs.maven_signed }}
         run: |
           set -euo pipefail
           (cd "$RUNNER_TEMP/release-assets" && sha256sum --check SHA256SUMS.txt)
@@ -251,6 +384,7 @@ jobs:
 
           version = os.environ["RELEASE_VERSION"]
           tag = os.environ["RELEASE_TAG"]
+          maven_signed = os.environ.get("MAVEN_SIGNED", "false") == "true"
           sums = (pathlib.Path(os.environ["RUNNER_TEMP"]) / "release-assets" / "SHA256SUMS.txt").read_text(encoding="utf-8").strip()
           changelog = pathlib.Path("CHANGELOG.md")
           notes = ""
@@ -274,52 +408,100 @@ jobs:
           if not notes:
               notes = f"Release `{tag}`."
 
-          body = f"{notes}\n\n### SHA-256 Checksums\n\n```text\n{sums}\n```\n"
+          signing_notice = ""
+          if not maven_signed:
+              signing_notice = (
+                  "\n\n> [!WARNING]\n"
+                  f"> `maven-central-staging-{version}.zip` was built with `REQUIRE_MAVEN_SIGNING=false` "
+                  "(`maven_signed=false`) and omits PGP `.asc` signatures; it cannot be uploaded directly to Sonatype Central Portal."
+              )
+
+          body = f"{notes}{signing_notice}\n\n### SHA-256 Checksums\n\n```text\n{sums}\n```\n"
           (pathlib.Path(os.environ["RUNNER_TEMP"]) / "release-notes.md").write_text(body, encoding="utf-8")
           PY
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.verify-and-build.outputs.tag }}
-          name: DroidXRay ${{ needs.verify-and-build.outputs.tag }}
-          body_path: ${{ runner.temp }}/release-notes.md
-          prerelease: ${{ contains(needs.verify-and-build.outputs.version, '-') }}
-          fail_on_unmatched_files: true
-          files: |
-            ${{ runner.temp }}/release-assets/droidxray-${{ needs.verify-and-build.outputs.version }}.aar
-            ${{ runner.temp }}/release-assets/droidxray-${{ needs.verify-and-build.outputs.version }}.pom
-            ${{ runner.temp }}/release-assets/droidxray-noop-${{ needs.verify-and-build.outputs.version }}.aar
-            ${{ runner.temp }}/release-assets/droidxray-noop-${{ needs.verify-and-build.outputs.version }}.pom
-            ${{ runner.temp }}/release-assets/maven-central-staging-${{ needs.verify-and-build.outputs.version }}.zip
-            ${{ runner.temp }}/release-assets/droidxray-bridge.mjs
-            ${{ runner.temp }}/release-assets/${{ needs.verify-and-build.outputs.npm_tarball }}
-            ${{ runner.temp }}/release-assets/SHA256SUMS.txt
+      - name: Publish GitHub Release via gh CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.verify-and-build.outputs.version }}
+          RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
+          NPM_TARBALL: ${{ needs.verify-and-build.outputs.npm_tarball }}
+        run: |
+          set -euo pipefail
+          ASSETS=(
+            "$RUNNER_TEMP/release-assets/droidxray-$RELEASE_VERSION.aar"
+            "$RUNNER_TEMP/release-assets/droidxray-$RELEASE_VERSION.pom"
+            "$RUNNER_TEMP/release-assets/droidxray-noop-$RELEASE_VERSION.aar"
+            "$RUNNER_TEMP/release-assets/droidxray-noop-$RELEASE_VERSION.pom"
+            "$RUNNER_TEMP/release-assets/maven-central-staging-$RELEASE_VERSION.zip"
+            "$RUNNER_TEMP/release-assets/droidxray-bridge.mjs"
+            "$RUNNER_TEMP/release-assets/$NPM_TARBALL"
+            "$RUNNER_TEMP/release-assets/SHA256SUMS.txt"
+          )
+
+          for asset in "${ASSETS[@]}"; do
+            if [ ! -s "$asset" ]; then
+              echo "Missing or empty release asset: $asset" >&2
+              exit 1
+            fi
+          done
+
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            EDIT_FLAGS=()
+            if [[ "$RELEASE_VERSION" == *-* ]]; then
+              EDIT_FLAGS+=(--prerelease)
+            else
+              EDIT_FLAGS+=(--prerelease=false)
+            fi
+            gh release edit "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "DroidXRay $RELEASE_TAG" \
+              --notes-file "$RUNNER_TEMP/release-notes.md" \
+              "${EDIT_FLAGS[@]}"
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+          else
+            CREATE_FLAGS=()
+            if [[ "$RELEASE_VERSION" == *-* ]]; then
+              CREATE_FLAGS+=(--prerelease)
+            fi
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "DroidXRay $RELEASE_TAG" \
+              --notes-file "$RUNNER_TEMP/release-notes.md" \
+              "${CREATE_FLAGS[@]}"
+          fi
 
   publish-npm:
     name: Publish @droidxray/mcp-stdio-bridge to npm
     needs: [verify-and-build]
     if: >-
+      !github.event.repository.fork &&
+      github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidMCP') &&
       startsWith(github.ref, 'refs/tags/v') &&
-      inputs.dry_run != true &&
-      github.event.inputs.dry_run != 'true' &&
+      needs.verify-and-build.outputs.should_publish == 'true' &&
       (vars.ENABLE_NPM_PUBLISH == 'true' || needs.verify-and-build.outputs.npm_publish_enabled == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      actions: read
       id-token: write
       contents: read
     steps:
       - name: Download verified release assets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: droidxray-release-assets-${{ needs.verify-and-build.outputs.version }}
+          artifact-ids: ${{ needs.verify-and-build.outputs.artifact_id }}
+          digest-mismatch: error
           path: ${{ runner.temp }}/release-assets
 
       - name: Setup Node.js 24 (npm OIDC & provenance support)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+          package-manager-cache: false
 
       - name: Publish verified tarball to npm with provenance
         working-directory: ${{ runner.temp }}/release-assets
@@ -332,7 +514,15 @@ jobs:
           PRIVATE_REPO: ${{ github.event.repository.private }}
         run: |
           set -euo pipefail
+          [[ -f "$TARBALL" && ! -L "$TARBALL" ]] || exit 1
           printf '%s  %s\n' "$EXPECTED_SHA256" "$TARBALL" | sha256sum --check -
+
+          tar -xOzf "$TARBALL" package/package.json | jq -e --arg v "$VERSION" '
+            .name == "@droidxray/mcp-stdio-bridge" and
+            .version == $v and
+            .dependencies == null and
+            .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}
+          ' >/dev/null
 
           INTEGRITY="sha512-$(openssl dgst -sha512 -binary "$TARBALL" | openssl base64 -A)"
           REGISTRY="https://registry.npmjs.org"
@@ -373,7 +563,13 @@ jobs:
 
           rm -f "$HOME/.npmrc"
 
-      - name: Post-publish registry consumer verification
+      - name: Setup Node.js 22 for minimum-engine registry consumer verification
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Post-publish registry consumer verification on Node 22
         env:
           VERSION: ${{ needs.verify-and-build.outputs.version }}
         run: |
@@ -381,11 +577,11 @@ jobs:
           CONSUMER_DIR="$(mktemp -d /tmp/droidxray-npm-consumer-XXXXXX)"
           trap 'rm -rf "$CONSUMER_DIR"' EXIT
           cd "$CONSUMER_DIR"
-          npm init -y >/dev/null
+          printf '%s\n' '{"private":true,"type":"module"}' > package.json
 
           INSTALLED=0
           for delay in 2 5 10 20 30 30 30 30; do
-            if npm install --no-audit --no-fund --ignore-scripts "@droidxray/mcp-stdio-bridge@$VERSION"; then
+            if npm install --prefer-online --registry=https://registry.npmjs.org/ --engine-strict --no-audit --no-fund --ignore-scripts "@droidxray/mcp-stdio-bridge@$VERSION"; then
               INSTALLED=1
               break
             fi
@@ -398,4 +594,7 @@ jobs:
           fi
 
           test "$(./node_modules/.bin/droidxray-bridge --version)" = "$VERSION"
-          ./node_modules/.bin/droidxray-bridge --help | grep -q -- "--url"
+          HELP_OUT="$(./node_modules/.bin/droidxray-bridge --help)"
+          for flag in "--url" "--serial" "--token" "--no-adb" "--retry-window-ms" "--adb-bin"; do
+            printf '%s\n' "$HELP_OUT" | grep -q -- "$flag"
+          done
