@@ -1,155 +1,31 @@
-import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
-  IconChevronDown,
   IconChevronRight,
   IconLayers,
   IconRefresh,
   IconSearch,
+  IconX,
 } from "../../components/Icons";
 import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { TripleSplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
-import type { DroidXRayRpcClient, UiDumpResponse, UiNode } from "../../transport";
-import { flattenUiNodes, UiWireframeCanvas } from "./UiWireframeCanvas";
-
-function nodeLabel(node: UiNode): string {
-  if (node.role) {
-    return node.role;
-  }
-  if (node.className) {
-    const parts = node.className.split(".");
-    return parts[parts.length - 1] ?? node.className;
-  }
-  return node.framework === "compose" ? "ComposeNode" : "View";
-}
-
-function matchesSearch(node: UiNode, query: string): boolean {
-  if (!query) {
-    return true;
-  }
-  const q = query.toLowerCase();
-  return [
-    node.text,
-    node.testTag,
-    node.resourceId,
-    node.className,
-    node.role,
-    node.contentDescription,
-  ]
-    .filter((v): v is string => typeof v === "string" && v.length > 0)
-    .some((v) => v.toLowerCase().includes(q));
-}
-
-function subtreeMatches(node: UiNode, query: string): boolean {
-  if (matchesSearch(node, query)) {
-    return true;
-  }
-  return (node.children ?? []).some((child) => subtreeMatches(child, query));
-}
-
-function UiTreeItem({
-  node,
-  nodeKey,
-  depth,
-  query,
-  collapsed,
-  selectedKey,
-  hoveredKey,
-  onToggle,
-  onSelect,
-  onHover,
-}: {
-  node: UiNode;
-  nodeKey: string;
-  depth: number;
-  query: string;
-  collapsed: Record<string, boolean>;
-  selectedKey: string | null;
-  hoveredKey: string | null;
-  onToggle: (key: string) => void;
-  onSelect: (key: string) => void;
-  onHover: (key: string | null) => void;
-}) {
-  const { t } = useI18n();
-  if (query && !subtreeMatches(node, query)) {
-    return null;
-  }
-  const children = node.children ?? [];
-  const hasChildren = children.length > 0;
-  const isCollapsed = !!collapsed[nodeKey] && !query;
-  const isSelected = nodeKey === selectedKey;
-  const isHovered = nodeKey === hoveredKey;
-  const isCompose = node.framework === "compose";
-
-  return (
-    <div>
-      <div
-        style={{ paddingLeft: `${depth * 14 + 6}px` }}
-        class={`flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono-tabular text-[11px] transition ${
-          isSelected
-            ? "border-[var(--dm-selected-border)] bg-[var(--dm-selected)] text-[var(--dm-accent-text)]"
-            : isHovered
-              ? "border-transparent bg-[var(--dm-hover)] dm-text"
-              : "border-transparent dm-text-secondary hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
-        }`}
-      >
-        {hasChildren ? (
-          <button
-            type="button"
-            onClick={() => onToggle(nodeKey)}
-            aria-label={isCollapsed ? t("ui.expandNode") : t("ui.collapseNode")}
-            class="rounded p-0.5 dm-text-muted hover:text-[var(--dm-text)]"
-          >
-            {isCollapsed ? <IconChevronRight size={11} /> : <IconChevronDown size={11} />}
-          </button>
-        ) : (
-          <span class="w-4 shrink-0" />
-        )}
-
-        <button
-          type="button"
-          onClick={() => onSelect(nodeKey)}
-          onMouseEnter={() => onHover(nodeKey)}
-          onMouseLeave={() => onHover(null)}
-          class="flex flex-1 items-center gap-1.5 min-w-0 py-0.5 text-left focus:outline-none"
-        >
-          <Badge tone={isCompose ? "info" : "success"}>{isCompose ? "compose" : "view"}</Badge>
-          <span class="shrink-0 font-semibold dm-text">{nodeLabel(node)}</span>
-
-          {node.testTag && <Badge tone="purple">#{node.testTag}</Badge>}
-          {node.resourceId && <Badge tone="neutral">@id/{node.resourceId}</Badge>}
-          {node.text && (
-            <span class="truncate text-[var(--dm-success-text)]" title={node.text}>
-              &ldquo;{node.text}&rdquo;
-            </span>
-          )}
-        </button>
-      </div>
-
-      {hasChildren && !isCollapsed && (
-        <div>
-          {children.map((child, idx) => (
-            <UiTreeItem
-              key={`${nodeKey}.${idx}`}
-              node={child}
-              nodeKey={`${nodeKey}.${idx}`}
-              depth={depth + 1}
-              query={query}
-              collapsed={collapsed}
-              selectedKey={selectedKey}
-              hoveredKey={hoveredKey}
-              onToggle={onToggle}
-              onSelect={onSelect}
-              onHover={onHover}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+import type { DroidXRayRpcClient, UiDumpResponse } from "../../transport";
+import { UiNodePropertiesPane } from "./UiNodePropertiesPane";
+import { UiTreePane } from "./UiTreePane";
+import { UiWireframeCanvas } from "./UiWireframeCanvas";
+import {
+  ancestorKeysOf,
+  buildBreadcrumbPath,
+  buildSearchState,
+  buildVisibleKeyList,
+  collectParentKeys,
+  flattenUiNodes,
+  shortNodeTitle,
+  uiMl,
+} from "./uiTreeHelpers";
 
 export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [onlyVisible, setOnlyVisible] = useState(true);
   const [includeComposeUnmerged, setIncludeComposeUnmerged] = useState(false);
   const [maxDepth, setMaxDepth] = useState(18);
@@ -162,6 +38,8 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [scrollTick, setScrollTick] = useState(0);
+  const breadcrumbRef = useRef<HTMLElement | null>(null);
 
   const capture = useCallback(async () => {
     setLoading(true);
@@ -172,6 +50,7 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
         includeComposeUnmerged,
       });
       setSnapshot(res);
+      setCollapsed({});
       setSelectedKey(res.roots.length > 0 ? "0" : null);
       setError(null);
     } catch (err) {
@@ -185,15 +64,70 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
     void capture();
   }, [capture]);
 
-  const flatNodes = useMemo(
-    () => (snapshot ? flattenUiNodes(snapshot.roots ?? []) : []),
-    [snapshot],
+  const roots = snapshot?.roots ?? [];
+  const flatNodes = useMemo(() => flattenUiNodes(roots), [roots]);
+
+  const nodeMap = useMemo(() => {
+    const map = new Map<string, (typeof flatNodes)[number]>();
+    for (const item of flatNodes) map.set(item.key, item);
+    return map;
+  }, [flatNodes]);
+
+  const searchState = useMemo(() => buildSearchState(roots, search), [roots, search]);
+  const visibleKeys = useMemo(
+    () => buildVisibleKeyList(roots, collapsed, searchState?.visibleSubtreeKeys ?? null),
+    [roots, collapsed, searchState],
+  );
+  const selectedNode = useMemo(
+    () => (selectedKey ? (nodeMap.get(selectedKey)?.node ?? null) : null),
+    [nodeMap, selectedKey],
+  );
+  const breadcrumbs = useMemo(
+    () => buildBreadcrumbPath(nodeMap, selectedKey),
+    [nodeMap, selectedKey],
   );
 
-  const selectedNode = useMemo(
-    () => flatNodes.find((n) => n.key === selectedKey)?.node ?? null,
-    [flatNodes, selectedKey],
-  );
+  useEffect(() => {
+    const nav = breadcrumbRef.current;
+    if (nav && selectedKey) nav.scrollLeft = nav.scrollWidth;
+  }, [selectedKey]);
+
+  const selectAndReveal = useCallback((key: string) => {
+    const ancestors = ancestorKeysOf(key);
+    if (ancestors.length > 0) {
+      setCollapsed((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const anc of ancestors) {
+          if (next[anc]) {
+            delete next[anc];
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }
+    setSelectedKey(key);
+    setScrollTick((n) => n + 1);
+  }, []);
+
+  const expandAll = useCallback(() => setCollapsed({}), []);
+  const collapseAll = useCallback(() => {
+    const next: Record<string, boolean> = {};
+    for (const k of collectParentKeys(roots)) next[k] = true;
+    setCollapsed(next);
+  }, [roots]);
+
+  const setNodeCollapsed = useCallback((key: string, nextCollapsed: boolean) => {
+    setCollapsed((prev) => {
+      if (nextCollapsed) return { ...prev, [key]: true };
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
+  const requestScroll = useCallback(() => setScrollTick((n) => n + 1), []);
 
   return (
     <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-bg)]">
@@ -252,29 +186,50 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
           </label>
         </div>
 
-        <div class="relative">
-          <IconSearch size={12} class="pointer-events-none absolute left-2.5 top-2 dm-text-muted" />
-          <input
-            type="text"
-            value={search}
-            onInput={(e) => setSearch((e.currentTarget as HTMLInputElement).value)}
-            placeholder={t("ui.searchPlaceholder")}
-            class="dm-input w-60 py-1 pl-7 pr-2 font-mono-tabular text-xs"
-          />
+        <div class="flex items-center gap-1.5">
+          {searchState && (
+            <Badge tone={searchState.matchCount > 0 ? "warning" : "neutral"}>
+              {uiMl(locale, "matches", { count: searchState.matchCount })}
+            </Badge>
+          )}
+          <div class="relative">
+            <IconSearch
+              size={12}
+              class="pointer-events-none absolute left-2.5 top-2 dm-text-muted"
+            />
+            <input
+              type="text"
+              value={search}
+              onInput={(e) => setSearch((e.currentTarget as HTMLInputElement).value)}
+              placeholder={t("ui.searchPlaceholder")}
+              class="dm-input w-60 py-1 pl-7 pr-7 font-mono-tabular text-xs"
+            />
+            {search.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                title={t("common.close")}
+                aria-label={t("common.close")}
+                class="absolute right-1.5 top-1.5 rounded p-0.5 dm-text-muted transition hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
+              >
+                <IconX size={12} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Snapshot Summary Strip */}
       {snapshot && (
         <div class="dm-subbar flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-1.5 font-mono-tabular text-[11px]">
-          <div class="flex items-center gap-2 min-w-0">
+          <div class="flex min-w-0 items-center gap-2">
             <IconLayers size={12} class="shrink-0 text-[var(--dm-info-dot)]" />
             <span class="truncate font-medium dm-text">
               {snapshot.foregroundActivity ?? t("ui.noForegroundActivity")}
             </span>
             {snapshot.composeDetected && <Badge tone="info">{t("ui.composeDetected")}</Badge>}
           </div>
-          <div class="flex items-center gap-3 shrink-0">
+          <div class="flex shrink-0 items-center gap-3">
             <span>{t("ui.nodesCount", { count: snapshot.totalNodes })}</span>
             <span class="font-medium text-[var(--dm-success-text)]">
               {t("ui.captureMs", { ms: snapshot.captureDurationMs })}
@@ -283,127 +238,89 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
         </div>
       )}
 
+      {/* Clickable Ancestor Breadcrumb Strip */}
+      {breadcrumbs.length > 0 && (
+        <nav
+          ref={breadcrumbRef}
+          aria-label="Node ancestor path"
+          class="flex shrink-0 items-center gap-1 overflow-x-auto whitespace-nowrap border-b dm-border bg-[var(--dm-surface)] px-3.5 py-1 font-mono-tabular text-[11px]"
+        >
+          {breadcrumbs.map((seg, idx) => {
+            const isLast = idx === breadcrumbs.length - 1;
+            return (
+              <span key={seg.key} class="inline-flex shrink-0 items-center gap-1">
+                {idx > 0 && <IconChevronRight size={10} class="dm-text-muted" />}
+                <button
+                  type="button"
+                  onClick={() => selectAndReveal(seg.key)}
+                  onMouseEnter={() => setHoveredKey(seg.key)}
+                  onMouseLeave={() => setHoveredKey(null)}
+                  class={`rounded px-1.5 py-0.5 transition ${
+                    isLast
+                      ? "bg-[var(--dm-selected)] font-semibold text-[var(--dm-accent-text)]"
+                      : "dm-text-secondary hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
+                  }`}
+                >
+                  {shortNodeTitle(seg.node)}
+                </button>
+              </span>
+            );
+          })}
+        </nav>
+      )}
+
       {error && (
         <div class="p-3 pb-0">
           <ErrorBanner message={error} onDismiss={() => setError(null)} />
         </div>
       )}
 
-      {/* Main Split: Tree + Wireframe + Node Inspector */}
-      {!snapshot || snapshot.roots.length === 0 ? (
+      {/* Main 3-Column Drag-Resizable Split: Tree + Wireframe + Node Inspector */}
+      {!snapshot || roots.length === 0 ? (
         <div class="p-6">
           <EmptyState title={t("ui.emptyTitle")} description={t("ui.emptyDesc")} />
         </div>
       ) : (
-        <div class="grid flex-1 overflow-hidden lg:grid-cols-12">
-          {/* Interactive Tree */}
-          <div class="overflow-auto border-r dm-border bg-[var(--dm-surface)] p-2 space-y-0.5 lg:col-span-5">
-            {snapshot.roots.map((root, idx) => (
-              <UiTreeItem
-                key={String(idx)}
-                node={root}
-                nodeKey={String(idx)}
-                depth={0}
-                query={search.trim()}
-                collapsed={collapsed}
-                selectedKey={selectedKey}
-                hoveredKey={hoveredKey}
-                onToggle={(k) => setCollapsed((prev) => ({ ...prev, [k]: !prev[k] }))}
-                onSelect={setSelectedKey}
-                onHover={setHoveredKey}
-              />
-            ))}
-          </div>
-
-          {/* Wireframe Bounds Canvas */}
-          <div class="overflow-hidden border-r dm-border lg:col-span-4">
+        <TripleSplitPane
+          storageKey="ui-inspector"
+          defaultLeftRatio={0.4}
+          defaultRightRatio={0.26}
+          minLeftPx={220}
+          minCenterPx={240}
+          minRightPx={200}
+          collapsibleLeft
+          collapsibleRight
+          class="min-h-0 flex-1"
+          left={
+            <UiTreePane
+              roots={roots}
+              totalCount={flatNodes.length}
+              nodeMap={nodeMap}
+              visibleKeys={visibleKeys}
+              searchState={searchState}
+              collapsed={collapsed}
+              selectedKey={selectedKey}
+              hoveredKey={hoveredKey}
+              scrollTick={scrollTick}
+              onExpandAll={expandAll}
+              onCollapseAll={collapseAll}
+              onSetNodeCollapsed={setNodeCollapsed}
+              onSelect={setSelectedKey}
+              onHover={setHoveredKey}
+              onRequestScroll={requestScroll}
+            />
+          }
+          center={
             <UiWireframeCanvas
               flatNodes={flatNodes}
               selectedKey={selectedKey}
               hoveredKey={hoveredKey}
-              onSelect={setSelectedKey}
+              onSelect={selectAndReveal}
               onHover={setHoveredKey}
             />
-          </div>
-
-          {/* Node Property Inspector */}
-          <div class="dm-sidebar-pane overflow-y-auto p-3 lg:col-span-3">
-            <h3 class="dm-section-title mb-2.5 border-b dm-border pb-1.5">
-              {t("ui.nodeProperties")}
-            </h3>
-            {!selectedNode ? (
-              <div class="text-xs dm-text-muted">{t("ui.selectNodeHint")}</div>
-            ) : (
-              <dl class="space-y-2.5 font-mono-tabular text-[11px]">
-                <div>
-                  <dt class="text-[10px] font-medium dm-text-muted">{t("ui.frameworkType")}</dt>
-                  <dd class="mt-0.5 flex items-center gap-1.5 dm-text">
-                    <Badge tone={selectedNode.framework === "compose" ? "info" : "success"}>
-                      {selectedNode.framework}
-                    </Badge>
-                    <span class="break-all font-medium">
-                      {selectedNode.role || selectedNode.className || "—"}
-                    </span>
-                  </dd>
-                </div>
-                {selectedNode.testTag && (
-                  <div>
-                    <dt class="text-[10px] font-medium dm-text-muted">testTag</dt>
-                    <dd class="mt-0.5 break-all text-[var(--dm-purple-text)]">
-                      {selectedNode.testTag}
-                    </dd>
-                  </div>
-                )}
-                {selectedNode.resourceId && (
-                  <div>
-                    <dt class="text-[10px] font-medium dm-text-muted">resourceId</dt>
-                    <dd class="mt-0.5 break-all text-[var(--dm-info-text)]">
-                      {selectedNode.resourceId}
-                    </dd>
-                  </div>
-                )}
-                {selectedNode.text && (
-                  <div>
-                    <dt class="text-[10px] font-medium dm-text-muted">text</dt>
-                    <dd class="dm-code mt-0.5 p-1.5 break-all text-[var(--dm-success-text)]">
-                      {selectedNode.text}
-                    </dd>
-                  </div>
-                )}
-                {selectedNode.contentDescription && (
-                  <div>
-                    <dt class="text-[10px] font-medium dm-text-muted">contentDescription</dt>
-                    <dd class="mt-0.5 break-all dm-text">{selectedNode.contentDescription}</dd>
-                  </div>
-                )}
-                <div>
-                  <dt class="text-[10px] font-medium dm-text-muted">{t("ui.screenBounds")}</dt>
-                  <dd class="mt-0.5 dm-text">
-                    {selectedNode.bounds ? `[${selectedNode.bounds.join(", ")}]` : "—"}
-                    {selectedNode.bounds && (
-                      <span class="ml-1.5 dm-text-muted">
-                        ({selectedNode.bounds[2] - selectedNode.bounds[0]}×
-                        {selectedNode.bounds[3] - selectedNode.bounds[1]})
-                      </span>
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt class="text-[10px] font-medium dm-text-muted">{t("ui.stateFlags")}</dt>
-                  <dd class="mt-1 flex flex-wrap gap-1">
-                    {selectedNode.visible && <Badge tone="success">{t("ui.flagVisible")}</Badge>}
-                    {selectedNode.clickable && <Badge tone="info">{t("ui.flagClickable")}</Badge>}
-                    {selectedNode.enabled !== false && (
-                      <Badge tone="neutral">{t("ui.flagEnabled")}</Badge>
-                    )}
-                    {selectedNode.selected && <Badge tone="warning">{t("ui.flagSelected")}</Badge>}
-                    {selectedNode.focused && <Badge tone="purple">{t("ui.flagFocused")}</Badge>}
-                  </dd>
-                </div>
-              </dl>
-            )}
-          </div>
-        </div>
+          }
+          right={<UiNodePropertiesPane node={selectedNode} />}
+        />
       )}
     </div>
   );
