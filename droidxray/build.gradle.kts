@@ -2,6 +2,7 @@ import com.android.build.api.variant.HostTestBuilder
 import io.droidxray.buildlogic.BuildWebConsoleTask
 import io.droidxray.buildlogic.VerifyWebConsoleSizeTask
 import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.util.zip.CRC32
 import java.util.zip.Deflater
@@ -131,7 +132,13 @@ class RepackAarWithSolidClassesJarAction(
                     ZipFile(classesJarSource).use { srcJar ->
                         val entries = srcJar.entries().toList().sortedBy { it.name }
                         for (entry in entries) {
-                            val data = srcJar.getInputStream(entry).use { it.readBytes() }
+                            val rawData = srcJar.getInputStream(entry).use { it.readBytes() }
+                            val data =
+                                if (entry.name.startsWith("io/droidxray/internal/r8/") && entry.name.endsWith(".class")) {
+                                    stripObfuscatedDebugAttributes(rawData)
+                                } else {
+                                    rawData
+                                }
                             val storedEntry =
                                 ZipEntry(entry.name).apply {
                                     method = ZipEntry.STORED
@@ -179,6 +186,132 @@ class RepackAarWithSolidClassesJarAction(
         }
         check(tempAar.renameTo(aarFile)) { "Failed to replace ${aarFile.absolutePath}" }
     }
+
+    /**
+     * Strips optional JVM debug attributes (`LineNumberTable`, `LocalVariableTable`,
+     * `LocalVariableTypeTable`, `SourceFile`, `SourceDebugExtension`) from obfuscated
+     * `io.droidxray.internal.r8.*` class bytecode emitted by R8, saving ~30 KB in the final AAR
+     * while leaving all 6 public API classes and `DroidXRayInitializer` completely untouched.
+     */
+    private fun stripObfuscatedDebugAttributes(data: ByteArray): ByteArray {
+        if (data.size < 10 || readU4(data, 0) != 0xCAFEBABE.toInt()) {
+            return data
+        }
+        val cpCount = readU2(data, 8)
+        val cp = arrayOfNulls<String>(cpCount)
+        var pos = 10
+        var i = 1
+        while (i < cpCount) {
+            if (pos >= data.size) return data
+            when (data[pos++].toInt() and 0xFF) {
+                1 -> {
+                    val len = readU2(data, pos)
+                    pos += 2
+                    cp[i] = String(data, pos, len, Charsets.UTF_8)
+                    pos += len
+                }
+                3, 4, 9, 10, 11, 12, 17, 18 -> pos += 4
+                5, 6 -> {
+                    pos += 8
+                    i += 1
+                }
+                7, 8, 16, 19, 20 -> pos += 2
+                15 -> pos += 3
+                else -> return data
+            }
+            i += 1
+        }
+        val out = ByteArrayOutputStream(data.size)
+        val dos = DataOutputStream(out)
+        val ifacesCount = readU2(data, pos + 6)
+        val headerEnd = pos + 8 + ifacesCount * 2
+        dos.write(data, 0, headerEnd)
+        pos = headerEnd
+
+        val codeDrop = setOf("LineNumberTable", "LocalVariableTable", "LocalVariableTypeTable")
+        val classDrop = setOf("SourceFile", "SourceDebugExtension")
+        repeat(2) {
+            val memberCount = readU2(data, pos)
+            pos += 2
+            dos.writeShort(memberCount)
+            repeat(memberCount) {
+                dos.write(data, pos, 6)
+                pos += 6
+                pos = writeFilteredAttributes(data, pos, cp, codeDrop, dos, recurseCode = true)
+            }
+        }
+        pos = writeFilteredAttributes(data, pos, cp, classDrop, dos, recurseCode = false)
+        return if (pos == data.size) out.toByteArray() else data
+    }
+
+    private fun writeFilteredAttributes(
+        data: ByteArray,
+        startPos: Int,
+        cp: Array<String?>,
+        dropNames: Set<String>,
+        out: DataOutputStream,
+        recurseCode: Boolean,
+    ): Int {
+        var pos = startPos
+        val count = readU2(data, pos)
+        pos += 2
+        val kept = ArrayList<Pair<Int, ByteArray>>(count)
+        repeat(count) {
+            val nameIdx = readU2(data, pos)
+            val length = readU4(data, pos + 2)
+            val bodyStart = pos + 6
+            pos = bodyStart + length
+            val name = cp.getOrNull(nameIdx)
+            if (name == null || name !in dropNames) {
+                val body =
+                    if (recurseCode && name == "Code") {
+                        filterCodeAttribute(data, bodyStart, length, cp, dropNames)
+                    } else {
+                        data.copyOfRange(bodyStart, bodyStart + length)
+                    }
+                kept.add(nameIdx to body)
+            }
+        }
+        out.writeShort(kept.size)
+        for ((nameIdx, body) in kept) {
+            out.writeShort(nameIdx)
+            out.writeInt(body.size)
+            out.write(body)
+        }
+        return pos
+    }
+
+    private fun filterCodeAttribute(
+        data: ByteArray,
+        bodyStart: Int,
+        length: Int,
+        cp: Array<String?>,
+        dropNames: Set<String>,
+    ): ByteArray {
+        val codeLength = readU4(data, bodyStart + 4)
+        val excPos = bodyStart + 8 + codeLength
+        val excCount = readU2(data, excPos)
+        val subAttrPos = excPos + 2 + excCount * 8
+        val codeOut = ByteArrayOutputStream(length)
+        val dos = DataOutputStream(codeOut)
+        dos.write(data, bodyStart, subAttrPos - bodyStart)
+        writeFilteredAttributes(data, subAttrPos, cp, dropNames, dos, recurseCode = false)
+        return codeOut.toByteArray()
+    }
+
+    private fun readU2(
+        data: ByteArray,
+        offset: Int,
+    ): Int = ((data[offset].toInt() and 0xFF) shl 8) or (data[offset + 1].toInt() and 0xFF)
+
+    private fun readU4(
+        data: ByteArray,
+        offset: Int,
+    ): Int =
+        ((data[offset].toInt() and 0xFF) shl 24) or
+            ((data[offset + 1].toInt() and 0xFF) shl 16) or
+            ((data[offset + 2].toInt() and 0xFF) shl 8) or
+            (data[offset + 3].toInt() and 0xFF)
 }
 
 val minifiedReleaseClassesJar =

@@ -4,6 +4,7 @@ import android.os.Process
 import io.droidxray.DroidXRayConfig
 import io.droidxray.internal.console.ConsoleDbDownloadHandler
 import io.droidxray.internal.console.ConsoleFilesHttpHandler
+import io.droidxray.internal.console.ConsoleUiScreenshotHandler
 import io.droidxray.internal.mcp.McpTool
 import io.droidxray.internal.mcp.McpToolRegistry
 import io.droidxray.internal.mcp.McpToolResult
@@ -22,6 +23,7 @@ import io.droidxray.internal.probes.overview.AppOverviewTool
 import io.droidxray.internal.probes.overview.OverviewRuntimeState
 import io.droidxray.internal.probes.sqlite.SqliteProbeModule
 import io.droidxray.internal.probes.ui.UiProbeModule
+import io.droidxray.internal.probes.ui.UiScreenshotPayload
 import io.droidxray.internal.server.ConsoleAssetSource
 import io.droidxray.internal.server.McpServerConfig
 import io.droidxray.internal.server.McpServerHost
@@ -74,6 +76,8 @@ internal class DroidXRayRuntimeEngine(
             get() = SandboxRootsProvider.fromDirectories(filesDir = null, cacheDir = cacheDir)
         val databaseFileResolver: (String) -> File?
             get() = { null }
+        val captureUiScreenshot: (maxWidth: Int, quality: Int) -> UiScreenshotPayload?
+            get() = { _, _ -> null }
 
         fun createSqliteProbeModule(registeredDatabasesProvider: () -> Map<String, Any>): SqliteProbeModule =
             SqliteProbeModule(context = null, registeredDatabasesProvider = registeredDatabasesProvider)
@@ -279,6 +283,7 @@ internal class DroidXRayRuntimeEngine(
             ensureBuiltInToolsLocked(env, crashStore)
             val filesHandler = ConsoleFilesHttpHandler(env.sandboxRootsProvider)
             val dbDownloadHandler = ConsoleDbDownloadHandler(env.databaseFileResolver)
+            val uiScreenshotHandler = ConsoleUiScreenshotHandler(env.captureUiScreenshot)
 
             val existingConfig = serverHost.currentConfig
             val configChanged =
@@ -292,9 +297,23 @@ internal class DroidXRayRuntimeEngine(
             val boundPort =
                 when {
                     !serverHost.isAlive() && existingConfig == null ->
-                        serverHost.start(desired, env.assetSource, toolRegistry, filesHandler, dbDownloadHandler)
+                        serverHost.start(
+                            desired,
+                            env.assetSource,
+                            toolRegistry,
+                            filesHandler,
+                            dbDownloadHandler,
+                            uiScreenshotHandler,
+                        )
                     configChanged ->
-                        serverHost.restart(desired, env.assetSource, toolRegistry, filesHandler, dbDownloadHandler)
+                        serverHost.restart(
+                            desired,
+                            env.assetSource,
+                            toolRegistry,
+                            filesHandler,
+                            dbDownloadHandler,
+                            uiScreenshotHandler,
+                        )
                     !serverHost.isAlive() ->
                         // Self-heal without overriding existing config so McpServerHost preserves LAN token.
                         serverHost.restart(
@@ -303,6 +322,7 @@ internal class DroidXRayRuntimeEngine(
                             registry = toolRegistry,
                             filesHandler = filesHandler,
                             dbDownloadHandler = dbDownloadHandler,
+                            uiScreenshotHandler = uiScreenshotHandler,
                         )
                     else -> McpServerHost.UNBOUND_PORT
                 }

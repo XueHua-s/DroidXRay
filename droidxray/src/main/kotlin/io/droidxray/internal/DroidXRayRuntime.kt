@@ -14,6 +14,8 @@ import io.droidxray.internal.probes.overview.AppOverviewTool
 import io.droidxray.internal.probes.overview.OverviewRuntimeState
 import io.droidxray.internal.probes.sqlite.SqliteProbeModule
 import io.droidxray.internal.probes.ui.UiProbeModule
+import io.droidxray.internal.probes.ui.UiScreenCapturer
+import io.droidxray.internal.probes.ui.UiScreenshotPayload
 import io.droidxray.internal.server.ConsoleAssetSource
 import io.droidxray.internal.startup.DroidXRayRuntimeEngine
 import io.droidxray.internal.startup.ForegroundActivityTracker
@@ -136,6 +138,15 @@ internal object DroidXRayRuntime {
 
         override val databaseFileResolver: (String) -> File? = { dbName ->
             ConsoleDbDownloadHandler.resolveAndroidDatabaseFile(appContext, dbName)
+        }
+
+        override val captureUiScreenshot: (Int, Int) -> UiScreenshotPayload? = { maxWidth, quality ->
+            val activity = foregroundActivityProvider()
+            if (activity != null) {
+                UiScreenCapturer.capture(activity, maxWidth, quality)
+            } else {
+                null
+            }
         }
 
         override fun createSqliteProbeModule(registeredDatabasesProvider: () -> Map<String, Any>): SqliteProbeModule =

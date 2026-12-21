@@ -193,6 +193,53 @@ class SecurityGuardTest {
         )
     }
 
+    @Test
+    fun `allows query token and bearer auth on GET ui screenshot in LAN mode and rejects invalid requests`() {
+        val lanPeer = InetAddress.getByName("192.168.1.50")
+        val token = "test-lan-token-123"
+
+        val validQuery =
+            sampleRequest(
+                method = "GET",
+                path = "/api/v1/ui/screenshot",
+                headers = mapOf("host" to "192.168.1.10:18080"),
+                queryParams = mapOf("maxWidth" to "540", "token" to token),
+            )
+        assertTrue(SecurityGuard.evaluate(validQuery, lanPeer, true, token) is SecurityDecision.Allow)
+
+        val validBearer =
+            sampleRequest(
+                method = "GET",
+                path = "/api/v1/ui/screenshot",
+                headers = mapOf("host" to "192.168.1.10:18080", "authorization" to "Bearer $token"),
+            )
+        assertTrue(SecurityGuard.evaluate(validBearer, lanPeer, true, token) is SecurityDecision.Allow)
+
+        val wrongQuery =
+            sampleRequest(
+                method = "GET",
+                path = "/api/v1/ui/screenshot",
+                headers = mapOf("host" to "192.168.1.10:18080"),
+                queryParams = mapOf("token" to "wrong"),
+            )
+        assertEquals(
+            401,
+            (SecurityGuard.evaluate(wrongQuery, lanPeer, true, token) as SecurityDecision.Reject).statusCode,
+        )
+
+        val postWithQueryToken =
+            sampleRequest(
+                method = "POST",
+                path = "/api/v1/ui/screenshot",
+                headers = mapOf("host" to "192.168.1.10:18080"),
+                queryParams = mapOf("token" to token),
+            )
+        assertEquals(
+            401,
+            (SecurityGuard.evaluate(postWithQueryToken, lanPeer, true, token) as SecurityDecision.Reject).statusCode,
+        )
+    }
+
     private fun sampleRequest(
         method: String = "POST",
         path: String,
