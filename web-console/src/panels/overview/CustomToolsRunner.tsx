@@ -6,24 +6,9 @@ import {
   JsonCodeBlock,
   TruncatedBanner,
 } from "../../components/ShellPrimitives";
+import { useI18n } from "../../i18n";
 import type { DroidMcpRpcClient, McpToolDescriptor, McpTruncatedEnvelope } from "../../transport";
-
-const BUILTIN_TOOLS = new Set([
-  "app_get_overview",
-  "logs_query_recent",
-  "network_list_recent",
-  "network_get_detail",
-  "network_upsert_mock_rule",
-  "network_remove_mock_rules",
-  "db_inspect_schema",
-  "db_execute_query",
-  "db_execute_mutation",
-  "kv_list_stores_and_keys",
-  "kv_mutate_entry",
-  "fs_list_or_read",
-  "fs_write_or_delete",
-  "ui_dump_hierarchy",
-]);
+import { BUILTIN_TOOL_SET } from "./mcpTopologyData";
 
 function buildDefaultArgs(schema?: Record<string, unknown>): string {
   const props = schema?.properties;
@@ -49,6 +34,7 @@ function buildDefaultArgs(schema?: Record<string, unknown>): string {
 }
 
 export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
+  const { t } = useI18n();
   const [tools, setTools] = useState<McpToolDescriptor[]>([]);
   const [loadingList, setLoadingList] = useState(false);
   const [selectedName, setSelectedName] = useState<string>("");
@@ -63,9 +49,9 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
     setLoadingList(true);
     try {
       const res = await rpc.listTools();
-      const custom = (res.tools ?? []).filter((t) => !BUILTIN_TOOLS.has(t.name));
+      const custom = (res.tools ?? []).filter((tool) => !BUILTIN_TOOL_SET.has(tool.name));
       setTools(custom);
-      if (custom.length > 0 && !custom.some((t) => t.name === selectedName)) {
+      if (custom.length > 0 && !custom.some((tool) => tool.name === selectedName)) {
         const first = custom[0];
         if (first) {
           setSelectedName(first.name);
@@ -84,7 +70,7 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
   }, [loadTools]);
 
   const selectedTool = useMemo(
-    () => tools.find((t) => t.name === selectedName) ?? null,
+    () => tools.find((tool) => tool.name === selectedName) ?? null,
     [tools, selectedName],
   );
 
@@ -104,11 +90,11 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
     try {
       const raw = argsText.trim() ? JSON.parse(argsText) : {};
       if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-        throw new Error("Arguments must be a JSON object");
+        throw new Error(t("customTools.argsMustBeObject"));
       }
       parsedArgs = raw as Record<string, unknown>;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid JSON arguments");
+      setError(err instanceof Error ? err.message : t("customTools.invalidJson"));
       return;
     }
 
@@ -129,7 +115,7 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
       }
     } catch (err) {
       setDurationMs(Math.round(performance.now() - start));
-      setError(err instanceof Error ? err.message : "Custom tool execution failed");
+      setError(err instanceof Error ? err.message : t("customTools.execFailed"));
       setResultText(null);
     } finally {
       setRunning(false);
@@ -137,29 +123,25 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
   };
 
   return (
-    <section class="rounded-md border border-[#1e2633] bg-[#0f131a]">
-      <div class="flex items-center justify-between gap-2 border-b border-[#1e2633] px-3.5 py-2.5">
+    <section class="dm-card overflow-hidden">
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--dm-border)] px-3.5 py-2.5">
         <div class="flex items-center gap-2">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-300">
-            Host Custom Tools
-          </h3>
-          <Badge tone={tools.length > 0 ? "cyan" : "zinc"}>{tools.length}</Badge>
+          <h3 class="dm-section-title">{t("customTools.title")}</h3>
+          <Badge tone={tools.length > 0 ? "info" : "neutral"}>{tools.length}</Badge>
         </div>
-        <button
-          type="button"
-          onClick={() => void loadTools()}
-          class="inline-flex items-center gap-1 rounded border border-[#2a3444] bg-[#151b26] px-2 py-1 text-[11px] text-zinc-300 hover:border-zinc-500"
-        >
+        <button type="button" onClick={() => void loadTools()} class="dm-btn px-2 py-1 text-[11px]">
           <IconRefresh size={12} class={loadingList ? "animate-spin" : ""} />
-          Reload
+          {t("common.reload")}
         </button>
       </div>
 
       {tools.length === 0 ? (
-        <div class="px-3.5 py-5 text-xs text-zinc-500">
-          No custom host tools registered. Expose app-specific debug actions via{" "}
-          <code class="font-mono-tabular text-zinc-300">DroidMcp.registerCustomTool(...)</code> to
-          invoke them from AI clients or this runner.
+        <div class="px-3.5 py-5 text-xs dm-text-muted">
+          {t("customTools.emptyPrefix")}{" "}
+          <code class="rounded border border-[var(--dm-border)] bg-[var(--dm-subtle)] px-1.5 py-0.5 font-mono-tabular text-[11px] dm-text">
+            DroidMcp.registerCustomTool(...)
+          </code>{" "}
+          {t("customTools.emptySuffix")}
         </div>
       ) : (
         <div class="grid gap-3 p-3.5 lg:grid-cols-12">
@@ -171,15 +153,15 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
                   key={tool.name}
                   type="button"
                   onClick={() => handleSelectTool(tool)}
-                  class={`w-full rounded border px-2.5 py-2 text-left transition ${
+                  class={`w-full rounded-md border px-2.5 py-2 text-left transition ${
                     active
-                      ? "border-cyan-500/45 bg-cyan-500/10 text-cyan-100"
-                      : "border-[#1e2633] bg-[#0b0e14] text-zinc-300 hover:border-[#2e3a4f]"
+                      ? "border-[var(--dm-selected-border)] bg-[var(--dm-selected)] dm-text"
+                      : "border-[var(--dm-border)] bg-[var(--dm-subtle)] dm-text-secondary hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
                   }`}
                 >
                   <div class="truncate font-mono-tabular text-xs font-medium">{tool.name}</div>
                   {tool.description && (
-                    <div class="mt-0.5 line-clamp-2 text-[11px] text-zinc-400">
+                    <div class="mt-0.5 line-clamp-2 text-[11px] dm-text-muted">
                       {tool.description}
                     </div>
                   )}
@@ -193,37 +175,37 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
               <>
                 <div class="flex items-center justify-between gap-2">
                   <div>
-                    <div class="font-mono-tabular text-xs font-semibold text-zinc-100">
+                    <div class="font-mono-tabular text-xs font-semibold dm-text">
                       {selectedTool.name}
                     </div>
                     {selectedTool.description && (
-                      <div class="text-[11px] text-zinc-400">{selectedTool.description}</div>
+                      <div class="text-[11px] dm-text-secondary">{selectedTool.description}</div>
                     )}
                   </div>
                   <button
                     type="button"
                     disabled={running}
                     onClick={() => void handleRun()}
-                    class="inline-flex items-center gap-1.5 rounded border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+                    class="dm-btn-primary px-3 py-1.5 text-xs"
                   >
                     <IconPlay size={12} />
-                    {running ? "Running..." : "Invoke Tool"}
+                    {running ? t("customTools.running") : t("customTools.invoke")}
                   </button>
                 </div>
 
                 <div>
                   <label
                     for="custom-tool-args"
-                    class="mb-1 block font-mono-tabular text-[10px] uppercase tracking-wider text-zinc-500"
+                    class="mb-1 block font-mono-tabular text-[10px] uppercase tracking-wider dm-text-muted"
                   >
-                    JSON Arguments
+                    {t("customTools.jsonArgs")}
                   </label>
                   <textarea
                     id="custom-tool-args"
                     rows={4}
                     value={argsText}
                     onInput={(e) => setArgsText((e.currentTarget as HTMLTextAreaElement).value)}
-                    class="w-full rounded border border-[#253042] bg-[#0a0c10] p-2.5 font-mono-tabular text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                    class="dm-input w-full p-2.5 font-mono-tabular text-xs"
                   />
                 </div>
 
@@ -231,10 +213,12 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
                 {truncated && <TruncatedBanner envelope={truncated} />}
                 {resultText !== null && (
                   <div>
-                    <div class="mb-1 flex items-center justify-between text-[11px] text-zinc-400">
-                      <span>Execution Result</span>
+                    <div class="mb-1 flex items-center justify-between text-[11px] dm-text-secondary">
+                      <span>{t("customTools.result")}</span>
                       {durationMs !== null && (
-                        <span class="font-mono-tabular text-emerald-400">{durationMs} ms</span>
+                        <span class="font-mono-tabular text-[var(--dm-success-text)]">
+                          {durationMs} ms
+                        </span>
                       )}
                     </div>
                     <JsonCodeBlock text={resultText} maxHeight="max-h-60" />

@@ -1,32 +1,55 @@
+import { useCallback } from "preact/hooks";
 import { IconAlert, IconDatabase, IconKey } from "../../components/Icons";
 import { Badge, type BadgeTone, ErrorBanner } from "../../components/ShellPrimitives";
+import { type TranslationKey, useI18n } from "../../i18n";
 import {
   type AppOverview,
   type DroidMcpRpcClient,
   formatBytes,
   formatShortDateTime,
   type KvEngine,
+  type PanelId,
 } from "../../transport";
 import { CustomToolsRunner } from "./CustomToolsRunner";
+import { McpTopologyGraph } from "./McpTopologyGraph";
 
-const PROBE_LABELS: Record<string, string> = {
-  overview_logcat: "Overview & Single-PID Logs",
-  network: "Network & Live Mock",
-  sqlite: "SQLite / Room",
-  kv: "Key-Value (SP / DataStore / MMKV)",
-  files: "Sandbox Filesystem",
-  ui_tree: "View & Compose UI Tree",
+const PROBE_LABEL_KEYS: Record<string, TranslationKey> = {
+  overview_logcat: "overview.probeOverviewLogcat",
+  network: "overview.probeNetwork",
+  sqlite: "overview.probeSqlite",
+  kv: "overview.probeKv",
+  files: "overview.probeFiles",
+  ui_tree: "overview.probeUiTree",
+};
+
+const PROBE_PANEL_MAP: Record<string, PanelId> = {
+  overview_logcat: "logs",
+  network: "network",
+  sqlite: "sqlite",
+  kv: "kv",
+  files: "files",
+  ui_tree: "ui",
+};
+
+const PANEL_SHORTCUT_KEY: Record<PanelId, string> = {
+  overview: "1",
+  network: "2",
+  sqlite: "3",
+  kv: "4",
+  files: "5",
+  ui: "6",
+  logs: "7",
 };
 
 function probeTone(status: string): BadgeTone {
   const norm = status.toUpperCase();
   if (norm === "ACTIVE") {
-    return "emerald";
+    return "success";
   }
   if (norm === "AVAILABLE") {
-    return "amber";
+    return "warning";
   }
-  return "zinc";
+  return "neutral";
 }
 
 export function OverviewPanel({
@@ -36,6 +59,7 @@ export function OverviewPanel({
   onJumpToCrash,
   onJumpToDb,
   onJumpToKv,
+  onNavigatePanel,
 }: {
   rpc: DroidMcpRpcClient;
   overview: AppOverview | null;
@@ -43,11 +67,17 @@ export function OverviewPanel({
   onJumpToCrash: () => void;
   onJumpToDb: (dbName: string) => void;
   onJumpToKv: (engine: KvEngine, storeName: string) => void;
+  onNavigatePanel?: (panel: PanelId) => void;
 }) {
+  const { t } = useI18n();
   const mem = overview?.memory;
   const usedPct = mem ? Math.min(100, Math.max(0, mem.usedPercent)) : 0;
   const memBarColor =
-    usedPct >= 85 ? "bg-rose-500" : usedPct >= 65 ? "bg-amber-400" : "bg-emerald-400";
+    usedPct >= 85
+      ? "var(--dm-danger-dot)"
+      : usedPct >= 65
+        ? "var(--dm-warning-dot)"
+        : "var(--dm-success-dot)";
 
   const crash = overview?.crash;
   const dbs = overview?.discovered?.sqliteDatabases ?? [];
@@ -57,174 +87,188 @@ export function OverviewPanel({
   const mmkvStores = kv?.mmkv ?? [];
   const probeEntries = overview?.probes ? Object.entries(overview.probes) : [];
 
+  const handleNavigatePanel = useCallback(
+    (panel: PanelId) => {
+      if (onNavigatePanel) {
+        onNavigatePanel(panel);
+        return;
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: PANEL_SHORTCUT_KEY[panel] }));
+      }
+    },
+    [onNavigatePanel],
+  );
+
   return (
     <div class="h-full overflow-y-auto p-4 space-y-4">
-      {errorMessage && <ErrorBanner title="Runtime connection issue" message={errorMessage} />}
+      {errorMessage && <ErrorBanner title={t("overview.connectionIssue")} message={errorMessage} />}
 
       {crash?.hasLastCrash && (
         <button
           type="button"
           onClick={onJumpToCrash}
-          class="flex w-full items-center justify-between gap-3 rounded-md border border-rose-500/45 bg-rose-500/10 px-4 py-3 text-left transition hover:bg-rose-500/15 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+          class="dm-callout-danger flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dm-danger-dot)]"
         >
           <div class="flex items-start gap-2.5 min-w-0">
-            <IconAlert size={16} class="mt-0.5 text-rose-400" />
+            <IconAlert size={16} class="mt-0.5 shrink-0" />
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold text-rose-200">
-                  Last Uncaught Crash Recorded
-                </span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold">{t("overview.lastCrashTitle")}</span>
                 {crash.lastCrashSummary?.threadName && (
-                  <Badge tone="rose">thread: {crash.lastCrashSummary.threadName}</Badge>
+                  <Badge tone="danger">
+                    {t("overview.crashThread", { name: crash.lastCrashSummary.threadName })}
+                  </Badge>
                 )}
               </div>
-              <div class="mt-0.5 truncate font-mono-tabular text-xs text-rose-100">
+              <div class="mt-0.5 truncate font-mono-tabular text-xs">
                 {crash.lastCrashSummary?.exceptionClass ?? "UncaughtException"}
                 {crash.lastCrashSummary?.message ? `: ${crash.lastCrashSummary.message}` : ""}
               </div>
               {crash.lastCrashSummary?.timestampMs && (
-                <div class="mt-0.5 font-mono-tabular text-[10px] text-rose-300/80">
+                <div class="mt-0.5 font-mono-tabular text-[10px] opacity-80">
                   {formatShortDateTime(crash.lastCrashSummary.timestampMs)}
                 </div>
               )}
             </div>
           </div>
-          <span class="shrink-0 rounded border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-[11px] font-medium text-rose-100">
-            Inspect Stacktrace →
+          <span class="dm-btn-danger shrink-0 px-2.5 py-1 text-[11px]">
+            {t("overview.inspectStacktrace")}
           </span>
         </button>
       )}
 
       {/* Top identity + heap cards */}
       <div class="grid gap-3 md:grid-cols-3">
-        <section class="rounded-md border border-[#1e2633] bg-[#0f131a] p-3.5">
+        <section class="dm-card p-3.5">
           <div class="mb-2 flex items-center justify-between">
-            <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Application
-            </h3>
-            {overview?.app?.debuggable && <Badge tone="emerald">debuggable</Badge>}
+            <h3 class="dm-section-title">{t("overview.application")}</h3>
+            {overview?.app?.debuggable && <Badge tone="success">{t("overview.debuggable")}</Badge>}
           </div>
-          <div class="truncate font-mono-tabular text-xs font-semibold text-zinc-100">
+          <div class="truncate font-mono-tabular text-xs font-semibold dm-text">
             {overview?.app?.packageName ?? "—"}
           </div>
           <dl class="mt-2.5 grid grid-cols-2 gap-2 text-[11px]">
             <div>
-              <dt class="text-zinc-500">Version</dt>
-              <dd class="font-mono-tabular text-zinc-200">
+              <dt class="dm-text-muted">{t("overview.version")}</dt>
+              <dd class="font-mono-tabular dm-text">
                 {overview?.app?.versionName ?? "—"}
                 {overview?.app?.versionCode !== undefined ? ` (${overview.app.versionCode})` : ""}
               </dd>
             </div>
             <div>
-              <dt class="text-zinc-500">Server</dt>
-              <dd class="font-mono-tabular text-zinc-200">
+              <dt class="dm-text-muted">{t("overview.server")}</dt>
+              <dd class="font-mono-tabular dm-text">
                 :{overview?.server?.activePort ?? "—"}{" "}
-                <span class="text-zinc-500">
+                <span class="dm-text-muted">
                   ({overview?.server?.allowLanAccess ? "LAN" : "127.0.0.1"})
                 </span>
               </dd>
             </div>
           </dl>
-          <div class="mt-2.5 border-t border-[#1a212e] pt-2">
-            <div class="text-[10px] text-zinc-500">Foreground Activity</div>
+          <div class="mt-2.5 border-t border-[var(--dm-border)] pt-2">
+            <div class="text-[10px] dm-text-muted">{t("overview.foregroundActivity")}</div>
             <div
-              class="truncate font-mono-tabular text-[11px] text-cyan-300"
+              class="truncate font-mono-tabular text-[11px] font-medium text-[var(--dm-accent-text)]"
               title={overview?.foregroundActivity ?? undefined}
             >
-              {overview?.foregroundActivity ?? "None (background)"}
+              {overview?.foregroundActivity ?? t("overview.noneBackground")}
             </div>
           </div>
         </section>
 
-        <section class="rounded-md border border-[#1e2633] bg-[#0f131a] p-3.5">
+        <section class="dm-card p-3.5">
           <div class="mb-2 flex items-center justify-between">
-            <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Device &amp; Process
-            </h3>
-            {overview?.process?.isMainProcess && <Badge tone="cyan">main proc</Badge>}
+            <h3 class="dm-section-title">{t("overview.deviceProcess")}</h3>
+            {overview?.process?.isMainProcess && (
+              <Badge tone="info">{t("overview.mainProcess")}</Badge>
+            )}
           </div>
-          <div class="truncate font-mono-tabular text-xs font-semibold text-zinc-100">
+          <div class="truncate font-mono-tabular text-xs font-semibold dm-text">
             {overview?.process?.deviceModel ?? "—"}
           </div>
           <dl class="mt-2.5 grid grid-cols-2 gap-2 text-[11px]">
             <div>
-              <dt class="text-zinc-500">Android</dt>
-              <dd class="font-mono-tabular text-zinc-200">
+              <dt class="dm-text-muted">{t("overview.android")}</dt>
+              <dd class="font-mono-tabular dm-text">
                 {overview?.process
                   ? `${overview.process.androidRelease} (API ${overview.process.androidSdkInt})`
                   : "—"}
               </dd>
             </div>
             <div>
-              <dt class="text-zinc-500">PID</dt>
-              <dd class="font-mono-tabular text-zinc-200">{overview?.process?.pid ?? "—"}</dd>
+              <dt class="dm-text-muted">PID</dt>
+              <dd class="font-mono-tabular dm-text">{overview?.process?.pid ?? "—"}</dd>
             </div>
           </dl>
-          <div class="mt-2.5 border-t border-[#1a212e] pt-2">
-            <div class="text-[10px] text-zinc-500">Process Name</div>
-            <div class="truncate font-mono-tabular text-[11px] text-zinc-300">
+          <div class="mt-2.5 border-t border-[var(--dm-border)] pt-2">
+            <div class="text-[10px] dm-text-muted">{t("overview.processName")}</div>
+            <div class="truncate font-mono-tabular text-[11px] dm-text-secondary">
               {overview?.process?.processName ?? "—"}
             </div>
           </div>
         </section>
 
-        <section class="rounded-md border border-[#1e2633] bg-[#0f131a] p-3.5">
+        <section class="dm-card p-3.5">
           <div class="mb-2 flex items-center justify-between">
-            <h3 class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              JVM Heap Waterline
-            </h3>
-            <span class="font-mono-tabular text-xs font-semibold text-zinc-100">
+            <h3 class="dm-section-title">{t("overview.heapWaterline")}</h3>
+            <span class="font-mono-tabular text-xs font-semibold dm-text">
               {mem ? `${mem.usedPercent.toFixed(1)}%` : "—"}
             </span>
           </div>
-          <div class="h-2.5 w-full overflow-hidden rounded-full bg-[#1a2230]">
+          <div class="h-2 w-full overflow-hidden rounded-full bg-[var(--dm-subtle)] border border-[var(--dm-border)]">
             <div
-              class={`h-full rounded-full transition-all ${memBarColor}`}
-              style={{ width: `${usedPct}%` }}
+              class="h-full rounded-full transition-all"
+              style={{ width: `${usedPct}%`, backgroundColor: memBarColor }}
             />
           </div>
           <dl class="mt-3 grid grid-cols-3 gap-2 text-[11px]">
             <div>
-              <dt class="text-zinc-500">Used</dt>
-              <dd class="font-mono-tabular text-zinc-100">{formatBytes(mem?.usedBytes)}</dd>
+              <dt class="dm-text-muted">{t("overview.used")}</dt>
+              <dd class="font-mono-tabular font-medium dm-text">{formatBytes(mem?.usedBytes)}</dd>
             </div>
             <div>
-              <dt class="text-zinc-500">Allocated</dt>
-              <dd class="font-mono-tabular text-zinc-300">{formatBytes(mem?.allocatedBytes)}</dd>
+              <dt class="dm-text-muted">{t("overview.allocated")}</dt>
+              <dd class="font-mono-tabular dm-text-secondary">
+                {formatBytes(mem?.allocatedBytes)}
+              </dd>
             </div>
             <div>
-              <dt class="text-zinc-500">Max Heap</dt>
-              <dd class="font-mono-tabular text-zinc-300">{formatBytes(mem?.maxBytes)}</dd>
+              <dt class="dm-text-muted">{t("overview.maxHeap")}</dt>
+              <dd class="font-mono-tabular dm-text-secondary">{formatBytes(mem?.maxBytes)}</dd>
             </div>
           </dl>
         </section>
       </div>
 
+      {/* Interactive MCP Visual Node-Graph Topology */}
+      <McpTopologyGraph rpc={rpc} overview={overview} onNavigatePanel={handleNavigatePanel} />
+
       {/* Discovered Storage Quick-Jump Chips */}
-      <section class="rounded-md border border-[#1e2633] bg-[#0f131a] p-3.5">
+      <section class="dm-card p-3.5">
         <div class="mb-3 flex items-center justify-between">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-300">
-            Discovered Local Storage
-          </h3>
-          <span class="text-[11px] text-zinc-500">Click any store to open directly</span>
+          <h3 class="dm-section-title">{t("overview.discoveredStorage")}</h3>
+          <span class="text-[11px] dm-text-muted">{t("overview.clickToOpen")}</span>
         </div>
 
         <div class="grid gap-3 md:grid-cols-2">
           <div>
-            <div class="mb-1.5 flex items-center gap-1.5 text-[11px] text-zinc-400">
-              <IconDatabase size={13} class="text-cyan-400" />
-              <span>SQLite / Room Databases ({dbs.length})</span>
+            <div class="mb-1.5 flex items-center gap-1.5 text-[11px] dm-text-secondary">
+              <IconDatabase size={13} class="text-[var(--dm-info-dot)]" />
+              <span>{t("overview.sqliteDatabases", { count: dbs.length })}</span>
             </div>
             <div class="flex flex-wrap gap-1.5">
               {dbs.length === 0 ? (
-                <span class="font-mono-tabular text-[11px] text-zinc-600">None discovered</span>
+                <span class="font-mono-tabular text-[11px] dm-text-muted">
+                  {t("overview.noneDiscovered")}
+                </span>
               ) : (
                 dbs.map((db) => (
                   <button
                     key={db}
                     type="button"
                     onClick={() => onJumpToDb(db)}
-                    class="rounded border border-cyan-500/30 bg-cyan-500/10 px-2 py-1 font-mono-tabular text-[11px] text-cyan-200 transition hover:border-cyan-400 hover:bg-cyan-500/20"
+                    class="inline-flex items-center rounded-md border px-2 py-1 font-mono-tabular text-[11px] font-medium dm-badge-info transition hover:opacity-85"
                   >
                     {db}
                   </button>
@@ -234,10 +278,12 @@ export function OverviewPanel({
           </div>
 
           <div>
-            <div class="mb-1.5 flex items-center gap-1.5 text-[11px] text-zinc-400">
-              <IconKey size={13} class="text-emerald-400" />
+            <div class="mb-1.5 flex items-center gap-1.5 text-[11px] dm-text-secondary">
+              <IconKey size={13} class="text-[var(--dm-success-dot)]" />
               <span>
-                Key-Value Namespaces ({spStores.length + dsStores.length + mmkvStores.length})
+                {t("overview.kvNamespaces", {
+                  count: spStores.length + dsStores.length + mmkvStores.length,
+                })}
               </span>
             </div>
             <div class="flex flex-wrap gap-1.5">
@@ -246,9 +292,9 @@ export function OverviewPanel({
                   key={`sp:${name}`}
                   type="button"
                   onClick={() => onJumpToKv("SP", name)}
-                  class="inline-flex items-center gap-1 rounded border border-[#2a3444] bg-[#151b26] px-2 py-1 font-mono-tabular text-[11px] text-zinc-200 hover:border-emerald-500/50"
+                  class="dm-chip px-2 py-1 font-mono-tabular text-[11px]"
                 >
-                  <span class="text-[9px] uppercase text-zinc-500">SP</span>
+                  <span class="text-[9px] uppercase dm-text-muted">SP</span>
                   {name}
                 </button>
               ))}
@@ -257,9 +303,9 @@ export function OverviewPanel({
                   key={`ds:${name}`}
                   type="button"
                   onClick={() => onJumpToKv("DATASTORE", name)}
-                  class="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 font-mono-tabular text-[11px] text-emerald-200 hover:border-emerald-400"
+                  class="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono-tabular text-[11px] font-medium dm-badge-success transition hover:opacity-85"
                 >
-                  <span class="text-[9px] uppercase text-emerald-400">DS</span>
+                  <span class="text-[9px] uppercase opacity-80">DS</span>
                   {name}
                 </button>
               ))}
@@ -268,14 +314,16 @@ export function OverviewPanel({
                   key={`mmkv:${name}`}
                   type="button"
                   onClick={() => onJumpToKv("MMKV", name)}
-                  class="inline-flex items-center gap-1 rounded border border-violet-500/35 bg-violet-500/10 px-2 py-1 font-mono-tabular text-[11px] text-violet-200 hover:border-violet-400"
+                  class="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-mono-tabular text-[11px] font-medium dm-badge-purple transition hover:opacity-85"
                 >
-                  <span class="text-[9px] uppercase text-violet-400">MMKV</span>
+                  <span class="text-[9px] uppercase opacity-80">MMKV</span>
                   {name}
                 </button>
               ))}
               {spStores.length + dsStores.length + mmkvStores.length === 0 && (
-                <span class="font-mono-tabular text-[11px] text-zinc-600">None discovered</span>
+                <span class="font-mono-tabular text-[11px] dm-text-muted">
+                  {t("overview.noneDiscovered")}
+                </span>
               )}
             </div>
           </div>
@@ -283,46 +331,60 @@ export function OverviewPanel({
       </section>
 
       {/* 6-Domain Probe Activation Matrix */}
-      <section class="rounded-md border border-[#1e2633] bg-[#0f131a] p-3.5">
+      <section class="dm-card p-3.5">
         <div class="mb-3 flex items-center justify-between">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-300">
-            6-Domain Probe Activation Matrix
-          </h3>
-          <span class="font-mono-tabular text-[11px] text-zinc-500">
-            {probeEntries.filter(([, p]) => p.status === "ACTIVE").length} /{" "}
-            {probeEntries.length || 6} active
+          <h3 class="dm-section-title">{t("overview.probeMatrix")}</h3>
+          <span class="font-mono-tabular text-[11px] dm-text-muted">
+            {t("overview.probesActive", {
+              active: probeEntries.filter(([, p]) => p.status === "ACTIVE").length,
+              total: probeEntries.length || 6,
+            })}
           </span>
         </div>
 
         <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {probeEntries.map(([domain, entry]) => (
-            <div
-              key={domain}
-              class="rounded border border-[#1e2633] bg-[#0b0e14] p-3 flex flex-col justify-between gap-2"
-            >
-              <div>
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-medium text-zinc-200">
-                    {PROBE_LABELS[domain] ?? domain}
-                  </span>
-                  <Badge tone={probeTone(entry.status)}>{entry.status}</Badge>
+          {probeEntries.map(([domain, entry]) => {
+            const labelKey = PROBE_LABEL_KEYS[domain];
+            const targetPanel = PROBE_PANEL_MAP[domain];
+            return (
+              <div
+                key={domain}
+                class="flex flex-col justify-between gap-2 rounded-md border border-[var(--dm-border)] bg-[var(--dm-subtle)] p-3"
+              >
+                <div>
+                  <div class="flex items-center justify-between gap-2">
+                    {targetPanel ? (
+                      <button
+                        type="button"
+                        onClick={() => handleNavigatePanel(targetPanel)}
+                        class="text-left text-xs font-medium dm-text hover:text-[var(--dm-accent-text)] transition"
+                      >
+                        {labelKey ? t(labelKey) : domain}
+                      </button>
+                    ) : (
+                      <span class="text-xs font-medium dm-text">
+                        {labelKey ? t(labelKey) : domain}
+                      </span>
+                    )}
+                    <Badge tone={probeTone(entry.status)}>{entry.status}</Badge>
+                  </div>
+                  <p class="mt-1.5 text-[11px] leading-snug dm-text-secondary">{entry.reason}</p>
                 </div>
-                <p class="mt-1.5 text-[11px] leading-snug text-zinc-400">{entry.reason}</p>
+                {entry.details && Object.keys(entry.details).length > 0 && (
+                  <div class="flex flex-wrap gap-1 border-t border-[var(--dm-border)] pt-2">
+                    {Object.entries(entry.details).map(([k, v]) => (
+                      <span
+                        key={k}
+                        class="rounded border border-[var(--dm-border)] bg-[var(--dm-surface)] px-1.5 py-0.5 font-mono-tabular text-[10px] dm-text-secondary"
+                      >
+                        {k}={v}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
-              {entry.details && Object.keys(entry.details).length > 0 && (
-                <div class="flex flex-wrap gap-1 border-t border-[#18202c] pt-2">
-                  {Object.entries(entry.details).map(([k, v]) => (
-                    <span
-                      key={k}
-                      class="rounded bg-[#131924] px-1.5 py-0.5 font-mono-tabular text-[10px] text-zinc-400"
-                    >
-                      {k}={v}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
