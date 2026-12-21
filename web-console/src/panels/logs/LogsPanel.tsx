@@ -7,6 +7,7 @@ import {
   IconSearch,
 } from "../../components/Icons";
 import { Badge, CopyButton, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { useI18n } from "../../i18n";
 import {
   type DroidMcpRpcClient,
   formatShortDateTime,
@@ -17,12 +18,12 @@ import {
 const LEVELS: LogLevelCode[] = ["V", "D", "I", "W", "E"];
 
 const LEVEL_STYLE: Record<string, { pill: string; row: string }> = {
-  V: { pill: "border-zinc-700 bg-zinc-800/60 text-zinc-400", row: "text-zinc-400" },
-  D: { pill: "border-cyan-500/30 bg-cyan-500/10 text-cyan-300", row: "text-zinc-300" },
-  I: { pill: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300", row: "text-zinc-200" },
-  W: { pill: "border-amber-500/35 bg-amber-500/12 text-amber-300", row: "text-amber-200/95" },
-  E: { pill: "border-rose-500/40 bg-rose-500/15 text-rose-300", row: "text-rose-200" },
-  F: { pill: "border-rose-500/60 bg-rose-500/25 text-rose-200", row: "text-rose-100" },
+  V: { pill: "dm-badge-neutral", row: "dm-text-muted" },
+  D: { pill: "dm-badge-info", row: "dm-text-secondary" },
+  I: { pill: "dm-badge-success", row: "dm-text" },
+  W: { pill: "dm-badge-warning", row: "text-[var(--dm-warning-text)]" },
+  E: { pill: "dm-badge-danger", row: "text-[var(--dm-danger-text)]" },
+  F: { pill: "dm-badge-danger", row: "text-[var(--dm-danger-text)] font-medium" },
 };
 
 export function LogsPanel({
@@ -36,6 +37,7 @@ export function LogsPanel({
   expandCrashSignal: number;
   onClearLiveErrors: () => void;
 }) {
+  const { t } = useI18n();
   const [minLevel, setMinLevel] = useState<LogLevelCode>("I");
   const [tagContains, setTagContains] = useState("");
   const [messageContains, setMessageContains] = useState("");
@@ -65,11 +67,11 @@ export function LogsPanel({
       setError(null);
       onClearLiveErrors();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to query single-PID logs");
+      setError(err instanceof Error ? err.message : t("logs.queryFailed"));
     } finally {
       setLoading(false);
     }
-  }, [rpc, minLevel, tagContains, messageContains, limit, onClearLiveErrors]);
+  }, [rpc, minLevel, tagContains, messageContains, limit, onClearLiveErrors, t]);
 
   useEffect(() => {
     void fetchLogs();
@@ -86,21 +88,21 @@ export function LogsPanel({
   return (
     <div class="flex h-full flex-col overflow-hidden">
       {/* Filter Toolbar */}
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e2633] bg-[#0e131b] px-3.5 py-2">
+      <div class="dm-toolbar flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
         <div class="flex items-center gap-1">
-          <span class="mr-1 text-[11px] text-zinc-500">Min Level:</span>
+          <span class="mr-1 text-[11px] dm-text-muted">{t("logs.minLevel")}</span>
           {LEVELS.map((lvl) => {
             const active = minLevel === lvl;
-            const style = LEVEL_STYLE[lvl]?.pill ?? "";
+            const style = LEVEL_STYLE[lvl]?.pill ?? "dm-badge-neutral";
             return (
               <button
                 key={lvl}
                 type="button"
                 onClick={() => setMinLevel(lvl)}
-                class={`rounded border px-2 py-0.5 font-mono-tabular text-xs font-semibold transition ${
+                class={`rounded-md border px-2 py-0.5 font-mono-tabular text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dm-accent)] ${
                   active
-                    ? `${style} ring-1 ring-white/25`
-                    : "border-[#232c3b] bg-[#121721] text-zinc-500 hover:text-zinc-300"
+                    ? `${style} shadow-[var(--dm-shadow-sm)]`
+                    : "border-[var(--dm-border)] bg-[var(--dm-subtle)] dm-text-muted hover:text-[var(--dm-text)]"
                 }`}
               >
                 {lvl}
@@ -114,29 +116,29 @@ export function LogsPanel({
             type="text"
             value={tagContains}
             onInput={(e) => setTagContains((e.currentTarget as HTMLInputElement).value)}
-            placeholder="Tag filter..."
-            class="w-36 rounded border border-[#253042] bg-[#0a0c10] px-2.5 py-1 font-mono-tabular text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500 focus:outline-none"
+            placeholder={t("logs.tagPlaceholder")}
+            class="dm-input w-36 px-2.5 py-1 font-mono-tabular text-xs"
           />
 
           <div class="relative">
-            <IconSearch size={12} class="absolute left-2 top-2 text-zinc-500" />
+            <IconSearch size={12} class="absolute left-2.5 top-2 dm-text-muted" />
             <input
               type="text"
               value={messageContains}
               onInput={(e) => setMessageContains((e.currentTarget as HTMLInputElement).value)}
-              placeholder="Search message..."
-              class="w-48 rounded border border-[#253042] bg-[#0a0c10] py-1 pl-7 pr-2 font-mono-tabular text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500 focus:outline-none"
+              placeholder={t("logs.searchPlaceholder")}
+              class="dm-input w-48 py-1 pl-7 pr-2 font-mono-tabular text-xs"
             />
           </div>
 
           <select
             value={limit}
             onChange={(e) => setLimit(Number((e.currentTarget as HTMLSelectElement).value))}
-            class="rounded border border-[#253042] bg-[#0a0c10] px-2 py-1 font-mono-tabular text-xs text-zinc-200"
+            class="dm-input px-2 py-1 font-mono-tabular text-xs"
           >
             {[50, 80, 120, 200].map((n) => (
               <option key={n} value={n}>
-                {n} rows
+                {t("logs.rowsOption", { count: n })}
               </option>
             ))}
           </select>
@@ -145,32 +147,31 @@ export function LogsPanel({
             <button
               type="button"
               onClick={() => void fetchLogs()}
-              class="inline-flex items-center gap-1 rounded border border-rose-500/45 bg-rose-500/15 px-2 py-1 font-mono-tabular text-[11px] font-medium text-rose-200 hover:bg-rose-500/25"
+              class="dm-btn-danger px-2 py-1 font-mono-tabular text-[11px]"
             >
-              +{liveErrorCount} new E log{liveErrorCount > 1 ? "s" : ""}
+              {t("logs.newErrorLogs", { count: liveErrorCount })}
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => void fetchLogs()}
-            class="inline-flex items-center gap-1 rounded border border-[#253042] bg-[#151b26] px-2.5 py-1 text-xs text-zinc-200 hover:border-zinc-500"
-          >
+          <button type="button" onClick={() => void fetchLogs()} class="dm-btn px-2.5 py-1 text-xs">
             <IconRefresh size={12} class={loading ? "animate-spin" : ""} />
-            Refresh
+            {t("common.refresh")}
           </button>
         </div>
       </div>
 
       {/* Stats Strip */}
       {data && (
-        <div class="flex items-center justify-between border-b border-[#1e2633] bg-[#0c1016] px-3.5 py-1 font-mono-tabular text-[10px] text-zinc-500">
+        <div class="dm-subbar flex items-center justify-between border-b px-3.5 py-1 font-mono-tabular text-[10px]">
           <span>
-            Single-PID isolated stream · PID <strong class="text-zinc-300">{data.pid}</strong>
+            {t("logs.singlePidStream")} <strong class="dm-text">{data.pid}</strong>
           </span>
           <span>
-            Returned {data.returnedCount} / {data.matchedCount} matched ({data.bufferedCount}{" "}
-            buffered)
+            {t("logs.statsCount", {
+              returned: data.returnedCount,
+              matched: data.matchedCount,
+              buffered: data.bufferedCount,
+            })}
           </span>
         </div>
       )}
@@ -183,7 +184,7 @@ export function LogsPanel({
 
       {/* Pinned Collapsible Last Uncaught Crash Card */}
       {crash && (
-        <div class="mx-3 mt-3 rounded-md border border-rose-500/40 bg-rose-500/8 overflow-hidden shrink-0">
+        <div class="dm-callout-danger mx-3 mt-3 overflow-hidden shrink-0">
           <div class="flex items-center justify-between gap-2 px-3 py-2">
             <button
               type="button"
@@ -191,28 +192,28 @@ export function LogsPanel({
               class="flex flex-1 items-center gap-2 min-w-0 text-left hover:opacity-90 focus:outline-none"
             >
               {crashExpanded ? (
-                <IconChevronDown size={13} class="text-rose-300" />
+                <IconChevronDown size={13} class="shrink-0" />
               ) : (
-                <IconChevronRight size={13} class="text-rose-300" />
+                <IconChevronRight size={13} class="shrink-0" />
               )}
-              <IconAlert size={14} class="text-rose-400" />
-              <span class="text-xs font-semibold text-rose-200">Last Uncaught Crash</span>
-              <Badge tone="rose">{crash.threadName}</Badge>
-              <span class="truncate font-mono-tabular text-xs text-rose-100">
+              <IconAlert size={14} class="shrink-0" />
+              <span class="text-xs font-semibold">{t("logs.lastCrash")}</span>
+              <Badge tone="danger">{crash.threadName}</Badge>
+              <span class="truncate font-mono-tabular text-xs">
                 {crash.exceptionClass}
                 {crash.message ? `: ${crash.message}` : ""}
               </span>
             </button>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="font-mono-tabular text-[10px] text-rose-300/80">
+              <span class="font-mono-tabular text-[10px] opacity-80">
                 {formatShortDateTime(crash.timestampMs)}
               </span>
-              <CopyButton text={crash.stackTrace} label="Copy Stack" />
+              <CopyButton text={crash.stackTrace} label={t("logs.copyStack")} />
             </div>
           </div>
 
           {crashExpanded && (
-            <pre class="max-h-56 overflow-auto border-t border-rose-500/25 bg-[#0a0c10] p-3 font-mono-tabular text-[11px] leading-relaxed text-rose-200/95">
+            <pre class="dm-code max-h-56 overflow-auto rounded-none border-x-0 border-b-0 p-3 font-mono-tabular text-[11px] leading-relaxed text-[var(--dm-danger-text)]">
               {crash.stackTrace}
             </pre>
           )}
@@ -220,50 +221,51 @@ export function LogsPanel({
       )}
 
       {/* Log Stream */}
-      <div class="flex-1 overflow-auto p-2">
+      <div class="flex-1 overflow-auto bg-[var(--dm-surface)] p-2">
         {(data?.entries?.length ?? 0) === 0 ? (
           <div class="p-4">
-            <EmptyState
-              title="No logs matched the current filters"
-              description="Lower the minimum severity level (e.g. V or D) or clear the tag/message filters."
-            />
+            <EmptyState title={t("logs.emptyTitle")} description={t("logs.emptyDesc")} />
           </div>
         ) : (
-          <table class="w-full border-collapse text-left font-mono-tabular text-[11px]">
-            <thead class="sticky top-0 z-10 border-b border-[#1e2633] bg-[#0e131b] text-[10px] uppercase tracking-wider text-zinc-500">
+          <table class="dm-table font-mono-tabular text-[11px]">
+            <thead>
               <tr>
-                <th class="w-36 px-2 py-1.5">Time</th>
-                <th class="w-12 px-1.5 py-1.5 text-center">Lvl</th>
-                <th class="w-40 px-2 py-1.5">Tag</th>
-                <th class="px-2 py-1.5">Message</th>
+                <th class="w-36 px-2 py-1.5">{t("logs.colTime")}</th>
+                <th class="w-12 px-1.5 py-1.5 text-center">{t("logs.colLvl")}</th>
+                <th class="w-40 px-2 py-1.5">{t("logs.colTag")}</th>
+                <th class="px-2 py-1.5">{t("logs.colMessage")}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-[#151b25]">
+            <tbody>
               {data?.entries.map((entry, idx) => {
                 const st = LEVEL_STYLE[entry.level] ?? LEVEL_STYLE.I;
                 return (
                   <tr
                     key={`${entry.timestamp}-${idx}`}
-                    class={`hover:bg-[#131924] ${entry.level === "E" || entry.level === "F" ? "bg-rose-500/5" : ""}`}
+                    class={
+                      entry.level === "E" || entry.level === "F"
+                        ? "bg-[var(--dm-danger-bg)]"
+                        : undefined
+                    }
                   >
-                    <td class="whitespace-nowrap px-2 py-1 align-top text-zinc-500">
+                    <td class="whitespace-nowrap px-2 py-1 align-top dm-text-muted">
                       {entry.timestamp}
                     </td>
                     <td class="px-1.5 py-1 align-top text-center">
                       <span
-                        class={`inline-block rounded border px-1.5 py-0.2 text-[10px] font-bold ${st?.pill ?? ""}`}
+                        class={`inline-block rounded border px-1.5 py-0.2 text-[10px] font-bold ${st?.pill ?? "dm-badge-neutral"}`}
                       >
                         {entry.level}
                       </span>
                     </td>
                     <td
-                      class="max-w-[180px] truncate px-2 py-1 align-top text-cyan-300/90"
+                      class="max-w-[180px] truncate px-2 py-1 align-top font-medium text-[var(--dm-accent-text)]"
                       title={entry.tag}
                     >
                       {entry.tag}
                     </td>
                     <td
-                      class={`px-2 py-1 align-top break-words whitespace-pre-wrap ${st?.row ?? ""}`}
+                      class={`px-2 py-1 align-top break-words whitespace-pre-wrap ${st?.row ?? "dm-text"}`}
                     >
                       {entry.message}
                     </td>

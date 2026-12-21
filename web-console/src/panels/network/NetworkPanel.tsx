@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { IconRefresh, IconSearch, IconTrash, IconZap } from "../../components/Icons";
 import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { useI18n } from "../../i18n";
 import {
   type DroidMcpRpcClient,
   formatBytes,
@@ -21,15 +22,15 @@ type SubView = "traffic" | "mocks";
 
 function statusClass(code: number | null): string {
   if (code === null || code >= 500) {
-    return "text-rose-300";
+    return "text-[var(--dm-danger-text)]";
   }
   if (code >= 400) {
-    return "text-amber-300";
+    return "text-[var(--dm-warning-text)]";
   }
   if (code >= 200 && code < 300) {
-    return "text-emerald-300";
+    return "text-[var(--dm-success-text)]";
   }
-  return "text-cyan-300";
+  return "text-[var(--dm-info-text)]";
 }
 
 function shortUrlPath(rawUrl: string): string {
@@ -52,6 +53,7 @@ export function NetworkPanel({
   onMockCountChange: (count: number) => void;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {
+  const { t } = useI18n();
   const [subView, setSubView] = useState<SubView>("traffic");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [urlFilter, setUrlFilter] = useState("");
@@ -98,11 +100,11 @@ export function NetworkPanel({
       onMockCountChange(res.activeMockCount ?? 0);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch network records");
+      setError(err instanceof Error ? err.message : t("network.fetchFailed"));
     } finally {
       setLoadingList(false);
     }
-  }, [rpc, urlFilter, methodFilter, onlyErrors, onMockCountChange]);
+  }, [rpc, urlFilter, methodFilter, onlyErrors, onMockCountChange, t]);
 
   const fetchMockRules = useCallback(async () => {
     try {
@@ -141,7 +143,7 @@ export function NetworkPanel({
       setDetail(res);
       setAccumulatedBody(res.responseBody ?? "");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load transaction detail");
+      setError(err instanceof Error ? err.message : t("network.detailFailed"));
     } finally {
       setLoadingDetail(false);
     }
@@ -161,7 +163,7 @@ export function NetworkPanel({
       setDetail(next);
       setAccumulatedBody((prev) => prev + (next.responseBody ?? ""));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load next response chunk");
+      setError(err instanceof Error ? err.message : t("network.chunkFailed"));
     } finally {
       setLoadingMore(false);
     }
@@ -208,12 +210,12 @@ export function NetworkPanel({
       const res = await rpc.callTool<MockRuleUpsertResponse>("network_upsert_mock_rule", args);
       onToast(
         "success",
-        `Mock rule ${res.rule.ruleId} active`,
+        t("mock.ruleActiveToast", { ruleId: res.rule.ruleId }),
         `${res.rule.method} ${res.rule.urlPattern}`,
       );
       await fetchMockRules();
     } catch (err) {
-      setMockError(err instanceof Error ? err.message : "Failed to upsert mock rule");
+      setMockError(err instanceof Error ? err.message : t("mock.upsertFailed"));
     } finally {
       setMockBusy(false);
     }
@@ -227,9 +229,9 @@ export function NetworkPanel({
       });
       setRules(res.rules ?? []);
       onMockCountChange((res.rules ?? []).length);
-      onToast("info", `Removed mock rule ${ruleId}`);
+      onToast("info", t("mock.ruleRemovedToast", { ruleId }));
     } catch (err) {
-      setMockError(err instanceof Error ? err.message : "Failed to remove mock rule");
+      setMockError(err instanceof Error ? err.message : t("mock.removeFailed"));
     } finally {
       setMockBusy(false);
     }
@@ -243,9 +245,9 @@ export function NetworkPanel({
       });
       setRules(res.rules ?? []);
       onMockCountChange(0);
-      onToast("info", "Cleared all mock rules");
+      onToast("info", t("mock.rulesClearedToast"));
     } catch (err) {
-      setMockError(err instanceof Error ? err.message : "Failed to clear mock rules");
+      setMockError(err instanceof Error ? err.message : t("mock.clearFailed"));
     } finally {
       setMockBusy(false);
     }
@@ -254,37 +256,34 @@ export function NetworkPanel({
   return (
     <div class="flex h-full flex-col overflow-hidden">
       {/* Toolbar */}
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e2633] bg-[#0e131b] px-3.5 py-2">
-        <div class="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setSubView("traffic")}
-            class={`rounded px-2.5 py-1 text-xs font-medium ${
-              subView === "traffic"
-                ? "border border-cyan-500/40 bg-cyan-500/15 text-cyan-200"
-                : "text-zinc-400 hover:bg-[#161d29] hover:text-zinc-200"
-            }`}
-          >
-            Traffic ({records.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSubView("mocks");
-              void fetchMockRules();
-            }}
-            class={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium ${
-              subView === "mocks"
-                ? "border border-violet-500/40 bg-violet-500/15 text-violet-200"
-                : "text-zinc-400 hover:bg-[#161d29] hover:text-zinc-200"
-            }`}
-          >
-            <IconZap size={12} />
-            Live Mocks ({rules.length})
-          </button>
-          <span class="ml-2 hidden font-mono-tabular text-[11px] text-zinc-500 xl:inline">
-            Ring: {formatBytes(bufferInfo.used)} / {formatBytes(bufferInfo.max)} ({bufferInfo.total}{" "}
-            buffered)
+      <div class="dm-toolbar flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
+        <div class="flex items-center gap-2">
+          <div class="dm-segmented">
+            <button
+              type="button"
+              onClick={() => setSubView("traffic")}
+              class={`dm-tab ${subView === "traffic" ? "dm-tab-active" : ""}`}
+            >
+              {t("network.traffic", { count: records.length })}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSubView("mocks");
+                void fetchMockRules();
+              }}
+              class={`dm-tab ${subView === "mocks" ? "dm-tab-active" : ""}`}
+            >
+              <IconZap size={12} class="text-[var(--dm-purple-dot)]" />
+              {t("network.liveMocks", { count: rules.length })}
+            </button>
+          </div>
+          <span class="hidden font-mono-tabular text-[11px] dm-text-muted xl:inline">
+            {t("network.ringBuffer", {
+              used: formatBytes(bufferInfo.used),
+              max: formatBytes(bufferInfo.max),
+              total: bufferInfo.total,
+            })}
           </span>
         </div>
 
@@ -292,22 +291,22 @@ export function NetworkPanel({
           {subView === "traffic" && (
             <>
               <div class="relative">
-                <IconSearch size={12} class="absolute left-2 top-2 text-zinc-500" />
+                <IconSearch size={12} class="absolute left-2.5 top-2 dm-text-muted" />
                 <input
                   type="text"
                   value={urlFilter}
                   onInput={(e) => setUrlFilter((e.currentTarget as HTMLInputElement).value)}
-                  placeholder="Filter URL..."
-                  class="w-44 rounded border border-[#253042] bg-[#0a0c10] py-1 pl-7 pr-2 font-mono-tabular text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-cyan-500 focus:outline-none"
+                  placeholder={t("network.filterUrl")}
+                  class="dm-input w-44 py-1 pl-7 pr-2 font-mono-tabular text-xs"
                 />
               </div>
 
               <select
                 value={methodFilter}
                 onChange={(e) => setMethodFilter((e.currentTarget as HTMLSelectElement).value)}
-                class="rounded border border-[#253042] bg-[#0a0c10] px-2 py-1 font-mono-tabular text-xs text-zinc-200 focus:border-cyan-500 focus:outline-none"
+                class="dm-input px-2 py-1 font-mono-tabular text-xs"
               >
-                <option value="">All Methods</option>
+                <option value="">{t("network.allMethods")}</option>
                 {["GET", "POST", "PUT", "DELETE", "PATCH"].map((m) => (
                   <option key={m} value={m}>
                     {m}
@@ -315,27 +314,40 @@ export function NetworkPanel({
                 ))}
               </select>
 
-              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#253042] bg-[#131923] px-2 py-1 text-[11px] text-zinc-300">
+              <label
+                class={`cursor-pointer px-2 py-1 text-[11px] ${
+                  onlyErrors ? "dm-chip dm-chip-active" : "dm-chip"
+                }`}
+              >
                 <input
                   type="checkbox"
                   checked={onlyErrors}
                   onChange={(e) => setOnlyErrors((e.currentTarget as HTMLInputElement).checked)}
-                  class="accent-rose-500"
+                  class="accent-[var(--dm-danger-dot)]"
                 />
-                Errors (&ge;400)
+                {t("network.onlyErrors")}
               </label>
 
-              <label class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-[#253042] bg-[#131923] px-2 py-1 text-[11px] text-zinc-300">
+              <label
+                class={`cursor-pointer px-2 py-1 text-[11px] ${
+                  autoRefresh ? "dm-chip dm-chip-active" : "dm-chip"
+                }`}
+              >
                 <input
                   type="checkbox"
                   checked={autoRefresh}
                   onChange={(e) => setAutoRefresh((e.currentTarget as HTMLInputElement).checked)}
-                  class="accent-emerald-500"
+                  class="accent-[var(--dm-success-dot)]"
                 />
                 <span
-                  class={`h-1.5 w-1.5 rounded-full ${autoRefresh ? "bg-emerald-400" : "bg-zinc-600"}`}
+                  class="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor: autoRefresh
+                      ? "var(--dm-success-dot)"
+                      : "var(--dm-neutral-dot)",
+                  }}
                 />
-                Auto SSE
+                {t("network.autoSse")}
               </label>
 
               <button
@@ -345,10 +357,11 @@ export function NetworkPanel({
                   setSelectedId(null);
                   setDetail(null);
                 }}
-                title="Clear local view"
-                class="rounded border border-[#253042] bg-[#131923] p-1 text-zinc-400 hover:text-zinc-200"
+                title={t("network.clearView")}
+                aria-label={t("network.clearView")}
+                class="dm-btn p-1.5"
               >
-                <IconTrash size={13} />
+                <IconTrash size={13} class="dm-text-muted" />
               </button>
             </>
           )}
@@ -359,10 +372,10 @@ export function NetworkPanel({
               void fetchList();
               void fetchMockRules();
             }}
-            class="inline-flex items-center gap-1 rounded border border-[#253042] bg-[#151b26] px-2.5 py-1 text-xs text-zinc-200 hover:border-zinc-500"
+            class="dm-btn px-2.5 py-1 text-xs"
           >
             <IconRefresh size={12} class={loadingList ? "animate-spin" : ""} />
-            Refresh
+            {t("common.refresh")}
           </button>
         </div>
       </div>
@@ -376,11 +389,8 @@ export function NetworkPanel({
       {!available ? (
         <div class="p-6">
           <EmptyState
-            title="OkHttp Network Probe Unavailable"
-            description={
-              unavailableReason ??
-              "Attach .addInterceptor(DroidMcpOkHttp.interceptor()) to your OkHttpClient.Builder to capture traffic and inject live mocks."
-            }
+            title={t("network.unavailableTitle")}
+            description={unavailableReason ?? t("network.unavailableDesc")}
           />
         </div>
       ) : subView === "mocks" ? (
@@ -399,53 +409,46 @@ export function NetworkPanel({
       ) : (
         <div class="grid flex-1 overflow-hidden lg:grid-cols-12">
           {/* Waterfall Table */}
-          <div class="overflow-y-auto border-r border-[#1e2633] lg:col-span-6">
+          <div class="overflow-y-auto border-r border-[var(--dm-border)] bg-[var(--dm-surface)] lg:col-span-6">
             {records.length === 0 ? (
               <div class="p-6">
-                <EmptyState
-                  title="No HTTP transactions captured yet"
-                  description="Trigger network requests in the Android app or verify DroidMcpOkHttp.interceptor() is installed on your OkHttpClient."
-                />
+                <EmptyState title={t("network.emptyTitle")} description={t("network.emptyDesc")} />
               </div>
             ) : (
-              <table class="w-full border-collapse text-left font-mono-tabular text-[11px]">
-                <thead class="sticky top-0 z-10 border-b border-[#1e2633] bg-[#0e131b] text-[10px] uppercase tracking-wider text-zinc-500">
+              <table class="dm-table font-mono-tabular text-[11px]">
+                <thead>
                   <tr>
-                    <th class="px-2.5 py-2">Status</th>
-                    <th class="px-2 py-2">Method</th>
-                    <th class="px-2 py-2">URL</th>
-                    <th class="px-2 py-2 text-right">Time</th>
-                    <th class="px-2.5 py-2 text-right">Size</th>
+                    <th class="px-2.5 py-2">{t("network.colStatus")}</th>
+                    <th class="px-2 py-2">{t("network.colMethod")}</th>
+                    <th class="px-2 py-2">{t("network.colUrl")}</th>
+                    <th class="px-2 py-2 text-right">{t("network.colTime")}</th>
+                    <th class="px-2.5 py-2 text-right">{t("network.colSize")}</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-[#171d28]">
+                <tbody>
                   {records.map((rec) => {
                     const selected = rec.requestId === selectedId;
                     return (
                       <tr
                         key={rec.requestId}
                         onClick={() => void selectRecord(rec.requestId)}
-                        class={`cursor-pointer transition ${
-                          selected
-                            ? "bg-cyan-500/12 text-zinc-100"
-                            : "hover:bg-[#131924] text-zinc-300"
-                        }`}
+                        class={`cursor-pointer ${selected ? "dm-row-selected dm-text" : "dm-text"}`}
                       >
                         <td class={`px-2.5 py-1.5 font-semibold ${statusClass(rec.statusCode)}`}>
                           <div class="flex items-center gap-1">
                             <span>{rec.statusCode ?? "ERR"}</span>
-                            {rec.mocked && <Badge tone="violet">M</Badge>}
+                            {rec.mocked && <Badge tone="purple">M</Badge>}
                           </div>
                         </td>
-                        <td class="px-2 py-1.5 text-zinc-400">{rec.method}</td>
+                        <td class="px-2 py-1.5 dm-text-secondary">{rec.method}</td>
                         <td class="max-w-[260px] truncate px-2 py-1.5" title={rec.url}>
-                          <div>{shortUrlPath(rec.url)}</div>
-                          <div class="text-[10px] text-zinc-500">{formatTime(rec.timestampMs)}</div>
+                          <div class="truncate">{shortUrlPath(rec.url)}</div>
+                          <div class="text-[10px] dm-text-muted">{formatTime(rec.timestampMs)}</div>
                         </td>
-                        <td class="px-2 py-1.5 text-right text-zinc-400">
+                        <td class="px-2 py-1.5 text-right dm-text-secondary">
                           {formatDuration(rec.durationMs)}
                         </td>
-                        <td class="px-2.5 py-1.5 text-right text-zinc-400">
+                        <td class="px-2.5 py-1.5 text-right dm-text-secondary">
                           {formatBytes(rec.responseBytes)}
                         </td>
                       </tr>
