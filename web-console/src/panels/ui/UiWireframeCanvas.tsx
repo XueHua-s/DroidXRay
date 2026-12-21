@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import { IconMaximize, IconRotateCcw, IconZoomIn, IconZoomOut } from "../../components/Icons";
 import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
+import type { UiScreenshotResult } from "../../transport";
+import { type CanvasDisplayMode, UiScreenSvgOverlay } from "./UiScreenSvgOverlay";
 import {
-  type DrawableUiNode,
+  buildCanvasGeometry,
   findHitNodesAtPoint,
   flattenUiNodes,
   type IndexedUiNode,
@@ -11,21 +13,33 @@ import {
   uiMl,
 } from "./uiTreeHelpers";
 
-export { flattenUiNodes, type IndexedUiNode };
+export { type CanvasDisplayMode, flattenUiNodes, type IndexedUiNode };
 
 const MIN_ZOOM = 0.75;
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.25;
 const clampZoom = (z: number) => Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)) * 100) / 100;
 
+const DISPLAY_MODES: readonly {
+  id: CanvasDisplayMode;
+  labelKey: "modeBoth" | "modeScreen" | "modeWireframe";
+  requiresScreen: boolean;
+}[] = [
+  { id: "both", labelKey: "modeBoth", requiresScreen: true },
+  { id: "screen", labelKey: "modeScreen", requiresScreen: true },
+  { id: "wireframe", labelKey: "modeWireframe", requiresScreen: false },
+];
+
 export function UiWireframeCanvas({
   flatNodes,
+  screenshot,
   selectedKey,
   hoveredKey,
   onSelect,
   onHover,
 }: {
   flatNodes: IndexedUiNode[];
+  screenshot: UiScreenshotResult | null;
   selectedKey: string | null;
   hoveredKey: string | null;
   onSelect: (key: string) => void;
@@ -35,6 +49,8 @@ export function UiWireframeCanvas({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const screenRef = useRef<HTMLDivElement | null>(null);
 
+  const [displayMode, setDisplayMode] = useState<CanvasDisplayMode>("both");
+  const [imgErrorUrl, setImgErrorUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [panning, setPanning] = useState(false);
@@ -45,48 +61,14 @@ export function UiWireframeCanvas({
   const dragRef = useRef({ on: false, moved: false, id: -1, sx: 0, sy: 0, ox: 0, oy: 0 });
   const lastClickRef = useRef<{ x: number; y: number; sig: string; idx: number } | null>(null);
 
-  const { width, height, drawable, paintOrdered } = useMemo(() => {
-    let maxR = 1080;
-    let maxB = 1920;
-    let found = false;
-    const valid: DrawableUiNode[] = [];
+  const hasValidScreenshot = screenshot !== null && imgErrorUrl !== screenshot.objectUrl;
+  const effectiveMode: CanvasDisplayMode = hasValidScreenshot ? displayMode : "wireframe";
+  const showScreen = hasValidScreenshot && effectiveMode !== "wireframe";
 
-    for (let i = 0; i < flatNodes.length; i++) {
-      const item = flatNodes[i];
-      const b = item?.node.bounds;
-      if (!item || b?.length !== 4) continue;
-      const [l, top, r, bot] = b;
-      const w = r - l;
-      const h = bot - top;
-      if (w <= 0 || h <= 0) continue;
-      if (!found) {
-        maxR = r;
-        maxB = bot;
-        found = true;
-      } else {
-        if (r > maxR) maxR = r;
-        if (bot > maxB) maxB = bot;
-      }
-      valid.push({
-        key: item.key,
-        node: item.node,
-        depth: item.depth,
-        order: i,
-        l,
-        t: top,
-        w,
-        h,
-        area: w * h,
-      });
-    }
-    const ordered = [...valid].sort((a, b) => b.area - a.area || a.depth - b.depth);
-    return {
-      width: Math.max(320, maxR),
-      height: Math.max(480, maxB),
-      drawable: valid,
-      paintOrdered: ordered,
-    };
-  }, [flatNodes]);
+  const { width, height, drawable, paintOrdered } = useMemo(
+    () => buildCanvasGeometry(flatNodes, screenshot),
+    [flatNodes, screenshot],
+  );
 
   useEffect(() => {
     const el = stageRef.current;
@@ -129,7 +111,7 @@ export function UiWireframeCanvas({
   const { screenW, screenH } = useMemo(() => {
     const ratio = Math.min(
       Math.max(120, stageSize.w - 48) / width,
-      Math.max(180, Math.min(620, stageSize.h - 60)) / height,
+      Math.max(180, Math.min(620, stageSize.h - 56)) / height,
     );
     return {
       screenW: Math.max(96, Math.round(width * ratio)),
@@ -222,39 +204,57 @@ export function UiWireframeCanvas({
     if (chosen) onSelect(chosen.key);
   };
 
-  const activeItem = useMemo(() => {
-    const target = hoveredKey ?? selectedKey;
-    return target ? (drawable.find((d) => d.key === target) ?? null) : null;
-  }, [drawable, hoveredKey, selectedKey]);
+  const selectedItem = useMemo(
+    () => (selectedKey ? (drawable.find((d) => d.key === selectedKey) ?? null) : null),
+    [drawable, selectedKey],
+  );
+  const hoveredItem = useMemo(
+    () => (hoveredKey ? (drawable.find((d) => d.key === hoveredKey) ?? null) : null),
+    [drawable, hoveredKey],
+  );
+  const activeItem = hoveredItem ?? selectedItem;
 
   const transformed = zoom !== 1 || pan.x !== 0 || pan.y !== 0;
+  const captureBadgeLabel =
+    hasValidScreenshot && screenshot
+      ? `${screenshot.captureMode === "software_canvas" ? "SW WebP" : "Live WebP"} · ${screenshot.requestedMaxWidth}px`
+      : null;
+  const captureBadgeTitle =
+    hasValidScreenshot && screenshot
+      ? `${screenshot.captureMode} · ${width}×${height} · ${Math.max(1, Math.round(screenshot.byteLength / 1024))} KB${screenshot.captureMs > 0 ? ` · ${screenshot.captureMs} ms` : ""}`
+      : undefined;
 
   return (
     <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-bg)]">
-      {/* Canvas Header: Legend + Zoom Controls */}
-      <div class="dm-subbar flex h-8 w-full shrink-0 items-center justify-between gap-1.5 border-b px-2.5 font-mono-tabular text-[10px]">
-        <div class="flex min-w-0 items-center gap-1.5">
-          <span
-            class="truncate font-medium dm-text-secondary"
-            title={t("ui.wireframeCanvas", { width, height })}
-          >
-            {width}×{height}
-          </span>
-          <span
-            class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap dm-text-muted"
-            title="Compose"
-          >
-            <span class="h-2 w-2 rounded-[2px] border border-[var(--dm-info-dot)] bg-[var(--dm-info-bg)]" />
-            <span class="hidden xl:inline">Compose</span>
-          </span>
-          <span
-            class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap dm-text-muted"
-            title="View"
-          >
-            <span class="h-2 w-2 rounded-[2px] border border-[var(--dm-success-dot)] bg-[var(--dm-success-bg)]" />
-            <span class="hidden xl:inline">View</span>
-          </span>
-        </div>
+      {/* Canvas Header: 3-Mode Display Switcher + Zoom Controls */}
+      <div class="dm-subbar flex w-full shrink-0 flex-wrap items-center justify-between gap-1.5 border-b px-2 py-1 font-mono-tabular text-[10px]">
+        <fieldset
+          class="dm-segmented shrink-0"
+          aria-label={t("ui.wireframeCanvas", { width, height })}
+        >
+          {DISPLAY_MODES.map((m) => {
+            const disabled = m.requiresScreen && !hasValidScreenshot;
+            const active = effectiveMode === m.id;
+            const label = uiMl(locale, m.labelKey);
+            return (
+              <button
+                key={m.id}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                title={disabled ? uiMl(locale, "liveUnavailable") : label}
+                onClick={() => setDisplayMode(m.id)}
+                class={`whitespace-nowrap rounded-[0.3rem] px-1.5 py-0.5 text-[10px] font-medium transition ${
+                  active
+                    ? "bg-[var(--dm-surface)] text-[var(--dm-text)] shadow-[var(--dm-shadow-sm)]"
+                    : "dm-text-secondary hover:text-[var(--dm-text)]"
+                } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </fieldset>
 
         <div class="flex shrink-0 items-center gap-1">
           <button
@@ -265,13 +265,13 @@ export function UiWireframeCanvas({
             aria-label={uiMl(locale, "zoomOut")}
             class="dm-btn p-1"
           >
-            <IconZoomOut size={12} />
+            <IconZoomOut size={11} />
           </button>
           <button
             type="button"
             onClick={resetView}
             title={uiMl(locale, "resetZoom")}
-            class="dm-btn min-w-10 px-1.5 py-0.5 text-[10px]"
+            class="dm-btn min-w-9 px-1 py-0.5 text-[10px]"
           >
             {Math.round(zoom * 100)}%
           </button>
@@ -283,7 +283,7 @@ export function UiWireframeCanvas({
             aria-label={uiMl(locale, "zoomIn")}
             class="dm-btn p-1"
           >
-            <IconZoomIn size={12} />
+            <IconZoomIn size={11} />
           </button>
           <button
             type="button"
@@ -293,9 +293,58 @@ export function UiWireframeCanvas({
             aria-label={uiMl(locale, "resetZoom")}
             class="dm-btn p-1"
           >
-            {zoom === 1 ? <IconMaximize size={12} /> : <IconRotateCcw size={12} />}
+            {zoom === 1 ? <IconMaximize size={11} /> : <IconRotateCcw size={11} />}
           </button>
         </div>
+      </div>
+
+      {/* Slim Meta Strip: Dimensions, Framework Legend, Live WebP Badge */}
+      <div class="flex h-6 w-full shrink-0 items-center justify-between gap-1.5 overflow-hidden border-b dm-border bg-[var(--dm-surface)] px-2.5 font-mono-tabular text-[10px]">
+        <div class="flex min-w-0 items-center gap-1.5 overflow-hidden">
+          <span
+            class="shrink-0 font-medium dm-text-secondary"
+            title={t("ui.wireframeCanvas", { width, height })}
+          >
+            {width}×{height}
+          </span>
+          {effectiveMode !== "screen" && (
+            <>
+              <span
+                class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap dm-text-muted"
+                title="Compose"
+              >
+                <span class="h-2 w-2 rounded-[2px] border border-[var(--dm-info-dot)] bg-[var(--dm-info-bg)]" />
+                <span class="hidden xl:inline">Compose</span>
+              </span>
+              <span
+                class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap dm-text-muted"
+                title="View"
+              >
+                <span class="h-2 w-2 rounded-[2px] border border-[var(--dm-success-dot)] bg-[var(--dm-success-bg)]" />
+                <span class="hidden xl:inline">View</span>
+              </span>
+            </>
+          )}
+        </div>
+
+        {captureBadgeLabel && (
+          <span
+            title={captureBadgeTitle}
+            class={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0 text-[9px] font-medium ${
+              showScreen ? "dm-badge-success" : "dm-badge-neutral"
+            }`}
+          >
+            <span
+              class={`h-1.5 w-1.5 rounded-full ${
+                showScreen ? "bg-[var(--dm-success-dot)]" : "bg-[var(--dm-neutral-dot)]"
+              }`}
+            />
+            <span>{captureBadgeLabel}</span>
+            {screenshot && screenshot.captureMs > 0 && (
+              <span class="hidden xl:inline opacity-80">· {screenshot.captureMs}ms</span>
+            )}
+          </span>
+        )}
       </div>
 
       {/* Interactive Dot-Grid Viewport Stage */}
@@ -311,7 +360,7 @@ export function UiWireframeCanvas({
             onHover(null);
           }
         }}
-        class="relative flex flex-1 select-none items-center justify-center overflow-hidden p-4"
+        class="relative flex flex-1 select-none items-center justify-center overflow-hidden p-3.5"
         style={{
           backgroundImage: "radial-gradient(var(--dm-border-strong) 1px, transparent 1px)",
           backgroundSize: "16px 16px",
@@ -334,42 +383,21 @@ export function UiWireframeCanvas({
             class="relative overflow-hidden rounded-[12px] border dm-border bg-[var(--dm-code-bg)]"
             style={{ width: `${screenW}px`, height: `${screenH}px` }}
           >
-            {paintOrdered.map(({ key, node, l, t: top, w, h }) => {
-              const isSelected = key === selectedKey;
-              const isHovered = key === hoveredKey;
-              const isCompose = node.framework === "compose";
-              const boxStyle = isSelected
-                ? "z-30 border-2 border-[var(--dm-accent)] bg-[var(--dm-accent-soft)] shadow-[0_0_0_1px_var(--dm-surface)]"
-                : isHovered
-                  ? "z-20 border-[1.5px] border-[var(--dm-warning-dot)] bg-[var(--dm-warning-bg)]/60"
-                  : isCompose
-                    ? "border border-[var(--dm-info-dot)]/55 bg-[var(--dm-info-bg)]/25"
-                    : "border border-[var(--dm-success-dot)]/45 bg-[var(--dm-success-bg)]/20";
-              return (
-                <div
-                  key={key}
-                  style={{
-                    left: `${(l / width) * 100}%`,
-                    top: `${(top / height) * 100}%`,
-                    width: `${(w / width) * 100}%`,
-                    height: `${(h / height) * 100}%`,
-                  }}
-                  class={`pointer-events-none absolute transition-colors ${boxStyle}`}
-                />
-              );
-            })}
-
-            {activeItem && (
-              <div
-                class="pointer-events-none absolute z-40 whitespace-nowrap rounded border border-[var(--dm-accent)] bg-[var(--dm-surface)]/95 px-1.5 py-0.5 font-mono-tabular text-[9px] font-semibold text-[var(--dm-accent-text)] shadow-[var(--dm-shadow-sm)]"
-                style={{
-                  left: `${Math.min(68, Math.max(2, (activeItem.l / width) * 100))}%`,
-                  top: `${Math.min(90, Math.max(2, (activeItem.t / height) * 100))}%`,
-                }}
-              >
-                {activeItem.w}×{activeItem.h}
-              </div>
-            )}
+            <UiScreenSvgOverlay
+              width={width}
+              height={height}
+              ariaLabel={t("ui.wireframeCanvas", { width, height })}
+              effectiveMode={effectiveMode}
+              showScreen={showScreen}
+              screenshot={screenshot}
+              paintOrdered={paintOrdered}
+              selectedKey={selectedKey}
+              hoveredKey={hoveredKey}
+              selectedItem={selectedItem}
+              hoveredItem={hoveredItem}
+              activeItem={activeItem}
+              onImageError={setImgErrorUrl}
+            />
           </div>
           <div
             class="mt-1.5 h-1 w-14 shrink-0 rounded-full bg-[var(--dm-border-strong)]"

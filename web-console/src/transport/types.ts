@@ -375,6 +375,18 @@ export interface UiDumpResponse {
   roots: UiNode[];
 }
 
+export type UiScreenshotCaptureMode = "pixel_copy" | "software_canvas" | string;
+
+export interface UiScreenshotResult {
+  objectUrl: string;
+  screenWidth: number;
+  screenHeight: number;
+  captureMode: UiScreenshotCaptureMode;
+  captureMs: number;
+  byteLength: number;
+  requestedMaxWidth: number;
+}
+
 /* ---------- Logs & Crash ---------- */
 export type LogLevelCode = "V" | "D" | "I" | "W" | "E" | "F";
 

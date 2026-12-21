@@ -1,5 +1,5 @@
 import type { LocaleId, TranslationParams } from "../../i18n";
-import type { UiNode } from "../../transport";
+import type { UiNode, UiScreenshotResult } from "../../transport";
 
 export interface IndexedUiNode {
   key: string;
@@ -29,6 +29,61 @@ export interface TapCommandInfo {
   cx: number;
   cy: number;
   cmd: string;
+}
+
+export interface CanvasGeometry {
+  width: number;
+  height: number;
+  drawable: DrawableUiNode[];
+  paintOrdered: DrawableUiNode[];
+}
+
+export function buildCanvasGeometry(
+  flatNodes: IndexedUiNode[],
+  screenshot: UiScreenshotResult | null,
+): CanvasGeometry {
+  let maxR = 1080;
+  let maxB = 1920;
+  let found = false;
+  const valid: DrawableUiNode[] = [];
+
+  for (let i = 0; i < flatNodes.length; i++) {
+    const item = flatNodes[i];
+    const b = item?.node.bounds;
+    if (!item || b?.length !== 4) continue;
+    const [l, top, r, bot] = b;
+    const w = r - l;
+    const h = bot - top;
+    if (w <= 0 || h <= 0) continue;
+    if (!found) {
+      maxR = r;
+      maxB = bot;
+      found = true;
+    } else {
+      if (r > maxR) maxR = r;
+      if (bot > maxB) maxB = bot;
+    }
+    valid.push({
+      key: item.key,
+      node: item.node,
+      depth: item.depth,
+      order: i,
+      l,
+      t: top,
+      w,
+      h,
+      area: w * h,
+    });
+  }
+  const paintOrdered = [...valid].sort((a, b) => b.area - a.area || a.depth - b.depth);
+  const shotW = screenshot && screenshot.screenWidth > 0 ? screenshot.screenWidth : 0;
+  const shotH = screenshot && screenshot.screenHeight > 0 ? screenshot.screenHeight : 0;
+  return {
+    width: shotW > 0 ? shotW : Math.max(320, maxR),
+    height: shotH > 0 ? shotH : Math.max(480, maxB),
+    drawable: valid,
+    paintOrdered,
+  };
 }
 
 export function flattenUiNodes(roots: UiNode[]): IndexedUiNode[] {
@@ -262,6 +317,46 @@ const LABELS = {
     "Cmd tap",
     "Cmd tap",
     "Tap-Befehl",
+  ],
+  modeBoth: [
+    "Live + Boxes",
+    "实机+线框",
+    "實機+線框",
+    "実機+枠",
+    "실기+박스",
+    "Real+Cajas",
+    "Écran+Cadres",
+    "Live+Rahmen",
+  ],
+  modeScreen: [
+    "Live Screen",
+    "仅实机",
+    "僅實機",
+    "実機のみ",
+    "실기만",
+    "Pantalla",
+    "Écran seul",
+    "Nur Screen",
+  ],
+  modeWireframe: [
+    "Wireframe",
+    "仅线框",
+    "僅線框",
+    "枠のみ",
+    "와이어",
+    "Wireframe",
+    "Filaire",
+    "Drahtgitter",
+  ],
+  liveUnavailable: [
+    "Live screen unavailable — showing wireframe",
+    "实机画面暂不可用 — 当前仅显示线框",
+    "實機畫面暫不可用 — 目前僅顯示線框",
+    "実機画面を取得できません",
+    "실기 화면을 사용할 수 없습니다",
+    "Pantalla en vivo no disponible",
+    "Écran en direct indisponible",
+    "Live-Bild nicht verfügbar",
   ],
 } as const satisfies Record<string, T8>;
 

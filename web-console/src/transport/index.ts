@@ -67,4 +67,6 @@ export type {
   ToastMessage,
   UiDumpResponse,
   UiNode,
+  UiScreenshotCaptureMode,
+  UiScreenshotResult,
 } from "./types";
