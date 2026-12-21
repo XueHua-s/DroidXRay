@@ -17,7 +17,7 @@
 [![Release 零残留](https://img.shields.io/badge/Release_Footprint-%3C_2_KB_DEX-10B981?style=flat-square)](./docs/07-Golden-Verification.md)
 [![内嵌单文件 Web 调试台](https://img.shields.io/badge/Embedded_Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](./web-console)
 [![MCP Streamable HTTP](https://img.shields.io/badge/MCP-Streamable_HTTP-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
-[![npm @droidxray/mcp-stdio-bridge](https://img.shields.io/badge/npm-%40droidxray%2Fmcp--stdio--bridge-CB3837?style=flat-square&logo=npm&logoColor=white)](./tools/mcp-stdio-bridge)
+[![npm droidxray-mcp-bridge](https://img.shields.io/badge/npm-droidxray--mcp--bridge-CB3837?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/droidxray-mcp-bridge)
 [![新手友好 Issue](https://img.shields.io/github/issues/XueHua-s/DroidXRay/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=7c3aed)](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)
 
 <br>
@@ -34,7 +34,7 @@
 
 - **AI 编程助手的 `0.2s` 进程内透视眼（`14` 个内置 MCP 工具）** — 让 Claude Code、Cursor、Codex 直接拉取失败的 OkHttp `401/500` 完整报文、查询与修改 Room/SQLite 及腾讯 MMKV / DataStore / `SharedPreferences`、读写沙盒文件、导出 `View` + **Jetpack Compose Semantics** 融合语义树（`< 8 ms`），彻底告别慢速截屏盲猜。
 - **`113 KB` 浏览器即开即用的三合一现代调试台（`http://localhost:18080`）** — 把现代版 `Android-Debug-Database`（8.6k★ 已停更）+ `Chucker` + **真机实时画面布局检查器**浓缩进 `113 KB` 单文件网页并直接内嵌于 App（内置 `8` 种界面语言与浅/深色主题，零桌面客户端安装、零原生 C++ `.so` 冲突）。
-- **`0s` 免重编在线 HTTP Mock 与跨崩溃现场留存** — 运行时动态改写接口状态码、JSON 响应体与延迟，**`0` 秒免 Gradle 重编**即刻生效；未捕获致崩堆栈、最后 20 条当前进程日志与最近 12 条失败请求自动落盘留存，配合 `npx @droidxray/mcp-stdio-bridge` 在崩溃或重装后无感重连。
+- **`0s` 免重编在线 HTTP Mock 与跨崩溃现场留存** — 运行时动态改写接口状态码、JSON 响应体与延迟，**`0` 秒免 Gradle 重编**即刻生效；未捕获致崩堆栈、最后 20 条当前进程日志与最近 12 条失败请求自动落盘留存，配合 `npx droidxray-mcp-bridge` 在崩溃或重装后无感重连。
 - **宿主免崩零依赖架构与 `< 2 KB` Release 零残留** — 零强制第三方传递依赖（纯 `java.net.ServerSocket` + `org.json` 自研微内核），可选 SDK 桥接全量 `compileOnly` 物理隔离（未引库绝不抛 `NoClassDefFoundError`），敏感 Token/密码落盘前自动脱敏，Release 包切换 `droidxray-noop` 空壳实现 `< 2 KB` DEX 零泄漏。
 
 > **5 秒真实排障闭环：** 真机上点击「登录」毫无反应 → 直接对 Claude Code 说：*“刚点登录没反应，连 DroidXRay 查下原因并修好。”*
@@ -51,8 +51,8 @@
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.droidxray:droidxray:0.1.0")
-    releaseImplementation("io.github.droidxray:droidxray-noop:0.1.0")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.0")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.0")
 }
 ```
 
@@ -75,10 +75,10 @@ adb forward tcp:18080 tcp:18080
 
 **面向 AI 编程助手 — Claude Code、Cursor、Windsurf 与 Codex：**
 
-[`@droidxray/mcp-stdio-bridge`](./tools/mcp-stdio-bridge)（`Node.js >= 22.12`，零第三方 npm 依赖）会**自动执行 `adb forward`**，并在 App 崩溃或重装重启后无感恢复 MCP 会话：
+[`droidxray-mcp-bridge`](./tools/mcp-stdio-bridge)（`Node.js >= 22.12`，零第三方 npm 依赖）会**自动执行 `adb forward`**，并在 App 崩溃或重装重启后无感恢复 MCP 会话：
 
 ```bash
-claude mcp add droidxray -- npx -y @droidxray/mcp-stdio-bridge --url http://127.0.0.1:18080/mcp
+claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
 ```
 
 **Cursor**、**Windsurf** 或 **Claude Desktop**（`mcp.json`）：
@@ -88,7 +88,7 @@ claude mcp add droidxray -- npx -y @droidxray/mcp-stdio-bridge --url http://127.
   "mcpServers": {
     "droidxray": {
       "command": "npx",
-      "args": ["-y", "@droidxray/mcp-stdio-bridge", "--url", "http://127.0.0.1:18080/mcp"]
+      "args": ["-y", "droidxray-mcp-bridge", "--url", "http://127.0.0.1:18080/mcp"]
     }
   }
 }
@@ -113,8 +113,8 @@ DroidXRay.registerCustomTool("app_switch_env", "切换测试/预发环境") { ""
 多台真机/模拟器同时连接时指定设备（`--serial`），或开启 `allowLanAccess = true` 后跨局域网 Wi-Fi 鉴权连接（`--token`）：
 
 ```bash
-npx -y @droidxray/mcp-stdio-bridge --url http://127.0.0.1:18080/mcp --serial emulator-5554
-npx -y @droidxray/mcp-stdio-bridge --url http://192.168.1.42:18080/mcp --token <lan-bearer-token>
+npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp --serial emulator-5554
+npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <lan-bearer-token>
 ```
 
 </details>

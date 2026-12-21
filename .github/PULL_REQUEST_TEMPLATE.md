@@ -4,7 +4,7 @@
 
 ## Scope & Compatibility
 
-- **Affected layer(s)**: <!-- :droidxray | :droidxray-noop | web-console | @droidxray/mcp-stdio-bridge | sample-app / sample-barebone | build-logic / CI | docs -->
+- **Affected layer(s)**: <!-- :droidxray | :droidxray-noop | web-console | droidxray-mcp-bridge | sample-app / sample-barebone | build-logic / CI | docs -->
 - **Public API / MCP Contract impact**: <!-- Note any change to io.droidxray.* signatures, HTTP/SSE routes, or the 14 MCP tool JSON Schemas (docs/02 & docs/06). State "None" if internal-only. -->
 - **Release & AAR footprint impact**: <!-- Confirm :droidxray-noop DEX delta (< 2 KB), :droidxray AAR (<= 350 KB), and web-console index.html.gz (<= 180 KB) impact. -->
 

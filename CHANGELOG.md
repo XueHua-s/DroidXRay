@@ -31,7 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Crash-Surviving Disk Forensics**:
   - Chained `UncaughtExceptionHandler` (`CrashSnapshotStore`) persisting the fatal stack trace and final 20 single-PID log lines (`droidxray_last_crash.json`) before delegating to the host's existing crash reporter.
   - Synchronous `< 3 ms` crash-hook flush of the last 12 pre-redacted failed OkHttp transactions (`droidxray_last_failed_network.json`, body-capped at `8 KB`), automatically reloaded on next launch with `fromPreviousProcess: true` and `previousPid`.
-- **Auto-Reconnecting MCP Stdio Bridge CLI (`@droidxray/mcp-stdio-bridge`)**:
+- **Auto-Reconnecting MCP Stdio Bridge CLI (`droidxray-mcp-bridge`)**:
   - Zero-dependency Node.js 22.12+ ESM CLI (`droidxray-bridge.mjs`) bridging `stdio`-only MCP hosts to `/mcp` with automatic `adb forward` refresh, LAN Bearer token forwarding (`--token` / `DROIDXRAY_TOKEN`), and transparent MCP session re-handshake across Android app restarts and crashes.
 
 [Unreleased]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.0...HEAD

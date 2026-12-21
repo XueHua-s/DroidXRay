@@ -33,7 +33,7 @@ body:
         - "Live Screen & UI Hierarchy Probe (ui_dump_hierarchy, PixelCopy)"
         - "Custom Tool SDK (DroidXRay.registerCustomTool)"
         - "Web Console Workbench (http://localhost:18080)"
-        - "MCP Stdio Bridge CLI (@droidxray/mcp-stdio-bridge)"
+        - "MCP Stdio Bridge CLI (droidxray-mcp-bridge)"
         - "Release No-Op / R8 / Maven Packaging (:droidxray-noop)"
     validations:
       required: true
@@ -52,7 +52,7 @@ body:
     attributes:
       label: MCP client or browser (& host OS / Node.js)
       description: Specify how you are connecting to DroidXRay (Streamable HTTP, npx stdio bridge, or browser).
-      placeholder: "Claude Code (Streamable HTTP) / Cursor + npx @droidxray/mcp-stdio-bridge (Node 22.14, macOS 15) / Chrome 135"
+      placeholder: "Claude Code (Streamable HTTP) / Cursor + npx droidxray-mcp-bridge (Node 22.14, macOS 15) / Chrome 135"
     validations:
       required: true
 

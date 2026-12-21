@@ -1,6 +1,6 @@
 # Security Policy
 
-**DroidXRay** is an in-process inspection runtime designed exclusively for **Android `debug` builds** (`debugImplementation("io.github.droidxray:droidxray:...")`), paired with an inert zero-footprint **`droidxray-noop`** companion artifact (`releaseImplementation("io.github.droidxray:droidxray-noop:...")`) for production releases.
+**DroidXRay** is an in-process inspection runtime designed exclusively for **Android `debug` builds** (`debugImplementation("io.github.xuehua-s:droidxray:...")`), paired with an inert zero-footprint **`droidxray-noop`** companion artifact (`releaseImplementation("io.github.xuehua-s:droidxray-noop:...")`) for production releases.
 
 Because `:droidxray` exposes live process diagnostics, SQLite/KV mutation, sandbox file access, and HTTP mock injection inside a debuggable application, DroidXRay enforces layered defense-in-depth controls even on local development devices. **Never depend on `:droidxray` via `implementation` or `releaseImplementation` in production applications.**
 
@@ -8,7 +8,7 @@ Because `:droidxray` exposes live process diagnostics, SQLite/KV mutation, sandb
 
 ## Supported Versions
 
-Security reports are evaluated against the `main` branch and the latest non-prerelease `0.1.x` version across Maven artifacts (`io.github.droidxray:droidxray`, `io.github.droidxray:droidxray-noop`) and the npm stdio bridge (`@droidxray/mcp-stdio-bridge`). There is no fixed support period or backport schedule for older versions.
+Security reports are evaluated against the `main` branch and the latest non-prerelease `0.1.x` version across Maven artifacts (`io.github.xuehua-s:droidxray`, `io.github.xuehua-s:droidxray-noop`) and the npm stdio bridge (`droidxray-mcp-bridge`). There is no fixed support period or backport schedule for older versions.
 
 | Version | Supported |
 | :--- | :---: |
@@ -50,7 +50,7 @@ We treat all of the following as security-sensitive reports:
 - Bypass of `127.0.0.1` loopback binding, `Host`/`Origin` DNS-rebinding `403` checks, or `allowLanAccess` Bearer token authentication
 - Bypass of `canonicalPath` sandbox containment, SQL read-only query enforcement, or pre-storage credential redaction
 - Cross-site scripting (XSS) in `web-console/` when rendering untrusted HTTP payloads, database rows, logs, or UI node text
-- Command injection or arbitrary local file exposure in `@droidxray/mcp-stdio-bridge`
+- Command injection or arbitrary local file exposure in `droidxray-mcp-bridge`
 
 ### Private Disclosure Channels
 
@@ -62,7 +62,7 @@ We treat all of the following as security-sensitive reports:
 ### What to Include
 
 When safe to share privately, please include:
-- Affected component (`:droidxray`, `:droidxray-noop`, `web-console`, `@droidxray/mcp-stdio-bridge`, or build/release pipeline) and exact version or commit SHA
+- Affected component (`:droidxray`, `:droidxray-noop`, `web-console`, `droidxray-mcp-bridge`, or build/release pipeline) and exact version or commit SHA
 - Host configuration (`allowLanAccess` setting, Android API level, device/ROM or emulator, Node.js / browser / MCP client version)
 - Minimal, self-contained proof-of-concept (`curl` command, JSON-RPC payload, or sample configuration) with any personal tokens or proprietary app data removed
 - Observed impact vs. expected security boundary behavior

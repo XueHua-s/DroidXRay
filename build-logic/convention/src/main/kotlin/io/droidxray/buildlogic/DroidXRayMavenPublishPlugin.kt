@@ -245,7 +245,7 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
     )
 
     companion object {
-        const val PUBLISHED_GROUP_ID: String = "io.github.droidxray"
+        const val PUBLISHED_GROUP_ID: String = "io.github.xuehua-s"
         const val DEFAULT_VERSION: String = "0.1.0"
         const val LOCAL_STAGING_REPO_NAME: String = "LocalStaging"
         private const val DEFAULT_PROJECT_URL: String = "https://github.com/XueHua-s/DroidXRay"

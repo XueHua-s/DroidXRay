@@ -29,7 +29,7 @@ DroidXRay is built under a **Spec-Driven Single Source of Truth (SSOT)** archite
 | :--- | :--- | :--- |
 | **JDK** | **JDK 21** (17–21 supported by Gradle) | CI runs Temurin `21`. Export `JAVA_HOME` to JDK 21 before running Gradle or Git hooks. |
 | **Android SDK** | **API 35** (`platforms;android-35`, `build-tools;35.0.0`, `platform-tools`) | Export `ANDROID_HOME` (or `ANDROID_SDK_ROOT`) or create an untracked `local.properties` with `sdk.dir=...`. |
-| **Node.js** | **`>= 22.12.0`** | `.node-version` pins Node `26` for workspace tooling; `@droidxray/mcp-stdio-bridge` targets Node `>= 22.12.0`. |
+| **Node.js** | **`>= 22.12.0`** | `.node-version` pins Node `26` for workspace tooling; `droidxray-mcp-bridge` targets Node `>= 22.12.0`. |
 | **pnpm** | **`10.34+`** (`pnpm@10.34.10`) | Enable via Corepack: `corepack enable && corepack prepare pnpm@10.34.10 --activate`. |
 | **Python 3** | **`>= 3.9`** | Used by the atomic file line-limit checker (`.agents/skills/atomic-development/scripts/check_file_lines.py`). |
 
@@ -51,7 +51,7 @@ DroidXRay combines an Android Gradle build and a `pnpm` workspace in a single re
 | `droidxray/` | `:droidxray` | Debug-only in-process Android runtime: `ServerSocket` HTTP/1.1 + SSE micro-kernel, `SecurityGuard`, MCP JSON-RPC 2.0 router, 6 probe domains (14 built-in tools + custom tool registry), crash-surviving forensics, and embedded `assets/droidxray/index.html.gzip` (copied from `web-console/dist/index.html.gz` so AGP does not auto-gunzip `.gz`). |
 | `droidxray-noop/` | `:droidxray-noop` | Inert Release companion artifact mirroring `:droidxray`'s public `.api` binary signatures 100% byte-for-byte with zero runtime behavior and `< 2 KB` R8 DEX impact. |
 | `web-console/` | `@droidxray/web-console` | Preact + Tailwind CSS v4 + Vite (`vite-plugin-singlefile`) single-file 7-panel browser workbench (`dist/index.html.gz <= 180 KB`). |
-| `tools/mcp-stdio-bridge/` | `@droidxray/mcp-stdio-bridge` | Zero-dependency ESM CLI (`dist/droidxray-bridge.mjs`, built from `src/*.ts` via `tsdown`) bridging `stdio` MCP clients to `/mcp` with auto `adb forward` and crash/relaunch session re-handshake. |
+| `tools/mcp-stdio-bridge/` | `droidxray-mcp-bridge` | Zero-dependency ESM CLI (`dist/droidxray-bridge.mjs`, built from `src/*.ts` via `tsdown`) bridging `stdio` MCP clients to `/mcp` with auto `adb forward` and crash/relaunch session re-handshake. |
 | `sample-app/` | `:sample-app` | Full-stack showcase app integrating OkHttp, Room/SQLite, DataStore, MMKV, SharedPreferences, View + Compose UI, and `integratedRelease` vs `baselineRelease` R8 comparison flavors. |
 | `sample-barebone/` | `:sample-barebone` | Minimal Android app with **zero** optional third-party libraries (`okhttp`, `datastore`, `sqlite`, `mmkv`, `compose` omitted) verifying 100% crash-free `UNAVAILABLE` probe degradation and baseline R8 footprint. |
 | `build-logic/` | `io.droidxray.buildlogic` | Composite Gradle convention plugins (`droidxray.android.library`, `droidxray.android.application`, `droidxray.quality`, Maven publishing) and custom verification tasks (`verifyNoopApiParity`, `verifyReleaseZeroFootprint`, `verifyMavenPomPurity`, `verifyWebConsoleSize`). |

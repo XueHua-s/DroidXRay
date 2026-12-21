@@ -1,8 +1,8 @@
-# `@droidxray/mcp-stdio-bridge`
+# `droidxray-mcp-bridge`
 
 Zero-dependency Node.js (`>= 22.12.0`) MCP `stdio`-to-Streamable-HTTP bridge for **[DroidXRay](https://github.com/XueHua-s/DroidXRay)** Android in-process debugging.
 
-While DroidXRay embeds a standard MCP Streamable HTTP server (`POST`/`DELETE /mcp`) directly inside your Android Debug process, `@droidxray/mcp-stdio-bridge` (~23 KB single-file ESM bundle using only `node:*` built-ins) enables:
+While DroidXRay embeds a standard MCP Streamable HTTP server (`POST`/`DELETE /mcp`) directly inside your Android Debug process, `droidxray-mcp-bridge` (~23 KB single-file ESM bundle using only `node:*` built-ins) enables:
 
 1. **Zero-clone `npx` setup** for `stdio`-only MCP hosts without cloning the DroidXRay repository.
 2. **Automatic USB `adb forward` management** on loopback URLs (`127.0.0.1` / `localhost`), including multi-device targeting via `--serial`.
@@ -13,7 +13,7 @@ While DroidXRay embeds a standard MCP Streamable HTTP server (`POST`/`DELETE /mc
 ### Claude Code
 
 ```bash
-claude mcp add droidxray -- npx -y @droidxray/mcp-stdio-bridge --url http://127.0.0.1:18080/mcp
+claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
 ```
 
 ### Cursor / Windsurf / Claude Desktop (`mcp.json`)
@@ -25,7 +25,7 @@ claude mcp add droidxray -- npx -y @droidxray/mcp-stdio-bridge --url http://127.
       "command": "npx",
       "args": [
         "-y",
-        "@droidxray/mcp-stdio-bridge",
+        "droidxray-mcp-bridge",
         "--url",
         "http://127.0.0.1:18080/mcp"
       ]
@@ -45,7 +45,7 @@ Target a specific USB device or emulator when multiple devices are attached:
       "command": "npx",
       "args": [
         "-y",
-        "@droidxray/mcp-stdio-bridge",
+        "droidxray-mcp-bridge",
         "--url",
         "http://127.0.0.1:18080/mcp",
         "--serial",
@@ -65,7 +65,7 @@ Connect over Wi-Fi / LAN when `DroidXRay.configure { allowLanAccess = true }` is
       "command": "npx",
       "args": [
         "-y",
-        "@droidxray/mcp-stdio-bridge",
+        "droidxray-mcp-bridge",
         "--url",
         "http://192.168.1.42:18080/mcp"
       ],
@@ -96,7 +96,7 @@ CLI flags take precedence over environment variables (`CLI flags > env > default
 
 - **Node.js**: `>= 22.12.0` (zero runtime npm dependencies)
 - **Android Platform Tools**: `adb` on `PATH` (or via `--adb-bin`) unless `--no-adb` or a non-loopback LAN `--url` is used
-- **Android App**: Debug build embedding `debugImplementation("io.github.droidxray:droidxray:<version>")`
+- **Android App**: Debug build embedding `debugImplementation("io.github.xuehua-s:droidxray:<version>")`
 
 ## License
 

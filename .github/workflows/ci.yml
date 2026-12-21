@@ -51,7 +51,7 @@ jobs:
       - name: Run web & tooling checks
         run: pnpm check
 
-      - name: Pack @droidxray/mcp-stdio-bridge & verify 3-way version lockstep
+      - name: Pack droidxray-mcp-bridge & verify 3-way version lockstep
         run: |
           set -euo pipefail
           PACK_DIR="$RUNNER_TEMP/bridge-pack"
@@ -76,7 +76,7 @@ jobs:
           test -x "$SMOKE_DIR/package/dist/droidxray-bridge.mjs"
 
           jq -e --arg v "$EXPECTED_VERSION" '
-            .name == "@droidxray/mcp-stdio-bridge" and
+            .name == "droidxray-mcp-bridge" and
             .version == $v and
             .dependencies == null and
             .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}

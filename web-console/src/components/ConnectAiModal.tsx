@@ -46,7 +46,7 @@ export function ConnectAiModal({
     null,
     2,
   );
-  const stdioArgs = ["-y", "@droidxray/mcp-stdio-bridge", "--url", mcpUrl];
+  const stdioArgs = ["-y", "droidxray-mcp-bridge", "--url", mcpUrl];
   if (isLan) {
     stdioArgs.push("--token", "<YOUR_LAN_BEARER_TOKEN>");
   }

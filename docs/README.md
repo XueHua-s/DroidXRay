@@ -19,7 +19,7 @@
 | **06** | [06-Domain-Contracts-Spec.md](06-Domain-Contracts-Spec.md) | 全部 HTTP/SSE 路由、安全中间件顺序、14 个内置 MCP 工具精确入参 Schema 与探针防坑实施细则 | `01`、`02`、`04`、`05` | `07`、`:droidxray` 探针/协议层、`web-console/` |
 | **07** | [07-Golden-Verification.md](07-Golden-Verification.md) | JVM 黄金测试夹具（`G-MCP`/`G-SEC`/`G-SQL`/`G-MASK`）、`:sample-barebone` 与压测 E2E、Release 零残留清单 | `01`、`02`、`04`、`06` | `08`、自动化单元测试/集成测试与发版检查脚本 |
 | **08** | [08-Engineering-Guardrails.md](08-Engineering-Guardrails.md) | Explicit API、API 镜像锁、R8 Consumer 规则、Detekt 静态门禁与 5 个垂直切片里程碑（Milestone 1–5） | `02`、`03`、`06`、`07` | 全部研发排期、CI 门禁配置与交付验收 |
-| **运维** | [releasing.md](releasing.md) | 版本号同步检查单、Tag 触发 GitHub Release 流水线、`@droidxray/mcp-stdio-bridge` npm 发布（含 OIDC Provenance）与 Sonatype Maven Central Portal 上传手册 | `03`、`07`、`08` | 发版维护者、`.github/workflows/{ci,release}.yml` |
+| **运维** | [releasing.md](releasing.md) | 版本号同步检查单、Tag 触发 GitHub Release 流水线、`droidxray-mcp-bridge` npm 发布（含 OIDC Provenance）与 Sonatype Maven Central Portal 上传手册 | `03`、`07`、`08` | 发版维护者、`.github/workflows/{ci,release}.yml` |
 
 ---
 

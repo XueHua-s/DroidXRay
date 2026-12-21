@@ -17,7 +17,7 @@
 [![Release Footprint](https://img.shields.io/badge/Release_Footprint-%3C_2_KB_DEX-10B981?style=flat-square)](./docs/07-Golden-Verification.md)
 [![Embedded Web UI](https://img.shields.io/badge/Embedded_Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](./web-console)
 [![MCP Streamable HTTP](https://img.shields.io/badge/MCP-Streamable_HTTP-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
-[![npm @droidxray/mcp-stdio-bridge](https://img.shields.io/badge/npm-%40droidxray%2Fmcp--stdio--bridge-CB3837?style=flat-square&logo=npm&logoColor=white)](./tools/mcp-stdio-bridge)
+[![npm droidxray-mcp-bridge](https://img.shields.io/badge/npm-droidxray--mcp--bridge-CB3837?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/droidxray-mcp-bridge)
 [![Good first issues](https://img.shields.io/github/issues/XueHua-s/DroidXRay/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=7c3aed)](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)
 
 <br>
@@ -34,7 +34,7 @@ On the web, AI coding agents have Chrome DevTools MCP to inspect failed API resp
 
 - **`0.2s` In-Process X-Ray for AI Agents (`14` MCP Tools)** — Let Claude Code, Cursor, or Codex pull failing OkHttp `401/500` JSON bodies, query & edit Room/SQLite and Tencent MMKV / DataStore / `SharedPreferences`, read/write sandbox files, and dump merged `View` + **Jetpack Compose Semantics** trees (`< 8 ms`) without slow screenshot loops.
 - **`113 KB` Zero-Install 3-in-1 Browser Workbench (`http://localhost:18080`)** — Combines a modern `Android-Debug-Database` (8.6k★, unmaintained) + `Chucker` + **Live Real-Device Screen & Layout Inspector** into one `113 KB` gzip HTML bundle served directly by your app (`8` UI languages, Light/Dark themes, zero desktop installer or C++ `.so` bloat).
-- **`0s` Live HTTP Mocking & Crash-Surviving Forensics** — Override HTTP status codes, JSON response bodies, and latency on the fly with **`0s` Gradle rebuild**; uncaught crash stack traces, final 20 single-PID logs, and last 12 failed OkHttp calls persist to disk across process death while `npx @droidxray/mcp-stdio-bridge` auto-reconnects.
+- **`0s` Live HTTP Mocking & Crash-Surviving Forensics** — Override HTTP status codes, JSON response bodies, and latency on the fly with **`0s` Gradle rebuild**; uncaught crash stack traces, final 20 single-PID logs, and last 12 failed OkHttp calls persist to disk across process death while `npx droidxray-mcp-bridge` auto-reconnects.
 - **Host-Safe Zero-Dep Architecture & `< 2 KB` Release DEX** — Zero transitive third-party runtime dependencies (`java.net.ServerSocket` + `org.json`), `compileOnly`-isolated SDK bridges (missing SDKs never throw `NoClassDefFoundError`), automatic pre-storage token/password redaction, and an inert `droidxray-noop` artifact for Release.
 
 > **5-second real-world fix:** You tap **Login** on a real phone — nothing happens. You tell Claude Code: *"Just tapped Login and nothing happened — check DroidXRay and fix it."*
@@ -51,8 +51,8 @@ On the web, AI coding agents have Chrome DevTools MCP to inspect failed API resp
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.droidxray:droidxray:0.1.0")
-    releaseImplementation("io.github.droidxray:droidxray-noop:0.1.0")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.0")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.0")
 }
 ```
 
@@ -75,10 +75,10 @@ adb forward tcp:18080 tcp:18080
 
 **For AI Coding Agents — Claude Code, Cursor, Windsurf & Codex:**
 
-[`@droidxray/mcp-stdio-bridge`](./tools/mcp-stdio-bridge) (`Node.js >= 22.12`, zero npm deps) **auto-runs `adb forward`** and transparently re-handshakes MCP sessions across app crashes or reinstalls:
+[`droidxray-mcp-bridge`](./tools/mcp-stdio-bridge) (`Node.js >= 22.12`, zero npm deps) **auto-runs `adb forward`** and transparently re-handshakes MCP sessions across app crashes or reinstalls:
 
 ```bash
-claude mcp add droidxray -- npx -y @droidxray/mcp-stdio-bridge --url http://127.0.0.1:18080/mcp
+claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
 ```
 
 For **Cursor**, **Windsurf**, or **Claude Desktop** (`mcp.json`):
@@ -88,7 +88,7 @@ For **Cursor**, **Windsurf**, or **Claude Desktop** (`mcp.json`):
   "mcpServers": {
     "droidxray": {
       "command": "npx",
-      "args": ["-y", "@droidxray/mcp-stdio-bridge", "--url", "http://127.0.0.1:18080/mcp"]
+      "args": ["-y", "droidxray-mcp-bridge", "--url", "http://127.0.0.1:18080/mcp"]
     }
   }
 }
@@ -113,8 +113,8 @@ DroidXRay.registerCustomTool("app_switch_env", "Switch staging/prod env") { """{
 Multi-device USB/emulator targeting (`--serial`) and opt-in Wi-Fi LAN auth (`--token` when `allowLanAccess = true`):
 
 ```bash
-npx -y @droidxray/mcp-stdio-bridge --url http://127.0.0.1:18080/mcp --serial emulator-5554
-npx -y @droidxray/mcp-stdio-bridge --url http://192.168.1.42:18080/mcp --token <lan-bearer-token>
+npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp --serial emulator-5554
+npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <lan-bearer-token>
 ```
 
 </details>

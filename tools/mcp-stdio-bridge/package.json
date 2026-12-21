@@ -1,5 +1,5 @@
 {
-  "name": "@droidxray/mcp-stdio-bridge",
+  "name": "droidxray-mcp-bridge",
   "version": "0.1.0",
   "private": false,
   "description": "Zero-dependency MCP stdio-to-Streamable-HTTP bridge for DroidXRay Android debugging with automatic adb port-forwarding and crash-surviving session recovery.",
@@ -39,6 +39,7 @@
     "node": ">=22.12.0"
   },
   "bin": {
+    "droidxray-mcp-bridge": "./dist/droidxray-bridge.mjs",
     "droidxray-bridge": "./dist/droidxray-bridge.mjs"
   },
   "files": [

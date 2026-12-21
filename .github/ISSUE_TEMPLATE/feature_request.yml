@@ -23,7 +23,7 @@ body:
         - "Android Probe — Diagnostics, Logs & Crash Forensics"
         - "Public Kotlin API / Custom Tool SDK (:droidxray & :droidxray-noop)"
         - "Web Console Workbench (web-console/)"
-        - "MCP Stdio Bridge & AI Agent DX (@droidxray/mcp-stdio-bridge)"
+        - "MCP Stdio Bridge & AI Agent DX (droidxray-mcp-bridge)"
         - "Build, CI/CD, Documentation, or Sample Apps"
     validations:
       required: true

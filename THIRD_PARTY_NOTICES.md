@@ -6,7 +6,7 @@
 
 ## 1. Published Runtime Artifacts (Maven & npm)
 
-### 1.1 `io.github.droidxray:droidxray` (Android Debug Runtime AAR)
+### 1.1 `io.github.xuehua-s:droidxray` (Android Debug Runtime AAR)
 
 `:droidxray` declares only two runtime (`implementation`) dependencies in its published Maven POM:
 
@@ -21,15 +21,15 @@
 
 > **Note on Optional Host Integrations (`compileOnly`)**: Optional ecosystem integrations (`com.squareup.okhttp3:okhttp`, `androidx.datastore:datastore-preferences`, `androidx.sqlite:sqlite`, `com.tencent:mmkv`, and `androidx.compose.ui:ui`) are compiled strictly as `compileOnly` stubs. None of these libraries are bundled inside `:droidxray` or declared as transitive dependencies in published Maven POMs.
 
-### 1.2 `io.github.droidxray:droidxray-noop` (Android Release No-Op AAR)
+### 1.2 `io.github.xuehua-s:droidxray-noop` (Android Release No-Op AAR)
 
 `:droidxray-noop` bundles **zero** third-party code or web assets and depends at runtime solely on:
 
 - **Kotlin Standard Library (`org.jetbrains.kotlin:kotlin-stdlib`)** — Copyright (c) 2010-present JetBrains s.r.o. and Kotlin Programming Language contributors, Apache License, Version 2.0.
 
-### 1.3 `@droidxray/mcp-stdio-bridge` (npm CLI Package)
+### 1.3 `droidxray-mcp-bridge` (npm CLI Package)
 
-`@droidxray/mcp-stdio-bridge` has **zero third-party runtime dependencies**. The published `dist/droidxray-bridge.mjs` bundle contains only first-party DroidXRay code (Apache License, Version 2.0) running against Node.js (`>= 22.12.0`) built-in standard modules.
+`droidxray-mcp-bridge` has **zero third-party runtime dependencies**. The published `dist/droidxray-bridge.mjs` bundle contains only first-party DroidXRay code (Apache License, Version 2.0) running against Node.js (`>= 22.12.0`) built-in standard modules.
 
 ---
 
@@ -99,7 +99,7 @@ SOFTWARE.
 
 ## 3. Repository-Only AI Coding Skills (`.agents/skills/`)
 
-The Markdown runbooks and helper scripts under [`.agents/skills/`](./.agents/skills/) (indexed by [`skills-lock.json`](./skills-lock.json)) are **repository-only engineering documentation for AI coding assistants**. They are **never** compiled into, packaged with, or distributed inside `:droidxray`, `:droidxray-noop`, or `@droidxray/mcp-stdio-bridge`.
+The Markdown runbooks and helper scripts under [`.agents/skills/`](./.agents/skills/) (indexed by [`skills-lock.json`](./skills-lock.json)) are **repository-only engineering documentation for AI coding assistants**. They are **never** compiled into, packaged with, or distributed inside `:droidxray`, `:droidxray-noop`, or `droidxray-mcp-bridge`.
 
 Third-party upstream skill materials vendored and adapted for DroidXRay in this repository include:
 

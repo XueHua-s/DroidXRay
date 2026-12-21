@@ -202,7 +202,7 @@ jobs:
           mkdir -p "$OUT_DIR"
 
           GROUP_ID="$(awk -F= '$1 == "POM_GROUP_ID" { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit }' gradle.properties)"
-          GROUP_ID="${GROUP_ID:-io.github.droidxray}"
+          GROUP_ID="${GROUP_ID:-io.github.xuehua-s}"
           GROUP_PATH="${GROUP_ID//.//}"
           STAGING_ROOT="build/maven-staging"
 
@@ -262,7 +262,7 @@ jobs:
           SMOKE_DIR="$(mktemp -d /tmp/droidxray-release-smoke-XXXXXX)"
           tar -xzf "$OUT_DIR/$NPM_TARBALL" -C "$SMOKE_DIR"
           jq -e --arg v "$VERSION" '
-            .name == "@droidxray/mcp-stdio-bridge" and
+            .name == "droidxray-mcp-bridge" and
             .version == $v and
             .dependencies == null and
             .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}
@@ -475,7 +475,7 @@ jobs:
           fi
 
   publish-npm:
-    name: Publish @droidxray/mcp-stdio-bridge to npm
+    name: Publish droidxray-mcp-bridge to npm
     needs: [verify-and-build]
     if: >-
       !github.event.repository.fork &&
@@ -518,7 +518,7 @@ jobs:
           printf '%s  %s\n' "$EXPECTED_SHA256" "$TARBALL" | sha256sum --check -
 
           tar -xOzf "$TARBALL" package/package.json | jq -e --arg v "$VERSION" '
-            .name == "@droidxray/mcp-stdio-bridge" and
+            .name == "droidxray-mcp-bridge" and
             .version == $v and
             .dependencies == null and
             .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}
@@ -526,17 +526,17 @@ jobs:
 
           INTEGRITY="sha512-$(openssl dgst -sha512 -binary "$TARBALL" | openssl base64 -A)"
           REGISTRY="https://registry.npmjs.org"
-          PKG_URL="$REGISTRY/@droidxray%2fmcp-stdio-bridge"
+          PKG_URL="$REGISTRY/droidxray-mcp-bridge"
 
           HTTP_CODE="$(curl -sS -o "$RUNNER_TEMP/npm-meta.json" -w '%{http_code}' --retry 3 --max-time 20 "$PKG_URL" || true)"
           if [ "$HTTP_CODE" = "200" ]; then
             EXISTING_INTEGRITY="$(jq -r --arg v "$VERSION" '.versions[$v].dist.integrity // empty' "$RUNNER_TEMP/npm-meta.json")"
             if [ -n "$EXISTING_INTEGRITY" ]; then
               if [ "$EXISTING_INTEGRITY" != "$INTEGRITY" ]; then
-                echo "@droidxray/mcp-stdio-bridge@$VERSION already exists on npm with different integrity!" >&2
+                echo "droidxray-mcp-bridge@$VERSION already exists on npm with different integrity!" >&2
                 exit 1
               fi
-              echo "Already published @droidxray/mcp-stdio-bridge@$VERSION with matching integrity." >> "$GITHUB_STEP_SUMMARY"
+              echo "Already published droidxray-mcp-bridge@$VERSION with matching integrity." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
           fi
@@ -581,7 +581,7 @@ jobs:
 
           INSTALLED=0
           for delay in 2 5 10 20 30 30 30 30; do
-            if npm install --prefer-online --registry=https://registry.npmjs.org/ --engine-strict --no-audit --no-fund --ignore-scripts "@droidxray/mcp-stdio-bridge@$VERSION"; then
+            if npm install --prefer-online --registry=https://registry.npmjs.org/ --engine-strict --no-audit --no-fund --ignore-scripts "droidxray-mcp-bridge@$VERSION"; then
               INSTALLED=1
               break
             fi
@@ -589,7 +589,7 @@ jobs:
           done
 
           if [ "$INSTALLED" -ne 1 ]; then
-            echo "Timed out waiting for @droidxray/mcp-stdio-bridge@$VERSION on public npm registry" >&2
+            echo "Timed out waiting for droidxray-mcp-bridge@$VERSION on public npm registry" >&2
             exit 1
           fi
 

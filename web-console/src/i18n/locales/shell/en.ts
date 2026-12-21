@@ -63,7 +63,7 @@ export const EN_SHELL_ENTRIES = [
     "LAN Access is enabled on this runtime. Non-loopback MCP clients must send",
   ],
   ["connectAi.lanWarningMid", "(or pass"],
-  ["connectAi.lanWarningSuffix", "to @droidxray/mcp-stdio-bridge)."],
+  ["connectAi.lanWarningSuffix", "to droidxray-mcp-bridge)."],
   ["connectAi.adbTitle", "1. Forward USB Port (adb)"],
   ["connectAi.adbBadge", "Required over USB"],
   ["connectAi.claudeTitle", "2. Claude Code (Streamable HTTP)"],
@@ -72,7 +72,7 @@ export const EN_SHELL_ENTRIES = [
   ["connectAi.cursorHttpBadge", "Recommended"],
   [
     "connectAi.cursorStdioTitle",
-    "4. Zero-Clone npx Stdio Bridge (mcp.json — @droidxray/mcp-stdio-bridge)",
+    "4. Zero-Clone npx Stdio Bridge (mcp.json — droidxray-mcp-bridge)",
   ],
   ["connectAi.cursorStdioBadge", "Auto-Reconnect"],
   ["lanAuth.title", "LAN Bearer Token Pairing"],
