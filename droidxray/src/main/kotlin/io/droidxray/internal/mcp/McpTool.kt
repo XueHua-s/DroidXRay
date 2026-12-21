@@ -1,6 +1,7 @@
 package io.droidxray.internal.mcp
 
 import io.droidxray.internal.util.JsonHelpers
+import io.droidxray.internal.util.SafeCatcher
 import org.json.JSONObject
 
 /**
@@ -145,5 +146,34 @@ internal data class McpTool(
                 handler = handler,
             )
         }
+
+        /**
+         * Wraps a host-supplied suspending custom tool callback with [SafeCatcher.runSuspendIsolated]
+         * and standard `ERR_CUSTOM_TOOL_FAILED` error-envelope mapping.
+         */
+        internal fun fromCustomSuspendHandler(
+            name: String,
+            description: String,
+            inputSchemaJson: String,
+            handler: suspend (argumentsJson: String) -> String,
+        ): McpTool =
+            fromSchemaJson(
+                name = name,
+                description = description,
+                inputSchemaJson = inputSchemaJson,
+                handler = { arguments ->
+                    val outcome = SafeCatcher.runSuspendIsolated { handler(arguments.toString()) }
+                    outcome.fold(
+                        onSuccess = { output -> McpToolResult.success(output) },
+                        onFailure = { err ->
+                            McpToolResult.error(
+                                code = "ERR_CUSTOM_TOOL_FAILED",
+                                message = "Custom tool '$name' failed",
+                                detail = err.message ?: err.javaClass.simpleName,
+                            )
+                        },
+                    )
+                },
+            )
     }
 }

@@ -8,23 +8,17 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
-import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
-import okio.Buffer
-import okio.GzipSource
-import okio.Sink
-import okio.Timeout
-import okio.buffer
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 /**
  * Isolated OkHttp [Interceptor] bridge for DroidXRay network capture and live mocking.
  *
- * This is the **ONLY** class in `io.droidxray.internal.probes.network` that imports `okhttp3.*`
- * or `okio.*` types, and is instantiated exclusively behind `ClassPresenceGate` in
- * [NetworkProbeModule].
+ * Together with its private collaborator [OkHttpStreamPeeker], this is the sole OkHttp/Okio
+ * bytecode island inside `io.droidxray.internal.probes.network`. It is instantiated exclusively
+ * behind `ClassPresenceGate` via `NetworkProbeModule.createOkHttpBridge()`, and its constructor is
+ * kept from R8 inlining in `droidxray/proguard-rules.pro`.
  */
 internal class OkHttpCaptureBridge(
     private val configProvider: () -> DroidXRayConfig,
@@ -196,26 +190,16 @@ internal class OkHttpCaptureBridge(
         val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
         val captured =
             SafeCatcher.runIsolatedOrNull {
-                val sink = BoundedCaptureSink(maxCapture)
-                val bufferedSink = sink.buffer()
-                body.writeTo(bufferedSink)
-                bufferedSink.flush()
-                val rawBytes = sink.capturedBytes()
-                val decodedBytes =
-                    if (isGzip) {
-                        gunzipBounded(rawBytes, maxCapture)
-                    } else {
-                        BoundedBytes(rawBytes, sink.truncated)
-                    }
-                val text = NetworkCaptureCodec.decodeSafely(decodedBytes.bytes, charset, decodedBytes.truncated)
+                val streamBytes = OkHttpStreamPeeker.captureRequestBody(body, maxCapture, isGzip)
+                val text = NetworkCaptureCodec.decodeSafely(streamBytes.bytes, charset, streamBytes.truncated)
                 val masked =
                     NetworkMasker.maskJsonBody(
                         body = text,
                         redactedJsonKeys = config.redactedJsonKeys,
-                        allowTruncatedJsonFallback = decodedBytes.truncated,
+                        allowTruncatedJsonFallback = streamBytes.truncated,
                     )
-                val totalBytes = if (declaredLen > 0L) declaredLen else sink.totalBytesWritten
-                RequestBodyCapture(masked, totalBytes, decodedBytes.truncated)
+                val totalBytes = if (declaredLen > 0L) declaredLen else streamBytes.totalBytesWritten
+                RequestBodyCapture(masked, totalBytes, streamBytes.truncated)
             }
 
         return NetworkRequestSnapshot(
@@ -263,7 +247,7 @@ internal class OkHttpCaptureBridge(
         val isGzip = response.header(HEADER_CONTENT_ENCODING)?.trim().equals(ENCODING_GZIP, ignoreCase = true)
         val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
 
-        val peekResult = SafeCatcher.runIsolated { peekResponseBody(body, maxCapture, isGzip) }
+        val peekResult = SafeCatcher.runIsolated { OkHttpStreamPeeker.peekResponseBody(body, maxCapture, isGzip) }
         val peeked = peekResult.getOrNull()
         if (peeked == null) {
             val failure = peekResult.exceptionOrNull()?.javaClass?.simpleName ?: "IOError"
@@ -291,102 +275,6 @@ internal class OkHttpCaptureBridge(
             bodyInput = bodyInput,
             config = config,
         )
-    }
-
-    /**
-     * Non-destructively peeks at most [maxCaptureBytes] from [body] without consuming the
-     * underlying `BufferedSource`, transparently gunzipping the cloned preview when [isGzip] is set.
-     */
-    private fun peekResponseBody(
-        body: ResponseBody,
-        maxCaptureBytes: Int,
-        isGzip: Boolean,
-    ): PeekedResponseBody {
-        val source = body.source()
-        source.request(maxCaptureBytes.toLong() + 1L)
-        val cloned = source.buffer.clone()
-        try {
-            val observedBufferBytes = cloned.size
-            if (isGzip) {
-                val compressedTruncated = observedBufferBytes > maxCaptureBytes.toLong()
-                val gunzipped = readGzipBounded(cloned, maxCaptureBytes, compressedTruncated)
-                return PeekedResponseBody(
-                    bytes = gunzipped.bytes,
-                    truncated = gunzipped.truncated,
-                    observedBytes = maxOf(observedBufferBytes, gunzipped.bytes.size.toLong()),
-                )
-            }
-            val truncated = observedBufferBytes > maxCaptureBytes.toLong()
-            val takeCount = minOf(observedBufferBytes, maxCaptureBytes.toLong())
-            return PeekedResponseBody(
-                bytes = cloned.readByteArray(takeCount),
-                truncated = truncated,
-                observedBytes = observedBufferBytes,
-            )
-        } finally {
-            cloned.close()
-        }
-    }
-
-    private fun readGzipBounded(
-        compressedBuffer: Buffer,
-        maxCaptureBytes: Int,
-        compressedWasTruncated: Boolean,
-    ): BoundedBytes {
-        val output = ByteArrayOutputStream(minOf(maxCaptureBytes, INITIAL_GZIP_CAPACITY))
-        val chunk = Buffer()
-        val gzipSource = GzipSource(compressedBuffer)
-        var truncated = compressedWasTruncated
-        try {
-            if (copyGzipChunks(gzipSource, chunk, output, maxCaptureBytes)) {
-                truncated = true
-            }
-        } catch (ioe: IOException) {
-            if (output.size() == 0) {
-                throw ioe
-            }
-            truncated = true
-        } finally {
-            SafeCatcher.runIsolated { gzipSource.close() }
-            chunk.clear()
-        }
-        return BoundedBytes(output.toByteArray(), truncated)
-    }
-
-    private fun copyGzipChunks(
-        gzipSource: GzipSource,
-        chunk: Buffer,
-        output: ByteArrayOutputStream,
-        maxCaptureBytes: Int,
-    ): Boolean {
-        while (output.size() <= maxCaptureBytes) {
-            val remaining = (maxCaptureBytes + 1 - output.size()).toLong()
-            val read = gzipSource.read(chunk, minOf(remaining, COPY_CHUNK_BYTES))
-            if (read == -1L) {
-                return false
-            }
-            val bytes = chunk.readByteArray(read)
-            val writable = minOf(bytes.size, maxCaptureBytes - output.size())
-            if (writable > 0) {
-                output.write(bytes, 0, writable)
-            }
-            if (writable < bytes.size) {
-                return true
-            }
-        }
-        return true
-    }
-
-    private fun gunzipBounded(
-        rawCompressed: ByteArray,
-        maxCaptureBytes: Int,
-    ): BoundedBytes {
-        val input = Buffer().write(rawCompressed)
-        return try {
-            readGzipBounded(input, maxCaptureBytes, compressedWasTruncated = false)
-        } finally {
-            input.clear()
-        }
     }
 
     private fun publishEvent(
@@ -421,64 +309,9 @@ internal class OkHttpCaptureBridge(
         val truncated: Boolean,
     )
 
-    private class BoundedBytes(
-        val bytes: ByteArray,
-        val truncated: Boolean,
-    )
-
-    private class PeekedResponseBody(
-        val bytes: ByteArray,
-        val truncated: Boolean,
-        val observedBytes: Long,
-    )
-
-    private class BoundedCaptureSink(
-        private val limitBytes: Int,
-    ) : Sink {
-        private val out = ByteArrayOutputStream(minOf(limitBytes, INITIAL_CAPTURE_CAPACITY))
-        var totalBytesWritten: Long = 0L
-            private set
-        var truncated: Boolean = false
-            private set
-
-        override fun write(
-            source: Buffer,
-            byteCount: Long,
-        ) {
-            var remaining = byteCount
-            while (remaining > 0L) {
-                val chunkSize = minOf(remaining, COPY_CHUNK_BYTES)
-                val bytes = source.readByteArray(chunkSize)
-                totalBytesWritten += bytes.size
-                val spaceLeft = limitBytes - out.size()
-                if (spaceLeft > 0) {
-                    val toWrite = minOf(spaceLeft, bytes.size)
-                    out.write(bytes, 0, toWrite)
-                    if (toWrite < bytes.size) {
-                        truncated = true
-                    }
-                } else {
-                    truncated = true
-                }
-                remaining -= chunkSize
-            }
-        }
-
-        override fun flush() = Unit
-
-        override fun timeout(): Timeout = Timeout.NONE
-
-        override fun close() = Unit
-
-        fun capturedBytes(): ByteArray = out.toByteArray()
-    }
-
     internal companion object {
         private const val HEADER_CONTENT_ENCODING: String = "Content-Encoding"
         private const val ENCODING_GZIP: String = "gzip"
-        private const val COPY_CHUNK_BYTES: Long = 8_192L
-        private const val INITIAL_CAPTURE_CAPACITY: Int = 4_096
-        private const val INITIAL_GZIP_CAPACITY: Int = 8_192
         private const val NANOS_PER_MS: Long = 1_000_000L
     }
 }

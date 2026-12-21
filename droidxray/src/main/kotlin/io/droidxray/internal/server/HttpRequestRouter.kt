@@ -8,8 +8,18 @@ import io.droidxray.internal.mcp.JsonRpcDispatchOutcome
 import io.droidxray.internal.mcp.McpJsonRpcEngine
 import io.droidxray.internal.mcp.McpSessionManager
 import io.droidxray.internal.util.SafeCatcher
+import java.io.BufferedInputStream
 import java.io.OutputStream
 import java.net.Socket
+
+/**
+ * Optional Web Console binary/media HTTP handlers mounted alongside the core MCP & RPC endpoints.
+ */
+internal class ConsoleHttpHandlers(
+    val files: ConsoleFilesHttpHandler? = null,
+    val dbDownload: ConsoleDbDownloadHandler? = null,
+    val uiScreenshot: ConsoleUiScreenshotHandler? = null,
+)
 
 /**
  * HTTP endpoint router for DroidXRay's single-port server (docs/06 §1.1):
@@ -26,10 +36,41 @@ internal class HttpRequestRouter(
     private val sessionManager: McpSessionManager,
     private val rpcEngine: McpJsonRpcEngine,
     private val sseHub: SseEventHub,
-    private val filesHandler: ConsoleFilesHttpHandler? = null,
-    private val dbDownloadHandler: ConsoleDbDownloadHandler? = null,
-    private val uiScreenshotHandler: ConsoleUiScreenshotHandler? = null,
+    private val consoleHandlers: ConsoleHttpHandlers = ConsoleHttpHandlers(),
 ) {
+    /**
+     * Handles `POST /api/v1/files/upload` directly from the parsed [HttpRequestHead] BEFORE body
+     * buffering so up to 32 MB uploads stream directly from the socket to disk in 16 KB chunks.
+     */
+    internal fun routeStreamingUpload(
+        head: HttpRequestHead,
+        input: BufferedInputStream,
+        output: OutputStream,
+    ) {
+        val headerRequest = head.headerRequest
+        if (headerRequest.method != METHOD_POST) {
+            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, methodNotAllowed(METHOD_POST)) }
+            return
+        }
+        val handler = consoleHandlers.files
+        if (handler == null) {
+            val unavailable =
+                HttpResponse.textError(503, "Service Unavailable", "Sandbox file upload is not configured")
+            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, unavailable) }
+            return
+        }
+        val expect100Continue =
+            headerRequest.header("expect")?.equals("100-continue", ignoreCase = true) == true
+        handler.streamUpload(
+            queryParams = headerRequest.queryParams,
+            contentLength = head.contentLength.toLong(),
+            isChunked = head.isChunked,
+            rawBodyStream = input,
+            rawOutput = output,
+            expect100Continue = expect100Continue,
+        )
+    }
+
     /**
      * Dispatches [request] and writes the HTTP response to [output].
      *
@@ -65,7 +106,7 @@ internal class HttpRequestRouter(
             SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, methodNotAllowed(METHOD_GET)) }
             return false
         }
-        val handler = filesHandler
+        val handler = consoleHandlers.files
         if (handler == null) {
             val unavailable =
                 HttpResponse.textError(503, "Service Unavailable", "Sandbox file download is not configured")
@@ -84,7 +125,7 @@ internal class HttpRequestRouter(
             SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, methodNotAllowed(METHOD_GET)) }
             return false
         }
-        val handler = dbDownloadHandler
+        val handler = consoleHandlers.dbDownload
         if (handler == null) {
             val unavailable =
                 HttpResponse.textError(503, "Service Unavailable", "Database download is not configured")
@@ -102,9 +143,9 @@ internal class HttpRequestRouter(
         val response =
             when {
                 request.method != METHOD_GET -> methodNotAllowed(METHOD_GET)
-                uiScreenshotHandler == null ->
+                consoleHandlers.uiScreenshot == null ->
                     HttpResponse.textError(503, "Service Unavailable", "UI screenshot capture is not configured")
-                else -> uiScreenshotHandler.handle(request)
+                else -> consoleHandlers.uiScreenshot.handle(request)
             }
         SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
         return false

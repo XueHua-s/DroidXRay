@@ -2,19 +2,15 @@ package io.droidxray.internal.probes.kv
 
 import android.content.Context
 import io.droidxray.internal.mcp.McpTool
-import io.droidxray.internal.mcp.McpToolAnnotations
 import io.droidxray.internal.mcp.McpToolResult
 import io.droidxray.internal.util.ClassPresenceGate
 import io.droidxray.internal.util.JsonHelpers
 import io.droidxray.internal.util.SafeCatcher
-import io.droidxray.internal.util.optIntOrNull
-import io.droidxray.internal.util.optStringOrNull
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
- * Domain 4 (Key-Value Unified Storage) MCP probe module exposing `kv_list_stores_and_keys` and
- * `kv_mutate_entry` across `SharedPreferences`, `Preferences DataStore`, and `Tencent MMKV`.
+ * Domain 4 (Key-Value Unified Storage) probe coordinator routing operations across
+ * `SharedPreferences`, `Preferences DataStore`, and `Tencent MMKV`. Tool schemas and argument
+ * validation live in [KvToolContract].
  *
  * References zero `compileOnly` types in its signature or imports; optional engine bridges are
  * loaded lazily behind [ClassPresenceGate].
@@ -48,21 +44,10 @@ internal class KvProbeModule private constructor(
     )
 
     internal fun tools(): List<McpTool> =
-        listOf(
-            McpTool(
-                name = TOOL_LIST_STORES_AND_KEYS,
-                description = DESC_LIST_STORES_AND_KEYS,
-                inputSchema = buildListInputSchema(),
-                annotations = McpToolAnnotations.READ_ONLY,
-                handler = { args -> handleListStoresAndKeys(args) },
-            ),
-            McpTool(
-                name = TOOL_MUTATE_ENTRY,
-                description = DESC_MUTATE_ENTRY,
-                inputSchema = buildMutateInputSchema(),
-                annotations = McpToolAnnotations.MUTATING,
-                handler = { args -> handleMutateEntry(args) },
-            ),
+        KvToolContract.createTools(
+            onListStores = ::listStores,
+            onListKeys = ::handleListKeys,
+            onMutate = ::handleMutateEntry,
         )
 
     internal fun discoverMmkvStoreNames(): List<String> =
@@ -70,16 +55,8 @@ internal class KvProbeModule private constructor(
             mmkvStoreNamesResolver()
         }
 
-    private fun handleListStoresAndKeys(arguments: JSONObject): McpToolResult {
-        val parsed = parseListRequest(arguments)
-        if (parsed.error != null) {
-            return parsed.error
-        }
-        val req = parsed.request!!
-        if (req.storeName == null) {
-            return listStores(req.engine)
-        }
-        val adapter = adapterResolver(req.engine!!)
+    private fun handleListKeys(req: KvListKeysRequest): McpToolResult {
+        val adapter = adapterResolver(req.engine)
         val result = adapter.listKeys(req.storeName, req.keyContains, req.offset, req.limit)
         return if (result.isSuccess && result.value != null) {
             McpToolResult.success(result.value.toJson())
@@ -90,40 +67,6 @@ internal class KvProbeModule private constructor(
                 detail = result.detail,
             )
         }
-    }
-
-    private fun parseListRequest(arguments: JSONObject): ParsedList {
-        val engineArg = arguments.optStringOrNull("engine")?.trim()?.takeIf { it.isNotEmpty() }
-        val engine = engineArg?.let { KvEngine.fromWire(it) }
-        val storeName = arguments.optStringOrNull("storeName")?.trim()?.takeIf { it.isNotEmpty() }
-        val limit = parseBoundedInt(arguments, "limit", DEFAULT_KEY_LIMIT, 1, MAX_KEY_LIMIT)
-        val offset = parseBoundedInt(arguments, "offset", 0, 0, Int.MAX_VALUE)
-        val validationError =
-            when {
-                engineArg != null && engine == null ->
-                    McpToolResult.error(
-                        KvSupport.ERR_INVALID_ARGUMENT,
-                        "Invalid engine '$engineArg'. Expected one of: SP, DATASTORE, MMKV.",
-                    )
-                storeName != null && engine == null ->
-                    McpToolResult.error(
-                        KvSupport.ERR_INVALID_ARGUMENT,
-                        "Parameter 'engine' is required when 'storeName' is specified.",
-                    )
-                limit == null ->
-                    McpToolResult.error(
-                        KvSupport.ERR_INVALID_ARGUMENT,
-                        "Parameter 'limit' must be an integer between 1 and $MAX_KEY_LIMIT.",
-                    )
-                offset == null ->
-                    McpToolResult.error(KvSupport.ERR_INVALID_ARGUMENT, "Parameter 'offset' must be an integer >= 0.")
-                else -> null
-            }
-        if (validationError != null) {
-            return ParsedList(error = validationError)
-        }
-        val keyContains = arguments.optStringOrNull("keyContains")?.takeIf { it.isNotEmpty() }
-        return ParsedList(request = ListRequest(engine, storeName, keyContains, limit!!, offset!!))
     }
 
     private fun listStores(filterEngine: KvEngine?): McpToolResult {
@@ -150,12 +93,7 @@ internal class KvProbeModule private constructor(
         return McpToolResult.success(payload)
     }
 
-    private fun handleMutateEntry(arguments: JSONObject): McpToolResult {
-        val parsed = parseMutationRequest(arguments)
-        if (parsed.error != null) {
-            return parsed.error
-        }
-        val request = parsed.request!!
+    private fun handleMutateEntry(request: KvMutationRequest): McpToolResult {
         val adapter = adapterResolver(request.engine)
         val outcome = adapter.mutate(request)
         if (!outcome.isSuccess) {
@@ -176,135 +114,6 @@ internal class KvProbeModule private constructor(
             }
         return McpToolResult.success(payload)
     }
-
-    private fun parseMutationRequest(arguments: JSONObject): ParsedMutation {
-        val rawEngine = arguments.optStringOrNull("engine")?.trim()
-        val engine =
-            if (rawEngine.isNullOrEmpty()) null else KvEngine.fromWire(rawEngine)
-        if (engine == null) {
-            return ParsedMutation(
-                error =
-                    McpToolResult.error(
-                        KvSupport.ERR_INVALID_ARGUMENT,
-                        "Invalid or missing 'engine'. Expected one of: SP, DATASTORE, MMKV.",
-                    ),
-            )
-        }
-        val storeName = arguments.optStringOrNull("storeName")?.trim()
-        if (storeName.isNullOrEmpty()) {
-            return ParsedMutation(
-                error = McpToolResult.error(KvSupport.ERR_INVALID_ARGUMENT, "Missing or blank required 'storeName'."),
-            )
-        }
-        val rawAction = arguments.optStringOrNull("action")?.trim()
-        val action = if (rawAction.isNullOrEmpty()) null else KvAction.fromWire(rawAction)
-        if (action == null) {
-            return ParsedMutation(
-                error =
-                    McpToolResult.error(
-                        KvSupport.ERR_INVALID_ARGUMENT,
-                        "Invalid or missing 'action'. Expected one of: SET, REMOVE, CLEAR_STORE.",
-                    ),
-            )
-        }
-        return parseActionSpecificFields(arguments, engine, storeName, action)
-    }
-
-    private fun parseActionSpecificFields(
-        arguments: JSONObject,
-        engine: KvEngine,
-        storeName: String,
-        action: KvAction,
-    ): ParsedMutation {
-        if (action == KvAction.CLEAR_STORE) {
-            return ParsedMutation(
-                request = KvMutationRequest(engine, storeName, action, key = null, valueType = null, typedValue = null),
-            )
-        }
-        val key = arguments.optStringOrNull("key")
-        if (key.isNullOrEmpty()) {
-            return ParsedMutation(
-                error =
-                    McpToolResult.error(
-                        KvSupport.ERR_INVALID_ARGUMENT,
-                        "Parameter 'key' is required for ${action.wireValue}.",
-                    ),
-            )
-        }
-        return if (action == KvAction.REMOVE) {
-            ParsedMutation(
-                request = KvMutationRequest(engine, storeName, action, key = key, valueType = null, typedValue = null),
-            )
-        } else {
-            parseSetFields(arguments, engine, storeName, key)
-        }
-    }
-
-    private fun parseSetFields(
-        arguments: JSONObject,
-        engine: KvEngine,
-        storeName: String,
-        key: String,
-    ): ParsedMutation {
-        val rawType = arguments.optStringOrNull("valueType")?.trim()
-        val valueType = if (rawType.isNullOrEmpty()) null else KvValueType.fromWire(rawType)
-        if (valueType == null) {
-            return ParsedMutation(
-                error =
-                    McpToolResult.error(
-                        KvSupport.ERR_INVALID_ARGUMENT,
-                        "Invalid or missing 'valueType'. Expected STRING, INT, LONG, FLOAT, " +
-                            "DOUBLE, BOOLEAN, or STRING_SET.",
-                    ),
-            )
-        }
-        val rawValue = if (arguments.has("value") && !arguments.isNull("value")) arguments.opt("value") else null
-        val parsedValue = KvSupport.parseTypedValue(valueType, rawValue)
-        if (!parsedValue.isSuccess) {
-            return ParsedMutation(
-                error =
-                    McpToolResult.error(
-                        parsedValue.errorCode ?: KvSupport.ERR_INVALID_ARGUMENT,
-                        parsedValue.errorMessage ?: "Invalid 'value' for ${valueType.wireValue}.",
-                    ),
-            )
-        }
-        return ParsedMutation(
-            request = KvMutationRequest(engine, storeName, KvAction.SET, key, valueType, parsedValue.value),
-        )
-    }
-
-    private class ListRequest(
-        val engine: KvEngine?,
-        val storeName: String?,
-        val keyContains: String?,
-        val limit: Int,
-        val offset: Int,
-    )
-
-    private class ParsedList(
-        val request: ListRequest? = null,
-        val error: McpToolResult? = null,
-    )
-
-    private fun parseBoundedInt(
-        arguments: JSONObject,
-        key: String,
-        default: Int,
-        min: Int,
-        max: Int,
-    ): Int? {
-        if (!arguments.has(key) || arguments.isNull(key)) {
-            return default
-        }
-        val parsed = arguments.optIntOrNull(key) ?: return null
-        return if (parsed in min..max) parsed else null
-    }
-
-    private class ParsedMutation(
-        val request: KvMutationRequest? = null,
-        val error: McpToolResult? = null,
-    )
 
     internal class UnavailableKvAdapter(
         override val engine: KvEngine,
@@ -333,24 +142,16 @@ internal class KvProbeModule private constructor(
     }
 
     internal companion object {
-        internal const val TOOL_LIST_STORES_AND_KEYS: String = "kv_list_stores_and_keys"
-        internal const val TOOL_MUTATE_ENTRY: String = "kv_mutate_entry"
+        internal const val TOOL_LIST_STORES_AND_KEYS: String = KvToolContract.TOOL_LIST_STORES_AND_KEYS
+        internal const val TOOL_MUTATE_ENTRY: String = KvToolContract.TOOL_MUTATE_ENTRY
 
-        internal const val DEFAULT_KEY_LIMIT: Int = 100
-        internal const val MAX_KEY_LIMIT: Int = 300
+        internal const val DEFAULT_KEY_LIMIT: Int = KvToolContract.DEFAULT_KEY_LIMIT
+        internal const val MAX_KEY_LIMIT: Int = KvToolContract.MAX_KEY_LIMIT
 
         private const val CLASS_DATASTORE_PREFS: String = "androidx.datastore.preferences.core.Preferences"
         private const val CLASS_DATASTORE: String = "androidx.datastore.core.DataStore"
         private const val CLASS_COROUTINE_FLOW: String = "kotlinx.coroutines.flow.Flow"
         private const val CLASS_MMKV: String = "com.tencent.mmkv.MMKV"
-
-        private const val DESC_LIST_STORES_AND_KEYS: String =
-            "List available Key-Value stores across SharedPreferences (SP), Preferences DataStore, " +
-                "and Tencent MMKV, or paginate keys and typed values for a specific engine and storeName."
-
-        private const val DESC_MUTATE_ENTRY: String =
-            "Set, remove, or clear entries in SharedPreferences, Preferences DataStore, or MMKV, " +
-                "updating live host listeners immediately."
 
         private fun resolveRuntimeAdapter(
             engine: KvEngine,
@@ -397,61 +198,19 @@ internal class KvProbeModule private constructor(
             }
         }
 
+        /**
+         * ART verifier boundary: kept as a separate helper behind [ClassPresenceGate] (and pinned
+         * from R8 inlining via `DataStoreKvBridge.<init>` in `droidxray/proguard-rules.pro`) so
+         * hosts without DataStore never verify `androidx.datastore.*` bytecode.
+         */
         private fun createDataStoreBridge(registeredDataStoresProvider: () -> Map<String, Any>): KvEngineAdapter =
             DataStoreKvBridge(registeredDataStoresProvider)
 
+        /**
+         * ART verifier boundary: kept as a separate helper behind [ClassPresenceGate] (and pinned
+         * from R8 inlining via `MmkvKvBridge.<init>` in `droidxray/proguard-rules.pro`) so hosts
+         * without MMKV never verify `com.tencent.mmkv.*` bytecode.
+         */
         private fun createMmkvBridge(): MmkvKvBridge = MmkvKvBridge()
-
-        private fun buildListInputSchema(): JSONObject =
-            JsonHelpers.obj {
-                put("type", "object")
-                putObject("properties") {
-                    putObject("engine") {
-                        put("type", "string")
-                        put("enum", JsonHelpers.stringArray(listOf("SP", "DATASTORE", "MMKV")))
-                    }
-                    putObject("storeName") { put("type", "string") }
-                    putObject("keyContains") { put("type", "string") }
-                    putObject("limit") {
-                        put("type", "integer")
-                        put("minimum", 1)
-                        put("maximum", MAX_KEY_LIMIT)
-                        put("default", DEFAULT_KEY_LIMIT)
-                    }
-                    putObject("offset") {
-                        put("type", "integer")
-                        put("minimum", 0)
-                        put("default", 0)
-                    }
-                }
-            }
-
-        private fun buildMutateInputSchema(): JSONObject =
-            JsonHelpers.obj {
-                put("type", "object")
-                putObject("properties") {
-                    putObject("engine") {
-                        put("type", "string")
-                        put("enum", JsonHelpers.stringArray(listOf("SP", "DATASTORE", "MMKV")))
-                    }
-                    putObject("storeName") { put("type", "string") }
-                    putObject("action") {
-                        put("type", "string")
-                        put("enum", JsonHelpers.stringArray(listOf("SET", "REMOVE", "CLEAR_STORE")))
-                    }
-                    putObject("key") { put("type", "string") }
-                    putObject("valueType") {
-                        put("type", "string")
-                        put(
-                            "enum",
-                            JsonHelpers.stringArray(
-                                listOf("STRING", "INT", "LONG", "FLOAT", "DOUBLE", "BOOLEAN", "STRING_SET"),
-                            ),
-                        )
-                    }
-                    putObject("value") {}
-                }
-                put("required", JSONArray().put("engine").put("storeName").put("action"))
-            }
     }
 }

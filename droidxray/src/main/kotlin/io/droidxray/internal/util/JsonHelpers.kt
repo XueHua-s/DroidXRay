@@ -198,3 +198,35 @@ internal fun JSONObject.optIntInRange(
     val raw = optIntOrNull(key) ?: return default
     return raw.coerceIn(min, max)
 }
+
+/**
+ * Reads an optional integer strictly validated within [min]..[max].
+ * Returns [default] when absent or JSON `null`, and `null` on invalid type or out-of-range value
+ * (unlike [optIntInRange], which silently clamps).
+ */
+internal fun JSONObject.optStrictIntInRange(
+    key: String,
+    default: Int,
+    min: Int,
+    max: Int,
+): Int? {
+    if (!has(key) || isNull(key)) {
+        return default
+    }
+    val parsed = optIntOrNull(key) ?: return null
+    return if (parsed in min..max) parsed else null
+}
+
+/**
+ * Reads an optional boolean strictly validated as JSON boolean.
+ * Returns [default] when absent or JSON `null`, and `null` when present with a non-boolean value.
+ */
+internal fun JSONObject.optStrictBoolean(
+    key: String,
+    default: Boolean,
+): Boolean? {
+    if (!has(key) || isNull(key)) {
+        return default
+    }
+    return optBooleanOrNull(key)
+}

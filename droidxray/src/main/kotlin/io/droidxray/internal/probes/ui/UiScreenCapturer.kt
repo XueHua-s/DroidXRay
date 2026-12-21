@@ -214,6 +214,17 @@ internal object UiScreenCapturer {
             )
         }
 
+    /**
+     * Requests a hardware surface copy via [PixelCopy] using an atomic [ownershipSettled] CAS
+     * to guarantee mutually exclusive `Bitmap.recycle()` ownership across the caller and the
+     * async PixelCopy callback thread.
+     *
+     * Native crash invariant: recycling [bitmap] on the caller thread after a timeout while
+     * `libhwui`/`PixelCopy` is still writing into its native pixel buffer triggers `SIGSEGV`.
+     * When the caller times out first (`ownershipSettled`: `false -> true`), it returns
+     * [PixelCopyOutcome.TIMED_OUT] without touching [bitmap] and transfers disposal to the
+     * late callback, which observes CAS failure and safely recycles [bitmap] once PixelCopy exits.
+     */
     @TargetApi(Build.VERSION_CODES.O)
     private fun captureViaPixelCopy(
         window: Window,
@@ -251,6 +262,16 @@ internal object UiScreenCapturer {
         }
     }
 
+    /**
+     * Software fallback rendering `decorView.draw(canvas)` on the main looper with a 5-state CAS
+     * machine ([DRAW_STATE_PENDING] -> [DRAW_STATE_RUNNING] -> [DRAW_STATE_DONE] /
+     * [DRAW_STATE_ABORTED] / [DRAW_STATE_TIMED_OUT]) preventing native `SIGSEGV` on timeout.
+     *
+     * Ownership transitions:
+     * - Timeout before main runs (`PENDING -> ABORTED`): main skips drawing; caller recycles [bitmap].
+     * - Timeout mid-draw (`RUNNING -> TIMED_OUT`): caller abandons [bitmap] without recycling; main
+     *   observes CAS failure when `draw()` finishes and recycles [bitmap] safely on the UI thread.
+     */
     private fun captureViaSoftwareCanvas(
         target: WindowCaptureTarget,
         bitmap: Bitmap,

@@ -23,8 +23,8 @@ import java.util.concurrent.Future
 /**
  * Lifecycle host for the embedded DroidXRay HTTP/1.1 + SSE + MCP Streamable HTTP micro-kernel.
  *
- * Thread-safe entrypoint invoked by `DroidXRayRuntime` for startup, reconfiguration, foreground
- * socket self-healing, and real-time console event broadcasting.
+ * Thread-safe entrypoint invoked by `DroidXRayRuntimeEngine` for startup, reconfiguration,
+ * foreground socket self-healing, and real-time console event broadcasting.
  */
 internal class McpServerHost(
     private val dispatchers: ServerDispatchers = DroidXRayDispatchers.shared,
@@ -45,13 +45,7 @@ internal class McpServerHost(
     private var lastRegistry: McpToolRegistry? = null
 
     @Volatile
-    private var lastFilesHandler: ConsoleFilesHttpHandler? = null
-
-    @Volatile
-    private var lastDbDownloadHandler: ConsoleDbDownloadHandler? = null
-
-    @Volatile
-    private var lastUiScreenshotHandler: ConsoleUiScreenshotHandler? = null
+    private var lastConsoleHandlers: ConsoleHttpHandlers = ConsoleHttpHandlers()
 
     @Volatile
     private var authToken: String? = null
@@ -104,42 +98,44 @@ internal class McpServerHost(
             if (isAlive()) {
                 return actualBoundPort
             }
-            startLocked(config, assetSource, registry, filesHandler, dbDownloadHandler, uiScreenshotHandler)
+            startLocked(
+                config = config,
+                assetSource = assetSource,
+                registry = registry,
+                handlers = ConsoleHttpHandlers(filesHandler, dbDownloadHandler, uiScreenshotHandler),
+            )
         }
 
     /**
-     * Stops any active listener and rebinds with [config], [assetSource], [registry],
-     * [filesHandler], [dbDownloadHandler], and [uiScreenshotHandler] (defaulting omitted arguments
-     * to the last started values for self-healing).
+     * Stops any active listener and rebinds with [config], [assetSource], [registry], and console
+     * handlers (defaulting omitted arguments to the last started values for self-healing).
      */
     internal fun restart(
         config: McpServerConfig? = null,
         assetSource: ConsoleAssetSource? = null,
         registry: McpToolRegistry? = null,
-        filesHandler: ConsoleFilesHttpHandler? = lastFilesHandler,
-        dbDownloadHandler: ConsoleDbDownloadHandler? = lastDbDownloadHandler,
-        uiScreenshotHandler: ConsoleUiScreenshotHandler? = lastUiScreenshotHandler,
+        filesHandler: ConsoleFilesHttpHandler? = lastConsoleHandlers.files,
+        dbDownloadHandler: ConsoleDbDownloadHandler? = lastConsoleHandlers.dbDownload,
+        uiScreenshotHandler: ConsoleUiScreenshotHandler? = lastConsoleHandlers.uiScreenshot,
     ): Int =
         synchronized(lifecycleLock) {
             val preservedToken = authToken
             val resolvedConfig = config ?: activeConfig ?: McpServerConfig()
             val resolvedAssets = assetSource ?: lastAssetSource ?: ConsoleAssetSource.EMPTY
             val resolvedRegistry = registry ?: lastRegistry ?: McpToolRegistry()
-            stopLocked(clearLastReferences = false)
+            stopLocked()
             startLocked(
                 config = resolvedConfig,
                 assetSource = resolvedAssets,
                 registry = resolvedRegistry,
-                filesHandler = filesHandler,
-                dbDownloadHandler = dbDownloadHandler,
-                uiScreenshotHandler = uiScreenshotHandler,
+                handlers = ConsoleHttpHandlers(filesHandler, dbDownloadHandler, uiScreenshotHandler),
                 preservedToken = preservedToken,
             )
         }
 
     internal fun stop() {
         synchronized(lifecycleLock) {
-            stopLocked(clearLastReferences = false)
+            stopLocked()
             dispatchers.shutdownIfIsolated()
         }
     }
@@ -159,17 +155,13 @@ internal class McpServerHost(
         config: McpServerConfig,
         assetSource: ConsoleAssetSource,
         registry: McpToolRegistry,
-        filesHandler: ConsoleFilesHttpHandler?,
-        dbDownloadHandler: ConsoleDbDownloadHandler? = null,
-        uiScreenshotHandler: ConsoleUiScreenshotHandler? = null,
+        handlers: ConsoleHttpHandlers,
         preservedToken: String? = null,
     ): Int {
         activeConfig = config
         lastAssetSource = assetSource
         lastRegistry = registry
-        lastFilesHandler = filesHandler
-        lastDbDownloadHandler = dbDownloadHandler
-        lastUiScreenshotHandler = uiScreenshotHandler
+        lastConsoleHandlers = handlers
 
         val bindAddress = InetAddress.getByName(if (config.allowLanAccess) BIND_ALL_INTERFACES else BIND_LOOPBACK)
         val socket = bindWithFallback(bindAddress, config.candidatePorts()) ?: return UNBOUND_PORT
@@ -206,9 +198,7 @@ internal class McpServerHost(
                 sessionManager = sessionManager,
                 rpcEngine = rpcEngine,
                 sseHub = sseHub,
-                filesHandler = filesHandler,
-                dbDownloadHandler = dbDownloadHandler,
-                uiScreenshotHandler = uiScreenshotHandler,
+                consoleHandlers = handlers,
             )
         val registrySubscription = registry.addChangeListener { sseHub.broadcastToolsListChanged() }
 
@@ -220,7 +210,6 @@ internal class McpServerHost(
                 sessionManager = sessionManager,
                 sseHub = sseHub,
                 router = router,
-                filesHandler = filesHandler,
                 registrySubscription = registrySubscription,
             )
 
@@ -237,20 +226,12 @@ internal class McpServerHost(
         return actualBoundPort
     }
 
-    private fun stopLocked(clearLastReferences: Boolean) {
+    private fun stopLocked() {
         val runtime = activeRuntime
         activeRuntime = null
         actualBoundPort = UNBOUND_PORT
         authToken = null
         runtime?.shutdown()
-        if (clearLastReferences) {
-            activeConfig = null
-            lastAssetSource = null
-            lastRegistry = null
-            lastFilesHandler = null
-            lastDbDownloadHandler = null
-            lastUiScreenshotHandler = null
-        }
     }
 
     private fun acceptLoop(runtime: ActiveServerRuntime) {
@@ -301,6 +282,16 @@ internal class McpServerHost(
             handedOffToSse = dispatchAuthorizedRequest(runtime, head, input, output, socket)
         } finally {
             if (!handedOffToSse) {
+                // RFC 9112 §9.6: half-close output and drain already-arrived unread bytes before
+                // close() so BSD/macOS TCP does not emit RST on early 401/403/413 rejections.
+                SafeCatcher.runIsolated {
+                    socket.shutdownOutput()
+                    val raw = socket.getInputStream()
+                    val available = raw.available().coerceAtMost(MAX_GRACEFUL_DRAIN_BYTES)
+                    if (available > 0) {
+                        raw.skip(available.toLong())
+                    }
+                }
                 SafeCatcher.runIsolated { socket.close() }
             }
         }
@@ -313,8 +304,10 @@ internal class McpServerHost(
         output: OutputStream,
         socket: Socket,
     ): Boolean {
+        // Bypass in-memory body buffering for sandbox uploads so 32 MB payloads stream straight
+        // from socket to disk in 16 KB chunks instead of allocating on the Android heap.
         if (head.headerRequest.path == HttpRequestRouter.PATH_API_FILES_UPLOAD) {
-            handleStreamingFileUpload(runtime, head, input, output)
+            runtime.router.routeStreamingUpload(head, input, output)
             return false
         }
         val bodyResult = SafeCatcher.runIsolated { HttpWireCodec.readRequestBody(head, input, output) }
@@ -324,43 +317,6 @@ internal class McpServerHost(
                 return false
             }
         return runtime.router.route(request, socket, output)
-    }
-
-    private fun handleStreamingFileUpload(
-        runtime: ActiveServerRuntime,
-        head: HttpRequestHead,
-        input: BufferedInputStream,
-        output: OutputStream,
-    ) {
-        val headerRequest = head.headerRequest
-        if (headerRequest.method != HttpRequestRouter.METHOD_POST) {
-            val response =
-                HttpResponse.textError(
-                    statusCode = 405,
-                    reasonPhrase = "Method Not Allowed",
-                    message = "Allowed methods: POST",
-                    extraHeaders = mapOf("Allow" to HttpRequestRouter.METHOD_POST),
-                )
-            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
-            return
-        }
-        val handler = runtime.filesHandler
-        if (handler == null) {
-            val response =
-                HttpResponse.textError(503, "Service Unavailable", "Sandbox file upload is not configured")
-            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
-            return
-        }
-        val expect100Continue =
-            headerRequest.header("expect")?.equals("100-continue", ignoreCase = true) == true
-        handler.streamUpload(
-            queryParams = headerRequest.queryParams,
-            contentLength = head.contentLength.toLong(),
-            isChunked = head.isChunked,
-            rawBodyStream = input,
-            rawOutput = output,
-            expect100Continue = expect100Continue,
-        )
     }
 
     private fun writeProtocolError(
@@ -416,7 +372,6 @@ internal class McpServerHost(
         val sessionManager: McpSessionManager,
         val sseHub: SseEventHub,
         val router: HttpRequestRouter,
-        val filesHandler: ConsoleFilesHttpHandler?,
         private val registrySubscription: AutoCloseable,
     ) {
         @Volatile
@@ -442,6 +397,7 @@ internal class McpServerHost(
 
         private const val ACCEPT_BACKLOG: Int = 32
         private const val LAN_TOKEN_BYTES: Int = 16
+        private const val MAX_GRACEFUL_DRAIN_BYTES: Int = 65_536
         private val HEX_CHARS: CharArray = "0123456789abcdef".toCharArray()
         private val secureRandom = SecureRandom()
     }

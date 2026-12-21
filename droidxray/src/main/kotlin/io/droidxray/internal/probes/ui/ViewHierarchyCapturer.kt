@@ -126,6 +126,9 @@ internal object ViewHierarchyCapturer {
         val collected = ArrayList<UiNodeSnapshot>()
         if (view.javaClass.name == ANDROID_COMPOSE_VIEW_CLASS) {
             context.composeDetected = true
+            // Cross-module ART/R8 isolation invariant: ComposeSemanticsBridge is only entered
+            // behind ClassPresenceGate and its entry point is kept from R8 inlining in
+            // droidxray/proguard-rules.pro so View-only hosts never verify Compose bytecode.
             if (ClassPresenceGate.isPresent(COMPOSE_SEMANTICS_OWNER_CLASS)) {
                 val composeNodes =
                     SafeCatcher

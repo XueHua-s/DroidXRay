@@ -40,6 +40,7 @@
 
 # Prevent R8 from inlining isolated compileOnly bridges into ClassPresenceGate callers
 # so barebone hosts without OkHttp/Room/DataStore/MMKV/Compose never fail class verification.
+# OkHttpStreamPeeker is referenced solely by OkHttpCaptureBridge and remains isolated behind it.
 -keep,allowobfuscation class io.droidxray.internal.probes.network.OkHttpCaptureBridge {
     <init>(...);
 }

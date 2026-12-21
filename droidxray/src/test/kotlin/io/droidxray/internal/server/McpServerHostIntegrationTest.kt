@@ -474,10 +474,11 @@ class McpServerHostIntegrationTest {
                     }
                     append("\r\n")
                 }
-            out.write(req.toByteArray(Charsets.US_ASCII))
-            if (bodyBytes.isNotEmpty()) {
-                out.write(bodyBytes)
-            }
+            val headerBytes = req.toByteArray(Charsets.US_ASCII)
+            val fullPayload = ByteArray(headerBytes.size + bodyBytes.size)
+            System.arraycopy(headerBytes, 0, fullPayload, 0, headerBytes.size)
+            System.arraycopy(bodyBytes, 0, fullPayload, headerBytes.size, bodyBytes.size)
+            out.write(fullPayload)
             out.flush()
 
             val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.UTF_8))

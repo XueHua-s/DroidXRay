@@ -144,8 +144,10 @@ internal class NetworkProbeModule internal constructor(
     }
 
     /**
-     * Separate helper method so class verification of [NetworkProbeModule] never eagerly resolves
-     * [OkHttpCaptureBridge] when OkHttp is absent.
+     * ART verifier boundary: kept as a separate helper behind [ClassPresenceGate] (and pinned from
+     * R8 inlining via `OkHttpCaptureBridge.<init>` in `droidxray/proguard-rules.pro`) so verifying
+     * [NetworkProbeModule] never eagerly resolves [OkHttpCaptureBridge] or [OkHttpStreamPeeker]
+     * when OkHttp is absent on barebone hosts.
      */
     private fun createOkHttpBridge(): Any =
         OkHttpCaptureBridge(
