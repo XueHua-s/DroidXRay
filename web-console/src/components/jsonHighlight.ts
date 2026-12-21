@@ -1,3 +1,11 @@
+/**
+ * Zero-dependency RFC 8259 JSON lexical scanner and syntax validator.
+ *
+ * `JSON_HIGHLIGHT_MAX_LENGTH` caps DOM token emission at 64 KB so interactive
+ * `<JsonEditor>` / `<JsonCodeBlock>` renders degrade in O(1) to plain text without
+ * VNode jank, while `validateJson` still validates and locates syntax errors across
+ * arbitrary payload sizes.
+ */
 export const JSON_HIGHLIGHT_MAX_LENGTH = 65_536;
 
 export type JsonTokenType =
@@ -145,6 +153,11 @@ function offsetToLineCol(source: string, rawOffset: number): { line: number; col
   return { line, col: target - lineStart + 1 };
 }
 
+/**
+ * Minimal RFC 8259 pushdown automaton (`OBJ`/`ARR` stack + 7 expectation states)
+ * used only when `JSON.parse` throws an engine error lacking a character/line offset
+ * (notably JavaScriptCore / WebKit messages such as `"JSON Parse error: Expected '}'"`).
+ */
 function findFallbackErrorOffset(source: string): number {
   const tokens = scanJsonTokens(source, Number.MAX_SAFE_INTEGER);
   const stack: ("OBJ" | "ARR")[] = [];

@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { IconUpload } from "../../components/Icons";
 import { JsonEditor } from "../../components/JsonEditor";
-import { Modal } from "../../components/ShellPrimitives";
+import { Modal } from "../../components/Modal";
 import { useI18n } from "../../i18n";
 import type { SandboxRoot } from "../../transport";
 

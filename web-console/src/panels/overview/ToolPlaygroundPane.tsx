@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { IconPlay, IconX } from "../../components/Icons";
+import { JsonCodeBlock } from "../../components/JsonCodeBlock";
 import { JsonEditor } from "../../components/JsonEditor";
 import {
   Badge,
   type BadgeTone,
   ErrorBanner,
-  JsonCodeBlock,
   TruncatedBanner,
 } from "../../components/ShellPrimitives";
 import { SplitPane } from "../../components/SplitPane";
@@ -61,6 +61,9 @@ export function ToolPlaygroundPane({
   const [durationMs, setDurationMs] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // `runSeqRef` invalidates late JSON-RPC responses after a tool switch; `prevToolRef`
+  // tracks `hadSchema` so offline placeholder descriptors hydrate `defaultArgs` once
+  // `tools/list` arrives without clobbering user edits (`cur.trim() === "{}"`).
   const prevToolRef = useRef<{ name: string; hadSchema: boolean } | null>(null);
   const runSeqRef = useRef(0);
 

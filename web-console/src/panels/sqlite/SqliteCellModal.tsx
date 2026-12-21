@@ -1,7 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
 import { IconEdit } from "../../components/Icons";
+import { JsonCodeBlock } from "../../components/JsonCodeBlock";
 import { JsonEditor } from "../../components/JsonEditor";
-import { Badge, JsonCodeBlock, Modal } from "../../components/ShellPrimitives";
+import { Modal } from "../../components/Modal";
+import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import { tryPrettyJson } from "../../transport";
 import { coerceSqliteValue } from "./sqliteExportAndQuery";
@@ -17,6 +19,13 @@ export interface InspectedCell {
   rawRowIndex?: number;
 }
 
+/**
+ * Dual-mode SQLite cell inspector and multiline/JSON editor dialog.
+ *
+ * Pre-formats JSON strings as `initialDraft` so `JsonEditor`'s Reset action restores
+ * the original database value, automatically clears the `NULL` flag once text is
+ * typed, and coerces edited text back to the declared SQLite column affinity on save.
+ */
 export function SqliteCellModal({
   cell,
   mutating = false,

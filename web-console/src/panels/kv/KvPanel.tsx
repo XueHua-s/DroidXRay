@@ -1,5 +1,6 @@
 import { IconPlus, IconRefresh, IconSearch, IconX } from "../../components/Icons";
-import { ConfirmModal, ErrorBanner } from "../../components/ShellPrimitives";
+import { ConfirmModal } from "../../components/Modal";
+import { ErrorBanner } from "../../components/ShellPrimitives";
 import { SplitPane } from "../../components/SplitPane";
 import { type TranslationKey, useI18n } from "../../i18n";
 import type { DroidXRayRpcClient, KvEngine } from "../../transport";

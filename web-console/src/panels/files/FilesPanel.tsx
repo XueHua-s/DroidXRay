@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
-import { ConfirmModal, ErrorBanner } from "../../components/ShellPrimitives";
+import { ConfirmModal } from "../../components/Modal";
+import { ErrorBanner } from "../../components/ShellPrimitives";
 import { SplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
 import {

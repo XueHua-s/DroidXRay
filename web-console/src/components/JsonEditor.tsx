@@ -8,7 +8,8 @@ import {
   tokenizeJson,
   validateJson,
 } from "./jsonHighlight";
-import { Badge, Modal } from "./ShellPrimitives";
+import { Modal } from "./Modal";
+import { Badge } from "./ShellPrimitives";
 
 export interface JsonEditorProps {
   id?: string;
@@ -26,6 +27,10 @@ export interface JsonEditorProps {
   placeholder?: string;
 }
 
+// Typography lockstep invariant: `CODE_CLS` and top/left padding (`pt-2.5 pl-2.5`)
+// MUST match across `gutterRef`, `preRef`, and `textareaRef` (`font-variant-ligatures: none`,
+// `whitespace-pre`, `tab-size: 2`, `leading-5`) so transparent `<textarea>` caret and
+// selection ranges never drift by even 1px from the syntax-highlighted `<pre>` glyphs.
 const CODE_CLS =
   "font-mono-tabular text-xs font-normal leading-5 tracking-normal [font-variant-ligatures:none] [tab-size:2] whitespace-pre";
 const BTN_CLS = "dm-btn h-6 px-1.5 text-[11px]";
@@ -152,6 +157,8 @@ function JsonEditorSurface(props: JsonEditorProps & { inModal?: boolean }) {
     if (gutterRef.current) gutterRef.current.scrollTop = ta.scrollTop;
   }, []);
 
+  // Restore programmatic Tab/Enter caret offsets synchronously before paint; controlled
+  // `<textarea value={value}>` updates otherwise jump the selection to end-of-text.
   useLayoutEffect(() => {
     const sel = pendingSelRef.current;
     if (sel && textareaRef.current) {
@@ -292,6 +299,9 @@ function JsonEditorSurface(props: JsonEditorProps & { inModal?: boolean }) {
             </pre>
           </div>
 
+          {/* `pr-7 pb-7` gives the `overflow-hidden` backdrop extra scroll slack so its
+              `scrollLeft`/`scrollTop` never clamp early when `<textarea>` shows scrollbars,
+              and trailing `" "` prevents `<pre>` from collapsing a final `\n` caret line. */}
           <div class="relative min-w-0 flex-1 overflow-hidden">
             <pre
               ref={preRef}
@@ -353,6 +363,11 @@ function JsonEditorSurface(props: JsonEditorProps & { inModal?: boolean }) {
   );
 }
 
+/**
+ * Zero-dependency syntax-highlighted JSON/text editor layering a transparent
+ * `<textarea>` in 1:1 typographic and scroll lockstep over a tokenized `<pre>`
+ * backdrop, with structural Tab/Enter edits, live validation, and LIFO modal expand.
+ */
 export function JsonEditor(props: JsonEditorProps) {
   return <JsonEditorSurface {...props} />;
 }

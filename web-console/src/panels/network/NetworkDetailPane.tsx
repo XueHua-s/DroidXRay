@@ -1,6 +1,7 @@
 import { useMemo, useState } from "preact/hooks";
 import { IconCheck, IconCode, IconX, IconZap } from "../../components/Icons";
-import { Badge, type BadgeTone, JsonCodeBlock } from "../../components/ShellPrimitives";
+import { JsonCodeBlock } from "../../components/JsonCodeBlock";
+import { Badge, type BadgeTone } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import {
   copyTextToClipboard,

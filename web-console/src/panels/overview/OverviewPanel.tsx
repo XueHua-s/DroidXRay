@@ -1,7 +1,7 @@
 import { useCallback } from "preact/hooks";
 import { IconAlert, IconDatabase, IconKey } from "../../components/Icons";
-import { Badge, type BadgeTone, ErrorBanner } from "../../components/ShellPrimitives";
-import { type TranslationKey, useI18n } from "../../i18n";
+import { Badge, ErrorBanner } from "../../components/ShellPrimitives";
+import { useI18n } from "../../i18n";
 import {
   type AppOverview,
   type DroidXRayRpcClient,
@@ -12,24 +12,7 @@ import {
 } from "../../transport";
 import { CustomToolsRunner } from "./CustomToolsRunner";
 import { McpTopologyGraph } from "./McpTopologyGraph";
-
-const PROBE_LABEL_KEYS: Record<string, TranslationKey> = {
-  overview_logcat: "overview.probeOverviewLogcat",
-  network: "overview.probeNetwork",
-  sqlite: "overview.probeSqlite",
-  kv: "overview.probeKv",
-  files: "overview.probeFiles",
-  ui_tree: "overview.probeUiTree",
-};
-
-const PROBE_PANEL_MAP: Record<string, PanelId> = {
-  overview_logcat: "logs",
-  network: "network",
-  sqlite: "sqlite",
-  kv: "kv",
-  files: "files",
-  ui_tree: "ui",
-};
+import { nodeStatusTone, normalizeNodeStatus, PROBE_SPEC_BY_KEY } from "./mcpTopologyData";
 
 const PANEL_SHORTCUT_KEY: Record<PanelId, string> = {
   overview: "1",
@@ -40,17 +23,6 @@ const PANEL_SHORTCUT_KEY: Record<PanelId, string> = {
   ui: "6",
   logs: "7",
 };
-
-function probeTone(status: string): BadgeTone {
-  const norm = status.toUpperCase();
-  if (norm === "ACTIVE") {
-    return "success";
-  }
-  if (norm === "AVAILABLE") {
-    return "warning";
-  }
-  return "neutral";
-}
 
 export function OverviewPanel({
   rpc,
@@ -344,8 +316,9 @@ export function OverviewPanel({
 
         <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {probeEntries.map(([domain, entry]) => {
-            const labelKey = PROBE_LABEL_KEYS[domain];
-            const targetPanel = PROBE_PANEL_MAP[domain];
+            const spec = PROBE_SPEC_BY_KEY.get(domain);
+            const label = spec ? t(spec.labelKey) : domain;
+            const targetPanel = spec?.panelId;
             return (
               <div
                 key={domain}
@@ -359,14 +332,14 @@ export function OverviewPanel({
                         onClick={() => handleNavigatePanel(targetPanel)}
                         class="text-left text-xs font-medium dm-text hover:text-[var(--dm-accent-text)] transition"
                       >
-                        {labelKey ? t(labelKey) : domain}
+                        {label}
                       </button>
                     ) : (
-                      <span class="text-xs font-medium dm-text">
-                        {labelKey ? t(labelKey) : domain}
-                      </span>
+                      <span class="text-xs font-medium dm-text">{label}</span>
                     )}
-                    <Badge tone={probeTone(entry.status)}>{entry.status}</Badge>
+                    <Badge tone={nodeStatusTone(normalizeNodeStatus(entry.status))}>
+                      {entry.status}
+                    </Badge>
                   </div>
                   <p class="mt-1.5 text-[11px] leading-snug dm-text-secondary">{entry.reason}</p>
                 </div>

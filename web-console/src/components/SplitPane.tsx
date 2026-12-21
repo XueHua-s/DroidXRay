@@ -4,6 +4,14 @@ import { useI18n } from "../i18n";
 import { IconChevronDown, IconPanelLeftOpen, IconPanelRightOpen } from "./Icons";
 import { type SashPhase, SplitSash } from "./SplitSash";
 
+/**
+ * Resizable 2-pane (`SplitPane`) and 3-pane (`TripleSplitPane`) layout primitives.
+ *
+ * Shared `SplitFrame` hides `localStorage` persistence (validating `px` vs ratio mode
+ * and bounds on load so schema changes never corrupt layout), container-proportional
+ * minimum clamps (`30%`/`35%`/`45%`) preventing zero-width pane collapse in compact
+ * `1024×768` viewports, collapsible edge rails, and `< 768px` vertical stacking.
+ */
 export interface SplitPaneProps {
   storageKey?: string;
   direction?: "horizontal" | "vertical";

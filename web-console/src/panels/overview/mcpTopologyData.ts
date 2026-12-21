@@ -154,6 +154,10 @@ export const PROBE_NODE_SPECS: readonly ProbeNodeSpec[] = [
   },
 ];
 
+export const PROBE_SPEC_BY_KEY: ReadonlyMap<string, ProbeNodeSpec> = new Map(
+  PROBE_NODE_SPECS.map((spec) => [spec.probeKey, spec]),
+);
+
 export const BUILTIN_TOOL_SET = new Set<string>(PROBE_NODE_SPECS.flatMap((spec) => spec.toolNames));
 
 export const MUTATING_TOOL_SET = new Set<string>([

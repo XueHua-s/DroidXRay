@@ -77,6 +77,11 @@ function CopyField({
   );
 }
 
+/**
+ * Right-hand UI hierarchy node property inspector displaying Compose/View identity,
+ * screen bounds, ready-to-run `adb shell input tap` command, and state badges with
+ * compact icon-only clipboard actions (`MiniCopy`) suited to narrow split sidebars.
+ */
 export function UiNodePropertiesPane({ node }: { node: UiNode | null }) {
   const { t } = useI18n();
   const tap = useMemo(() => (node ? computeTapCommand(node.bounds) : null), [node]);

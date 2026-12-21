@@ -1,6 +1,7 @@
 import { useEffect } from "preact/hooks";
 import { IconEdit, IconTrash, IconX } from "../../components/Icons";
-import { Badge, CopyButton, JsonCodeBlock } from "../../components/ShellPrimitives";
+import { JsonCodeBlock } from "../../components/JsonCodeBlock";
+import { Badge, CopyButton } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import type { KvEngine, KvEntry } from "../../transport";
 

@@ -44,6 +44,11 @@ const THEME_MODES: readonly { id: ThemeMode; labelKey: TranslationKey }[] = [
   { id: "dark", labelKey: "theme.dark" },
 ];
 
+/**
+ * Global console header displaying live SSE connection state, active host package/PID/port,
+ * deterministic 2-state (`light` | `dark`) theme toggle, 8-locale menu, LAN auth pairing,
+ * and AI client onboarding trigger.
+ */
 export function TopBar({
   connectionState,
   overview,

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { JsonEditor } from "../../components/JsonEditor";
-import { Badge, ErrorBanner, Modal } from "../../components/ShellPrimitives";
+import { Modal } from "../../components/Modal";
+import { Badge, ErrorBanner } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import type { KvEngine, KvEntry, KvValueType } from "../../transport";
 
@@ -20,6 +21,7 @@ function inferInitialType(entry: KvEntry | null, engine: KvEngine): KvValueType 
   }
   const upper = (entry.valueType ?? "").toUpperCase();
   if (ALL_VALUE_TYPES.includes(upper as KvValueType)) {
+    // Android `SharedPreferences.Editor` has `putFloat` (32-bit) only—no native 64-bit `putDouble`.
     if (upper === "DOUBLE" && engine === "SP") {
       return "FLOAT";
     }
@@ -41,6 +43,7 @@ function initialValueText(entry: KvEntry | null): string {
   if (!entry) {
     return "";
   }
+  // MMKV stores raw untagged bytes on disk (`value === null`); seed STRING edits from its UTF-8 candidate.
   if (
     entry.typeHint === "raw_mmkv" &&
     entry.candidates?.utf8 !== undefined &&

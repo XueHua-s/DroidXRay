@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { IconEdit, IconPlus, IconTrash, IconZap } from "../../components/Icons";
 import { JsonEditor } from "../../components/JsonEditor";
-import { Badge, ConfirmModal, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { validateJson } from "../../components/jsonHighlight";
+import { ConfirmModal } from "../../components/Modal";
+import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
 import { SplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
 import type { MockRule } from "../../transport";
@@ -28,6 +30,14 @@ const DEFAULT_DRAFT: MockRuleDraft = {
   responseBody: JSON.stringify({ ok: true, mockedBy: "DroidXRay" }, null, 2),
 };
 
+/**
+ * Split-pane OkHttp live mock rules manager combining active rule cards with the
+ * rule injection/update form.
+ *
+ * Kept cohesive in one module because card selection (`draft.ruleId === rule.ruleId`),
+ * rule-to-draft hydration, and `JsonEditor` reset baselines (`baseline`) all operate on
+ * the same `MockRuleDraft` lifecycle.
+ */
 export function MockRulesPane({
   rules,
   initialDraft,
@@ -48,48 +58,39 @@ export function MockRulesPane({
   onClearAll: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  const [draft, setDraft] = useState<MockRuleDraft>(initialDraft ?? DEFAULT_DRAFT);
+  const seed = initialDraft ?? DEFAULT_DRAFT;
+  const [draft, setDraft] = useState<MockRuleDraft>(seed);
   const [baseline, setBaseline] = useState(() => ({
-    headersText: (initialDraft ?? DEFAULT_DRAFT).headersText,
-    responseBody: (initialDraft ?? DEFAULT_DRAFT).responseBody,
+    headersText: seed.headersText,
+    responseBody: seed.responseBody,
   }));
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
+  // Atomically sync `draft`, `JsonEditor` reset `baseline`, and error state on rule load/reset.
+  const loadDraft = useCallback((next: MockRuleDraft) => {
+    setDraft(next);
+    setBaseline({ headersText: next.headersText, responseBody: next.responseBody });
+    setValidationError(null);
+  }, []);
+
   useEffect(() => {
     if (initialDraft) {
-      setDraft(initialDraft);
-      setBaseline({
-        headersText: initialDraft.headersText,
-        responseBody: initialDraft.responseBody,
-      });
-      setValidationError(null);
+      loadDraft(initialDraft);
     }
-  }, [initialDraft]);
+  }, [initialDraft, loadDraft]);
 
   const handleEdit = (rule: MockRule) => {
-    const headersText = JSON.stringify(rule.responseHeaders ?? {}, null, 2);
-    setDraft({
+    loadDraft({
       ruleId: rule.ruleId,
       method: rule.method,
       urlPattern: rule.urlPattern,
       statusCode: rule.statusCode,
       delayMs: rule.delayMs,
       times: rule.times,
-      headersText,
+      headersText: JSON.stringify(rule.responseHeaders ?? {}, null, 2),
       responseBody: rule.responseBody,
     });
-    setBaseline({ headersText, responseBody: rule.responseBody });
-    setValidationError(null);
-  };
-
-  const handleReset = () => {
-    setDraft(DEFAULT_DRAFT);
-    setBaseline({
-      headersText: DEFAULT_DRAFT.headersText,
-      responseBody: DEFAULT_DRAFT.responseBody,
-    });
-    setValidationError(null);
   };
 
   const submitDraft = useCallback(async () => {
@@ -100,16 +101,16 @@ export function MockRulesPane({
       setValidationError(t("mock.urlPatternRequired"));
       return;
     }
-    try {
-      if (draft.headersText.trim()) {
-        const parsed: unknown = JSON.parse(draft.headersText);
-        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-          throw new Error(t("mock.headersMustBeObject"));
-        }
+    if (draft.headersText.trim()) {
+      const check = validateJson(draft.headersText, true);
+      if (!check.valid) {
+        setValidationError(
+          check.notObject
+            ? t("mock.headersMustBeObject")
+            : (check.error ?? t("mock.invalidHeadersJson")),
+        );
+        return;
       }
-    } catch (err) {
-      setValidationError(err instanceof Error ? err.message : t("mock.invalidHeadersJson"));
-      return;
     }
     setValidationError(null);
     await onSaveRule(draft);
@@ -223,7 +224,11 @@ export function MockRulesPane({
               ? t("mock.editRuleTitle", { ruleId: draft.ruleId })
               : t("mock.newRuleTitle")}
           </h3>
-          <button type="button" onClick={handleReset} class="dm-btn-ghost px-2 py-1 text-[11px]">
+          <button
+            type="button"
+            onClick={() => loadDraft(DEFAULT_DRAFT)}
+            class="dm-btn-ghost px-2 py-1 text-[11px]"
+          >
             <IconPlus size={12} />
             {t("mock.newBlank")}
           </button>

@@ -10,11 +10,8 @@ import {
   coerceSqliteValue,
   getTablePrimaryKeys,
   INTERNAL_ROWID_COL,
-  quoteSqliteIdent,
   type TableSortState,
 } from "./sqliteExportAndQuery";
-
-export { quoteSqliteIdent };
 
 function formatCellValue(val: unknown): string {
   if (val === null || val === undefined) {
@@ -32,6 +29,18 @@ function shouldEditInModal(formatted: string, isNull: boolean): boolean {
   );
 }
 
+/**
+ * Paginated SQLite result grid coordinating sortable columns, row deletion, and
+ * mutually exclusive inline-vs-modal cell editing.
+ *
+ * Invariants:
+ * 1. Mutation safety: Inline edits and row deletes activate ONLY on base tables
+ *    (`tableSchema.type === "table"`) when every declared PK column (or hidden
+ *    `__dx_rowid__` fallback on non-`WITHOUT ROWID` tables) is present in `result`.
+ * 2. Editor routing: Long (`> 60` chars), multiline, or JSON (`{`/`[`) values
+ *    bypass the compact inline `<input>` and open `SqliteCellModal` directly,
+ *    clearing active inline `editing` state so two editors never conflict.
+ */
 export function SqliteResultsTable({
   result,
   tableSchema,

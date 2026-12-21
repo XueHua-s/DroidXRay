@@ -1,7 +1,12 @@
 import { useI18n } from "../i18n";
-import { JSON_TOKEN_CLASSES, tokenizeJson } from "./jsonHighlight";
-import { Badge, CopyButton, Modal } from "./ShellPrimitives";
+import { JsonCodeBlock } from "./JsonCodeBlock";
+import { Modal } from "./Modal";
+import { Badge, CopyButton } from "./ShellPrimitives";
 
+/**
+ * Onboarding dialog displaying copy-ready `adb forward`, Claude Code HTTP MCP,
+ * and Cursor/Windsurf JSON configuration snippets for the active device port.
+ */
 export function ConnectAiModal({
   open,
   port,
@@ -48,7 +53,6 @@ export function ConnectAiModal({
       badge: t("connectAi.adbBadge"),
       tone: "info" as const,
       code: adbCmd,
-      isJson: false,
     },
     {
       id: "claude",
@@ -56,7 +60,6 @@ export function ConnectAiModal({
       badge: t("connectAi.claudeBadge"),
       tone: "success" as const,
       code: claudeCmd,
-      isJson: false,
     },
     {
       id: "cursor-http",
@@ -64,7 +67,6 @@ export function ConnectAiModal({
       badge: t("connectAi.cursorHttpBadge"),
       tone: "success" as const,
       code: cursorHttpJson,
-      isJson: true,
     },
     {
       id: "cursor-stdio",
@@ -72,7 +74,6 @@ export function ConnectAiModal({
       badge: t("connectAi.cursorStdioBadge"),
       tone: "neutral" as const,
       code: cursorStdioJson,
-      isJson: true,
     },
   ];
 
@@ -107,19 +108,7 @@ export function ConnectAiModal({
               </div>
               <CopyButton text={item.code} />
             </div>
-            <pre class="overflow-x-auto p-3 font-mono-tabular text-[11px] leading-relaxed dm-text">
-              {item.isJson
-                ? tokenizeJson(item.code).map((tok) =>
-                    tok.type === "whitespace" ? (
-                      tok.value
-                    ) : (
-                      <span key={tok.offset} class={JSON_TOKEN_CLASSES[tok.type]}>
-                        {tok.value}
-                      </span>
-                    ),
-                  )
-                : item.code}
-            </pre>
+            <JsonCodeBlock text={item.code} bare />
           </div>
         ))}
       </div>

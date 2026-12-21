@@ -5,6 +5,13 @@ import { Badge, CopyButton } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import { type FsFileResponse, formatBytes, formatShortDateTime } from "../../transport";
 
+/**
+ * Sandbox file viewer and in-place UTF-8/JSON editor.
+ *
+ * Data-safety invariant: `canEdit` is strictly disabled whenever `file.truncated`
+ * is true because `fs_write_or_delete` (`WRITE_TEXT`) replaces the entire file on
+ * disk; saving a partially paged chunk would destroy unloaded trailing bytes.
+ */
 export function FileViewerPane({
   file,
   content,
@@ -31,6 +38,8 @@ export function FileViewerPane({
   const canEdit = !file.isBinary && !file.truncated;
   const dirty = canEdit && draft !== content;
 
+  // Ref indirection keeps the global `Cmd/Ctrl+S` listener mounted once without
+  // re-binding `window` listeners on every keystroke in `draft`.
   const latestRef = useRef({ draft, dirty, canEdit, saving, onSaveText });
   latestRef.current = { draft, dirty, canEdit, saving, onSaveText };
 

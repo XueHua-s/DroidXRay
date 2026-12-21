@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { useI18n } from "../i18n";
 import { IconLock } from "./Icons";
-import { Modal } from "./ShellPrimitives";
+import { Modal } from "./Modal";
 
 export function LanAuthModal({
   open,

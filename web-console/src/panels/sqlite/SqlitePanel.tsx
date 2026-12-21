@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
-import { ConfirmModal, EmptyState } from "../../components/ShellPrimitives";
+import { ConfirmModal } from "../../components/Modal";
+import { EmptyState } from "../../components/ShellPrimitives";
 import { SplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
 import type { DroidXRayRpcClient } from "../../transport";

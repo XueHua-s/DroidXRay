@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { JsonEditor } from "../../components/JsonEditor";
-import { Modal } from "../../components/ShellPrimitives";
+import { Modal } from "../../components/Modal";
 import { useI18n } from "../../i18n";
 import type { SqliteTableSchema } from "../../transport";
 import { coerceSqliteValue } from "./sqliteExportAndQuery";
@@ -16,6 +16,11 @@ function supportsJsonMultiline(columnType?: string | null): boolean {
   );
 }
 
+/**
+ * Schema-driven SQLite `INSERT` dialog supporting opt-in multiline `<JsonEditor>`
+ * fields for text/JSON columns. Blank inputs are intentionally omitted from the
+ * bound column map so SQLite evaluates `DEFAULT`, `AUTOINCREMENT`, or `NULL`.
+ */
 export function SqliteInsertRowModal({
   open,
   tableSchema,

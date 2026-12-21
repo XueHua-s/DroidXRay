@@ -11,12 +11,14 @@
     />
     <title>DroidXRay Console</title>
     <script>
+      // Must stay in lockstep with `readInitialTheme()` in `src/theme/index.tsx`:
+      // inherit OS dark mode whenever `droidxray.theme` is not explicitly `"light"`.
       (() => {
         try {
           const saved = localStorage.getItem("droidxray.theme");
           const dark =
             saved === "dark" ||
-            (saved === "system" &&
+            (saved !== "light" &&
               window.matchMedia &&
               window.matchMedia("(prefers-color-scheme: dark)").matches);
           const root = document.documentElement;

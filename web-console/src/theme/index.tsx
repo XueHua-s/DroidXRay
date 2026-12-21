@@ -1,6 +1,14 @@
 import { type ComponentChildren, createContext } from "preact";
 import { useCallback, useContext, useEffect, useMemo, useState } from "preact/hooks";
 
+/**
+ * Deterministic 2-state (`"light" | "dark"`) theme controller.
+ *
+ * Invariant: Unpersisted first visits inherit OS `prefers-color-scheme` without
+ * writing to `localStorage`; only explicit user toggles persist `droidxray.theme`.
+ * Cross-module contract: `readInitialTheme()` and `applyResolvedTheme()` MUST match
+ * the pre-hydration inline FOUC script in `web-console/index.html`.
+ */
 export type ThemeMode = "light" | "dark";
 export type ResolvedTheme = ThemeMode;
 
