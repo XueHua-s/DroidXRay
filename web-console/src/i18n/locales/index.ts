@@ -1,16 +1,20 @@
 import type { LocaleId, TranslationDictionary } from "../types";
+import { de } from "./de";
 import { en } from "./en";
+import { es } from "./es";
+import { fr } from "./fr";
+import { ja } from "./ja";
+import { ko } from "./ko";
 import { zhCN } from "./zh-CN";
+import { zhTW } from "./zh-TW";
 
-// Stage 2 (`ui-locales`) will replace the temporary `en` fallbacks below with
-// dedicated `zh-TW`, `ja`, `ko`, `es`, `fr`, and `de` locale modules.
 export const LOCALES: Record<LocaleId, TranslationDictionary> = {
   "zh-CN": zhCN,
-  "zh-TW": en,
+  "zh-TW": zhTW,
   en,
-  ja: en,
-  ko: en,
-  es: en,
-  fr: en,
-  de: en,
+  ja,
+  ko,
+  es,
+  fr,
+  de,
 };
