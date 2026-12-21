@@ -1,5 +1,6 @@
-import { useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useState } from "preact/hooks";
 import { IconEdit, IconPlus, IconTrash, IconZap } from "../../components/Icons";
+import { JsonEditor } from "../../components/JsonEditor";
 import { Badge, ConfirmModal, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
 import { SplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
@@ -48,17 +49,26 @@ export function MockRulesPane({
 }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState<MockRuleDraft>(initialDraft ?? DEFAULT_DRAFT);
+  const [baseline, setBaseline] = useState(() => ({
+    headersText: (initialDraft ?? DEFAULT_DRAFT).headersText,
+    responseBody: (initialDraft ?? DEFAULT_DRAFT).responseBody,
+  }));
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   useEffect(() => {
     if (initialDraft) {
       setDraft(initialDraft);
+      setBaseline({
+        headersText: initialDraft.headersText,
+        responseBody: initialDraft.responseBody,
+      });
       setValidationError(null);
     }
   }, [initialDraft]);
 
   const handleEdit = (rule: MockRule) => {
+    const headersText = JSON.stringify(rule.responseHeaders ?? {}, null, 2);
     setDraft({
       ruleId: rule.ruleId,
       method: rule.method,
@@ -66,26 +76,33 @@ export function MockRulesPane({
       statusCode: rule.statusCode,
       delayMs: rule.delayMs,
       times: rule.times,
-      headersText: JSON.stringify(rule.responseHeaders ?? {}, null, 2),
+      headersText,
       responseBody: rule.responseBody,
     });
+    setBaseline({ headersText, responseBody: rule.responseBody });
     setValidationError(null);
   };
 
   const handleReset = () => {
     setDraft(DEFAULT_DRAFT);
+    setBaseline({
+      headersText: DEFAULT_DRAFT.headersText,
+      responseBody: DEFAULT_DRAFT.responseBody,
+    });
     setValidationError(null);
   };
 
-  const handleSubmit = async (e: Event) => {
-    e.preventDefault();
+  const submitDraft = useCallback(async () => {
+    if (busy) {
+      return;
+    }
     if (!draft.urlPattern.trim()) {
       setValidationError(t("mock.urlPatternRequired"));
       return;
     }
     try {
       if (draft.headersText.trim()) {
-        const parsed = JSON.parse(draft.headersText);
+        const parsed: unknown = JSON.parse(draft.headersText);
         if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
           throw new Error(t("mock.headersMustBeObject"));
         }
@@ -96,6 +113,11 @@ export function MockRulesPane({
     }
     setValidationError(null);
     await onSaveRule(draft);
+  }, [busy, draft, onSaveRule, t]);
+
+  const handleSubmit = (e: Event) => {
+    e.preventDefault();
+    void submitDraft();
   };
 
   const rulesListPane = (
@@ -119,231 +141,242 @@ export function MockRulesPane({
         )}
       </div>
 
-      <div class="flex-1 overflow-y-auto p-3 space-y-2.5">
+      <div class="flex-1 space-y-2.5 overflow-y-auto p-3">
         {rules.length === 0 ? (
           <EmptyState title={t("mock.emptyTitle")} description={t("mock.emptyDesc")} />
         ) : (
-          rules.map((rule) => (
-            <div key={rule.ruleId} class="dm-card p-3 space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <Badge tone="purple">{rule.ruleId}</Badge>
-                    <Badge tone="info">{rule.method}</Badge>
-                    <Badge tone={rule.statusCode >= 400 ? "danger" : "success"}>
-                      HTTP {rule.statusCode}
-                    </Badge>
-                    {rule.delayMs > 0 && (
-                      <Badge tone="warning">{t("mock.delayBadge", { ms: rule.delayMs })}</Badge>
-                    )}
+          rules.map((rule) => {
+            const isEditing = Boolean(draft.ruleId && draft.ruleId === rule.ruleId);
+            return (
+              <div
+                key={rule.ruleId}
+                class={`dm-card space-y-2 p-3 transition ${
+                  isEditing
+                    ? "border-[var(--dm-selected-border)] bg-[var(--dm-selected)] ring-1 ring-[var(--dm-selected-border)]"
+                    : ""
+                }`}
+              >
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <Badge tone="purple">{rule.ruleId}</Badge>
+                      <Badge tone="info">{rule.method}</Badge>
+                      <Badge tone={rule.statusCode >= 400 ? "danger" : "success"}>
+                        HTTP {rule.statusCode}
+                      </Badge>
+                      {rule.delayMs > 0 && (
+                        <Badge tone="warning">{t("mock.delayBadge", { ms: rule.delayMs })}</Badge>
+                      )}
+                    </div>
+                    <div class="mt-1.5 break-all font-mono-tabular text-xs dm-text">
+                      {rule.urlPattern}
+                    </div>
                   </div>
-                  <div class="mt-1.5 break-all font-mono-tabular text-xs dm-text">
-                    {rule.urlPattern}
+                  <div class="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleEdit(rule)}
+                      class="dm-btn p-1.5"
+                      title={t("common.edit")}
+                      aria-label={t("common.edit")}
+                    >
+                      <IconEdit size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void onDeleteRule(rule.ruleId)}
+                      class="dm-btn-danger p-1.5"
+                      title={t("common.delete")}
+                      aria-label={t("common.delete")}
+                    >
+                      <IconTrash size={12} />
+                    </button>
                   </div>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(rule)}
-                    class="dm-btn p-1.5"
-                    title={t("common.edit")}
-                    aria-label={t("common.edit")}
-                  >
-                    <IconEdit size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void onDeleteRule(rule.ruleId)}
-                    class="dm-btn-danger p-1.5"
-                    title={t("common.delete")}
-                    aria-label={t("common.delete")}
-                  >
-                    <IconTrash size={12} />
-                  </button>
-                </div>
-              </div>
 
-              <div class="flex items-center justify-between border-t border-[var(--dm-border)] pt-1.5 font-mono-tabular text-[11px] dm-text-secondary">
-                <span>{t("mock.hits", { count: rule.hitCount })}</span>
-                <span>
-                  {t("mock.remaining", {
-                    value:
-                      rule.remainingTimes < 0 ? t("mock.persistent") : String(rule.remainingTimes),
-                  })}
-                </span>
+                <div class="flex items-center justify-between border-t border-[var(--dm-border)] pt-1.5 font-mono-tabular text-[11px] dm-text-secondary">
+                  <span>{t("mock.hits", { count: rule.hitCount })}</span>
+                  <span>
+                    {t("mock.remaining", {
+                      value:
+                        rule.remainingTimes < 0
+                          ? t("mock.persistent")
+                          : String(rule.remainingTimes),
+                    })}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>
   );
 
   const editorPane = (
-    <form
-      onSubmit={(e) => void handleSubmit(e)}
-      class="dm-app flex h-full flex-col overflow-y-auto p-4 space-y-3"
-    >
-      <div class="flex items-center justify-between">
-        <h3 class="dm-section-title">
-          {draft.ruleId
-            ? t("mock.editRuleTitle", { ruleId: draft.ruleId })
-            : t("mock.newRuleTitle")}
-        </h3>
-        <button type="button" onClick={handleReset} class="dm-btn-ghost px-2 py-1 text-[11px]">
-          <IconPlus size={12} />
-          {t("mock.newBlank")}
-        </button>
-      </div>
-
-      {(validationError || error) && (
-        <ErrorBanner
-          message={validationError ?? error ?? ""}
-          onDismiss={() => {
-            setValidationError(null);
-            onClearError();
-          }}
-        />
-      )}
-
-      <div class="grid grid-cols-3 gap-2">
-        <div>
-          <label for="mock-method" class="block text-[11px] dm-text-secondary">
-            {t("mock.method")}
-          </label>
-          <select
-            id="mock-method"
-            value={draft.method}
-            onChange={(e) =>
-              setDraft({ ...draft, method: (e.currentTarget as HTMLSelectElement).value })
-            }
-            class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
-          >
-            {["ANY", "GET", "POST", "PUT", "DELETE", "PATCH"].map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
+    <form onSubmit={handleSubmit} class="dm-app flex h-full min-h-0 flex-col overflow-hidden">
+      <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+        <div class="flex shrink-0 items-center justify-between">
+          <h3 class="dm-section-title">
+            {draft.ruleId
+              ? t("mock.editRuleTitle", { ruleId: draft.ruleId })
+              : t("mock.newRuleTitle")}
+          </h3>
+          <button type="button" onClick={handleReset} class="dm-btn-ghost px-2 py-1 text-[11px]">
+            <IconPlus size={12} />
+            {t("mock.newBlank")}
+          </button>
         </div>
-        <div>
-          <label for="mock-status" class="block text-[11px] dm-text-secondary">
-            {t("mock.statusCode")}
+
+        {(validationError || error) && (
+          <div class="shrink-0">
+            <ErrorBanner
+              message={validationError ?? error ?? ""}
+              onDismiss={() => {
+                setValidationError(null);
+                onClearError();
+              }}
+            />
+          </div>
+        )}
+
+        <div class="grid shrink-0 grid-cols-3 gap-2">
+          <div>
+            <label for="mock-method" class="block text-[11px] dm-text-secondary">
+              {t("mock.method")}
+            </label>
+            <select
+              id="mock-method"
+              value={draft.method}
+              onChange={(e) =>
+                setDraft({ ...draft, method: (e.currentTarget as HTMLSelectElement).value })
+              }
+              class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
+            >
+              {["ANY", "GET", "POST", "PUT", "DELETE", "PATCH"].map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label for="mock-status" class="block text-[11px] dm-text-secondary">
+              {t("mock.statusCode")}
+            </label>
+            <input
+              id="mock-status"
+              type="number"
+              min={100}
+              max={599}
+              value={draft.statusCode}
+              onInput={(e) =>
+                setDraft({
+                  ...draft,
+                  statusCode: Number((e.currentTarget as HTMLInputElement).value),
+                })
+              }
+              class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
+            />
+          </div>
+          <div>
+            <label for="mock-rule-id" class="block text-[11px] dm-text-secondary">
+              {t("mock.ruleIdOptional")}
+            </label>
+            <input
+              id="mock-rule-id"
+              type="text"
+              value={draft.ruleId}
+              placeholder={t("common.auto")}
+              onInput={(e) =>
+                setDraft({ ...draft, ruleId: (e.currentTarget as HTMLInputElement).value })
+              }
+              class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
+            />
+          </div>
+        </div>
+
+        <div class="shrink-0">
+          <label for="mock-url-pattern" class="block text-[11px] dm-text-secondary">
+            {t("mock.urlPattern")}
           </label>
           <input
-            id="mock-status"
-            type="number"
-            min={100}
-            max={599}
-            value={draft.statusCode}
-            onInput={(e) =>
-              setDraft({
-                ...draft,
-                statusCode: Number((e.currentTarget as HTMLInputElement).value),
-              })
-            }
-            class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
-          />
-        </div>
-        <div>
-          <label for="mock-rule-id" class="block text-[11px] dm-text-secondary">
-            {t("mock.ruleIdOptional")}
-          </label>
-          <input
-            id="mock-rule-id"
+            id="mock-url-pattern"
             type="text"
-            value={draft.ruleId}
-            placeholder={t("common.auto")}
+            value={draft.urlPattern}
             onInput={(e) =>
-              setDraft({ ...draft, ruleId: (e.currentTarget as HTMLInputElement).value })
+              setDraft({ ...draft, urlPattern: (e.currentTarget as HTMLInputElement).value })
             }
-            class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
+            placeholder={t("mock.urlPatternPlaceholder")}
+            class="dm-input mt-1 w-full px-2.5 py-1.5 font-mono-tabular text-xs"
+          />
+        </div>
+
+        <div class="grid shrink-0 grid-cols-2 gap-2">
+          <div>
+            <label for="mock-delay-ms" class="block text-[11px] dm-text-secondary">
+              {t("mock.delayMs")}
+            </label>
+            <input
+              id="mock-delay-ms"
+              type="number"
+              min={0}
+              max={15000}
+              value={draft.delayMs}
+              onInput={(e) =>
+                setDraft({ ...draft, delayMs: Number((e.currentTarget as HTMLInputElement).value) })
+              }
+              class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
+            />
+          </div>
+          <div>
+            <label for="mock-times" class="block text-[11px] dm-text-secondary">
+              {t("mock.times")}
+            </label>
+            <input
+              id="mock-times"
+              type="number"
+              min={-1}
+              value={draft.times}
+              onInput={(e) =>
+                setDraft({ ...draft, times: Number((e.currentTarget as HTMLInputElement).value) })
+              }
+              class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
+            />
+          </div>
+        </div>
+
+        <div class="shrink-0">
+          <JsonEditor
+            id="mock-headers"
+            label={t("mock.responseHeaders")}
+            value={draft.headersText}
+            onChange={(v) => setDraft({ ...draft, headersText: v })}
+            defaultValue={baseline.headersText}
+            onSubmitShortcut={() => void submitDraft()}
+            requireObject
+            minHeightClass="min-h-[120px]"
+          />
+        </div>
+
+        <div class="flex min-h-[190px] flex-1 flex-col">
+          <JsonEditor
+            id="mock-body"
+            label={t("mock.responseBody")}
+            value={draft.responseBody}
+            onChange={(v) => setDraft({ ...draft, responseBody: v })}
+            defaultValue={baseline.responseBody}
+            onSubmitShortcut={() => void submitDraft()}
+            allowPlainText
+            fillHeight
+            minHeightClass="min-h-[170px]"
+            shortcutHint="⌘/Ctrl+↵"
           />
         </div>
       </div>
 
-      <div>
-        <label for="mock-url-pattern" class="block text-[11px] dm-text-secondary">
-          {t("mock.urlPattern")}
-        </label>
-        <input
-          id="mock-url-pattern"
-          type="text"
-          value={draft.urlPattern}
-          onInput={(e) =>
-            setDraft({ ...draft, urlPattern: (e.currentTarget as HTMLInputElement).value })
-          }
-          placeholder={t("mock.urlPatternPlaceholder")}
-          class="dm-input mt-1 w-full px-2.5 py-1.5 font-mono-tabular text-xs"
-        />
-      </div>
-
-      <div class="grid grid-cols-2 gap-2">
-        <div>
-          <label for="mock-delay-ms" class="block text-[11px] dm-text-secondary">
-            {t("mock.delayMs")}
-          </label>
-          <input
-            id="mock-delay-ms"
-            type="number"
-            min={0}
-            max={15000}
-            value={draft.delayMs}
-            onInput={(e) =>
-              setDraft({ ...draft, delayMs: Number((e.currentTarget as HTMLInputElement).value) })
-            }
-            class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
-          />
-        </div>
-        <div>
-          <label for="mock-times" class="block text-[11px] dm-text-secondary">
-            {t("mock.times")}
-          </label>
-          <input
-            id="mock-times"
-            type="number"
-            min={-1}
-            value={draft.times}
-            onInput={(e) =>
-              setDraft({ ...draft, times: Number((e.currentTarget as HTMLInputElement).value) })
-            }
-            class="dm-input mt-1 w-full px-2 py-1.5 font-mono-tabular text-xs"
-          />
-        </div>
-      </div>
-
-      <div>
-        <label for="mock-headers" class="block text-[11px] dm-text-secondary">
-          {t("mock.responseHeaders")}
-        </label>
-        <textarea
-          id="mock-headers"
-          rows={3}
-          value={draft.headersText}
-          onInput={(e) =>
-            setDraft({ ...draft, headersText: (e.currentTarget as HTMLTextAreaElement).value })
-          }
-          class="dm-input mt-1 w-full p-2 font-mono-tabular text-xs"
-        />
-      </div>
-
-      <div>
-        <label for="mock-body" class="block text-[11px] dm-text-secondary">
-          {t("mock.responseBody")}
-        </label>
-        <textarea
-          id="mock-body"
-          rows={7}
-          value={draft.responseBody}
-          onInput={(e) =>
-            setDraft({ ...draft, responseBody: (e.currentTarget as HTMLTextAreaElement).value })
-          }
-          class="dm-input mt-1 w-full p-2 font-mono-tabular text-xs"
-        />
-      </div>
-
-      <div class="flex justify-end pt-1">
+      <div class="flex shrink-0 items-center justify-end border-t border-[var(--dm-border)] bg-[var(--dm-surface)] px-4 py-2.5">
         <button type="submit" disabled={busy} class="dm-btn-primary px-4 py-1.5 text-xs">
           <IconZap size={13} />
           {draft.ruleId ? t("mock.updateRule") : t("mock.injectRule")}
@@ -367,7 +400,7 @@ export function MockRulesPane({
         danger
         busy={busy}
         title={t("mock.clearAll")}
-        description={`${t("mock.activeRules", { count: rules.length })} — remove all active HTTP mock rules?`}
+        description={t("mock.confirmClearAll", { count: rules.length })}
         confirmLabel={t("mock.clearAll")}
         onConfirm={async () => {
           await onClearAll();

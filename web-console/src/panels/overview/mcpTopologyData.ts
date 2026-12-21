@@ -164,7 +164,10 @@ export const MUTATING_TOOL_SET = new Set<string>([
   "fs_write_or_delete",
 ]);
 
-export function buildSchemaDefaultArgs(schema?: Record<string, unknown>): string {
+export function buildSchemaDefaultArgs(
+  schema?: Record<string, unknown>,
+  options?: { includeOptional?: boolean },
+): string {
   const props = schema?.properties;
   if (!props || typeof props !== "object") {
     return "{}";
@@ -172,9 +175,11 @@ export function buildSchemaDefaultArgs(schema?: Record<string, unknown>): string
   const required = new Set<string>(
     Array.isArray(schema?.required) ? (schema.required as string[]) : [],
   );
+  const entries = Object.entries(props as Record<string, unknown>);
+  const skipOptional = !options?.includeOptional && entries.length > 3;
   const template: Record<string, unknown> = {};
-  for (const [key, rawDef] of Object.entries(props as Record<string, unknown>)) {
-    if (!required.has(key) && Object.keys(props).length > 3) {
+  for (const [key, rawDef] of entries) {
+    if (skipOptional && !required.has(key)) {
       continue;
     }
     if (rawDef && typeof rawDef === "object") {

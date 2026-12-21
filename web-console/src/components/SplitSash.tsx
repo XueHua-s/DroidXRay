@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useI18n } from "../i18n";
 import { IconPanelLeftClose, IconPanelRightClose } from "./Icons";
 
 export type SashPhase = "start" | "move" | "end" | "step";
@@ -27,6 +28,7 @@ export function SplitSash(p: {
   col?: "left" | "right";
   onCol?: () => void;
 }) {
+  const { t } = useI18n();
   const [drag, setDrag] = useState(false);
   const st = useRef({ pos: null as number | null, dx: 0, raf: null as number | null });
   const cb = useRef(p);
@@ -96,7 +98,8 @@ export function SplitSash(p: {
     }
   };
 
-  const cLbl = p.col === "left" ? "Collapse left pane" : "Collapse right pane";
+  const cLbl = t("split.collapsePane");
+  const resizeHint = t("split.resizeHint");
   const line = drag
     ? "bg-[var(--dm-accent)]"
     : "bg-[var(--dm-border)] hover:bg-[var(--dm-accent)] has-[:focus-visible]:bg-[var(--dm-accent)]";
@@ -116,7 +119,7 @@ export function SplitSash(p: {
         aria-valuemin={p.min}
         aria-valuemax={p.max}
         aria-label={p.label}
-        title="Drag to resize · Double-click to reset"
+        title={resizeHint}
         data-dragging={drag ? "true" : undefined}
         onPointerDown={onDown}
         onPointerMove={onMove}

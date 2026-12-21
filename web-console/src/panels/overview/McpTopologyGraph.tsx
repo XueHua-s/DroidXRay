@@ -191,7 +191,7 @@ export function McpTopologyGraph({
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <fieldset class="dm-segmented" aria-label="Topology zoom">
+          <fieldset class="dm-segmented" aria-label={t("topology.zoomAria")}>
             {ZOOM_PRESETS.map((z) => (
               <button
                 key={z}
@@ -207,11 +207,11 @@ export function McpTopologyGraph({
             <button
               type="button"
               onClick={handleFitZoom}
-              title="Fit topology to width"
+              title={t("topology.fitTitle")}
               class="dm-tab px-1.5 py-0.5 font-mono-tabular text-[10px]"
             >
               <IconMaximize size={10} />
-              Fit
+              {t("topology.fit")}
             </button>
           </fieldset>
           <Badge tone="info">

@@ -1,4 +1,5 @@
 import { useI18n } from "../i18n";
+import { JSON_TOKEN_CLASSES, tokenizeJson } from "./jsonHighlight";
 import { Badge, CopyButton, Modal } from "./ShellPrimitives";
 
 export function ConnectAiModal({
@@ -47,6 +48,7 @@ export function ConnectAiModal({
       badge: t("connectAi.adbBadge"),
       tone: "info" as const,
       code: adbCmd,
+      isJson: false,
     },
     {
       id: "claude",
@@ -54,6 +56,7 @@ export function ConnectAiModal({
       badge: t("connectAi.claudeBadge"),
       tone: "success" as const,
       code: claudeCmd,
+      isJson: false,
     },
     {
       id: "cursor-http",
@@ -61,6 +64,7 @@ export function ConnectAiModal({
       badge: t("connectAi.cursorHttpBadge"),
       tone: "success" as const,
       code: cursorHttpJson,
+      isJson: true,
     },
     {
       id: "cursor-stdio",
@@ -68,6 +72,7 @@ export function ConnectAiModal({
       badge: t("connectAi.cursorStdioBadge"),
       tone: "neutral" as const,
       code: cursorStdioJson,
+      isJson: true,
     },
   ];
 
@@ -103,7 +108,17 @@ export function ConnectAiModal({
               <CopyButton text={item.code} />
             </div>
             <pre class="overflow-x-auto p-3 font-mono-tabular text-[11px] leading-relaxed dm-text">
-              {item.code}
+              {item.isJson
+                ? tokenizeJson(item.code).map((tok) =>
+                    tok.type === "whitespace" ? (
+                      tok.value
+                    ) : (
+                      <span key={tok.offset} class={JSON_TOKEN_CLASSES[tok.type]}>
+                        {tok.value}
+                      </span>
+                    ),
+                  )
+                : item.code}
             </pre>
           </div>
         ))}

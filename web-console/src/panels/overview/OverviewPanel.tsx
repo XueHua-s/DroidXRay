@@ -148,17 +148,17 @@ export function OverviewPanel({
           <div class="truncate font-mono-tabular text-xs font-semibold dm-text">
             {overview?.app?.packageName ?? "—"}
           </div>
-          <dl class="mt-2.5 grid grid-cols-2 gap-2 text-[11px]">
-            <div>
+          <dl class="mt-2.5 grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-[11px] xl:grid-cols-2">
+            <div class="min-w-0">
               <dt class="dm-text-muted">{t("overview.version")}</dt>
-              <dd class="font-mono-tabular dm-text">
+              <dd class="truncate font-mono-tabular dm-text">
                 {overview?.app?.versionName ?? "—"}
                 {overview?.app?.versionCode !== undefined ? ` (${overview.app.versionCode})` : ""}
               </dd>
             </div>
             <div>
               <dt class="dm-text-muted">{t("overview.server")}</dt>
-              <dd class="font-mono-tabular dm-text">
+              <dd class="whitespace-nowrap font-mono-tabular dm-text">
                 :{overview?.server?.activePort ?? "—"}{" "}
                 <span class="dm-text-muted">
                   ({overview?.server?.allowLanAccess ? "LAN" : "127.0.0.1"})

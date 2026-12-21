@@ -185,7 +185,8 @@ export function NetworkDetailPane({
             <button
               type="button"
               onClick={() => void handleCopyCurl()}
-              title="Copy as cURL"
+              title={t("network.copyCurlTitle")}
+              aria-label={t("network.copyCurlTitle")}
               class="dm-btn px-2 py-1.5 text-[11px]"
             >
               {curlCopied ? (
@@ -239,64 +240,60 @@ export function NetworkDetailPane({
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-3.5 space-y-3">
-        {tab === "headers" && (
-          <>
-            <div>
-              <h4 class="dm-section-title mb-1.5">{t("network.reqHeaders")}</h4>
-              <HeadersTable headers={detail.requestHeaders} />
-            </div>
-            <div>
-              <h4 class="dm-section-title mb-1.5">{t("network.resHeaders")}</h4>
-              <HeadersTable headers={detail.responseHeaders} />
-            </div>
-          </>
-        )}
-
-        {tab === "request" && (
-          <div class="space-y-2">
-            {detail.requestBodyTruncated && (
+      {tab === "headers" ? (
+        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5">
+          <div>
+            <h4 class="dm-section-title mb-1.5">{t("network.reqHeaders")}</h4>
+            <HeadersTable headers={detail.requestHeaders} />
+          </div>
+          <div>
+            <h4 class="dm-section-title mb-1.5">{t("network.resHeaders")}</h4>
+            <HeadersTable headers={detail.responseHeaders} />
+          </div>
+        </div>
+      ) : tab === "request" ? (
+        <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden p-3.5">
+          {detail.requestBodyTruncated && (
+            <div class="shrink-0">
               <Badge tone="warning">{t("network.reqTruncated")}</Badge>
-            )}
-            <JsonCodeBlock text={detail.requestBody} maxHeight="max-h-[65vh]" />
-          </div>
-        )}
-
-        {tab === "response" && (
-          <div class="space-y-2.5">
-            {detail.bodySkippedReason && (
-              <div class="dm-callout-warning px-3 py-2 text-xs">
-                {t("network.bodySkipped")}{" "}
-                <span class="font-mono-tabular">{detail.bodySkippedReason}</span>
-              </div>
-            )}
-
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] dm-text-secondary">
-              <span class="font-mono-tabular">
-                {t("network.capturedStats", {
-                  captured: formatBytes(detail.capturedResponseBytes),
-                  wire: formatBytes(detail.responseBytes),
-                })}
-                {detail.contentType ? ` · ${detail.contentType}` : ""}
-              </span>
-              {detail.truncated && detail.nextBodyOffset !== null && (
-                <button
-                  type="button"
-                  disabled={loadingMore}
-                  onClick={onLoadNextChunk}
-                  class="dm-btn px-2.5 py-1 font-mono-tabular text-[11px]"
-                >
-                  {loadingMore
-                    ? t("network.loadingChunk")
-                    : t("network.loadNextChunk", { offset: detail.nextBodyOffset })}
-                </button>
-              )}
             </div>
+          )}
+          <JsonCodeBlock fillHeight text={detail.requestBody} />
+        </div>
+      ) : (
+        <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-hidden p-3.5">
+          {detail.bodySkippedReason && (
+            <div class="dm-callout-warning shrink-0 px-3 py-2 text-xs">
+              {t("network.bodySkipped")}{" "}
+              <span class="font-mono-tabular">{detail.bodySkippedReason}</span>
+            </div>
+          )}
 
-            <JsonCodeBlock text={accumulatedBody} maxHeight="max-h-[62vh]" />
+          <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 text-[11px] dm-text-secondary">
+            <span class="font-mono-tabular">
+              {t("network.capturedStats", {
+                captured: formatBytes(detail.capturedResponseBytes),
+                wire: formatBytes(detail.responseBytes),
+              })}
+              {detail.contentType ? ` · ${detail.contentType}` : ""}
+            </span>
+            {detail.truncated && detail.nextBodyOffset !== null && (
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={onLoadNextChunk}
+                class="dm-btn px-2.5 py-1 font-mono-tabular text-[11px]"
+              >
+                {loadingMore
+                  ? t("network.loadingChunk")
+                  : t("network.loadNextChunk", { offset: detail.nextBodyOffset })}
+              </button>
+            )}
           </div>
-        )}
-      </div>
+
+          <JsonCodeBlock fillHeight text={accumulatedBody} />
+        </div>
+      )}
     </div>
   );
 }

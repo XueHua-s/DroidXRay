@@ -49,6 +49,8 @@ export function McpTopologyCanvas({
   const clientOnline = Boolean(overview);
   const activePort = overview?.server?.activePort ?? 18080;
   const isLan = Boolean(overview?.server?.allowLanAccess);
+  const bindHost = isLan ? "0.0.0.0" : "127.0.0.1";
+  const clientStatusText = clientOnline ? t("topbar.liveSse") : t("topbar.offline");
   const heapPct = overview?.memory ? `${overview.memory.usedPercent.toFixed(0)}%` : "—";
   const clientWirePath = cubicBezierPath(
     layout.clientPortX,
@@ -221,9 +223,11 @@ export function McpTopologyCanvas({
               SSE /api/v1/events
             </div>
           </div>
-          <div class="flex items-center justify-between text-[10px] dm-text-muted">
-            <span>{clientOnline ? t("topbar.liveSse") : t("topbar.offline")}</span>
-            <span class="font-mono-tabular">JSON-RPC 2.0</span>
+          <div class="flex items-center justify-between gap-1.5 text-[10px] dm-text-muted">
+            <span class="truncate" title={clientStatusText}>
+              {clientStatusText}
+            </span>
+            <span class="shrink-0 font-mono-tabular">JSON-RPC 2.0</span>
           </div>
           <span
             class="absolute -right-1.5 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-[var(--dm-surface)]"
@@ -263,14 +267,15 @@ export function McpTopologyCanvas({
             <Badge tone={clientOnline ? "success" : "neutral"}>:{activePort}</Badge>
           </div>
           <div class="grid grid-cols-2 gap-1.5 font-mono-tabular text-[10px]">
-            <div class="rounded border border-[var(--dm-border)] bg-[var(--dm-subtle)] px-2 py-1">
-              <div class="dm-text-muted">{t("overview.server")}</div>
-              <div class="truncate font-medium dm-text">
-                {isLan ? "0.0.0.0" : "127.0.0.1"}:{activePort}
-              </div>
+            <div
+              class="rounded border border-[var(--dm-border)] bg-[var(--dm-subtle)] px-2 py-1"
+              title={`${bindHost}:${activePort}`}
+            >
+              <div class="truncate dm-text-muted">{t("overview.server")}</div>
+              <div class="truncate font-medium dm-text">{bindHost}</div>
             </div>
             <div class="rounded border border-[var(--dm-border)] bg-[var(--dm-subtle)] px-2 py-1">
-              <div class="dm-text-muted">PID · Heap</div>
+              <div class="truncate dm-text-muted">{t("topology.pidHeap")}</div>
               <div class="truncate font-medium dm-text">
                 {overview?.process?.pid ?? "—"} · {heapPct}
               </div>

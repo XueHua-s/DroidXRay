@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useI18n } from "../i18n";
 import { IconChevronDown, IconPanelLeftOpen, IconPanelRightOpen } from "./Icons";
 import { type SashPhase, SplitSash } from "./SplitSash";
 
@@ -97,6 +98,7 @@ function useNarrow(): boolean {
 }
 
 function SplitFrame({ cfg: p }: { cfg: FrameCfg }) {
+  const { t } = useI18n();
   const narrow = useNarrow();
   const boxRef = useRef<HTMLDivElement | null>(null);
   const snap = useRef({ tot: 1000, a: p.def.a, b: p.def.b, na: p.def.a, nb: p.def.b });
@@ -167,8 +169,10 @@ function SplitFrame({ cfg: p }: { cfg: FrameCfg }) {
     }
   };
 
+  const expandLabel = t("split.expandPane");
+  const resizeHint = t("split.resizeHint");
+
   const rail = (side: "first" | "second", isH: boolean, open: () => void) => {
-    const lbl = side === "first" ? "Expand left pane" : "Expand right pane";
     const edge = isH
       ? `w-6 flex-col justify-start pt-2.5 ${side === "first" ? "border-r" : "border-l"}`
       : `h-6 w-full justify-center ${side === "first" ? "border-b" : "border-t"}`;
@@ -177,11 +181,11 @@ function SplitFrame({ cfg: p }: { cfg: FrameCfg }) {
       <button
         type="button"
         onClick={open}
-        title={lbl}
-        aria-label={lbl}
+        title={expandLabel}
+        aria-label={expandLabel}
         class={`flex shrink-0 items-center border-[var(--dm-border)] bg-[var(--dm-subtle)] dm-text-muted transition hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)] ${edge}`}
       >
-        <Icon size={13} />
+        <Icon size={13} class={!isH && side === "second" ? "rotate-180" : ""} />
       </button>
     );
   };
@@ -194,13 +198,7 @@ function SplitFrame({ cfg: p }: { cfg: FrameCfg }) {
       }
       min={p.tri ? 8 : 0}
       max={which === 1 && p.px ? (p.maxFirstPx ?? 1600) : p.tri ? 80 : 100}
-      label={
-        p.tri
-          ? which === 1
-            ? "Resize left and center panes"
-            : "Resize center and right panes"
-          : "Resize panes (double-click to reset)"
-      }
+      label={resizeHint}
       onDrag={onDrag(which)}
       onReset={() => commit({ ...p.def })}
       col={col}
