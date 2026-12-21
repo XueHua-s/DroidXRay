@@ -208,6 +208,12 @@ export class DroidMcpRpcClient {
     return outcome.data as T;
   }
 
+  buildDbDownloadUrl(dbName: string): string {
+    const token = this.getToken();
+    const tokenPart = token ? `&token=${encodeURIComponent(token)}` : "";
+    return `${this.baseUrl}/api/v1/db/download?dbName=${encodeURIComponent(dbName)}${tokenPart}`;
+  }
+
   async downloadFile(root: SandboxRoot, relativePath: string, fileName: string): Promise<void> {
     const params = new URLSearchParams({ root, path: relativePath });
     const url = `${this.baseUrl}/api/v1/files/download?${params.toString()}`;

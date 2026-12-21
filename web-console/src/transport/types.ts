@@ -71,6 +71,7 @@ export interface CrashSnapshot extends CrashSummary {
   stackTrace: string;
   processName: string | null;
   pid: number;
+  recentLogs?: LogEntry[] | null;
 }
 
 export interface AppOverview {
@@ -129,6 +130,8 @@ export interface NetworkRecordSummary {
   mockRuleId: string | null;
   error: string | null;
   bodySkippedReason: string | null;
+  fromPreviousProcess?: boolean;
+  previousPid?: number | null;
 }
 
 export interface NetworkListResponse {
@@ -164,6 +167,8 @@ export interface NetworkDetailResponse {
   nextBodyOffset: number | null;
   bodySkippedReason: string | null;
   responseBody: string | null;
+  fromPreviousProcess?: boolean;
+  previousPid?: number | null;
 }
 
 export interface MockRule {

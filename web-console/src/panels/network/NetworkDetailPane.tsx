@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { IconZap } from "../../components/Icons";
 import { Badge, type BadgeTone, JsonCodeBlock } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
+import { ml } from "../../i18n/microLabels";
 import {
   formatBytes,
   formatDuration,
@@ -65,7 +66,7 @@ export function NetworkDetailPane({
   onLoadNextChunk: () => void;
   onCreateMockFromRequest: (detail: NetworkDetailResponse, body: string) => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [tab, setTab] = useState<DetailTab>("response");
 
   if (loading && !detail) {
@@ -97,6 +98,13 @@ export function NetworkDetailPane({
               {detail.mocked && (
                 <Badge tone="purple">
                   {t("network.mocked")} {detail.mockRuleId ? `(${detail.mockRuleId})` : ""}
+                </Badge>
+              )}
+              {detail.fromPreviousProcess && (
+                <Badge tone="warning">
+                  {detail.previousPid != null
+                    ? ml(locale, "prevProcess", { pid: detail.previousPid })
+                    : ml(locale, "prevCrash")}
                 </Badge>
               )}
               <span class="font-mono-tabular text-[11px] dm-text-secondary">
