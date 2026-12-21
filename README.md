@@ -23,7 +23,7 @@ When writing Android apps, AI agents are still **half-blind**:
 - **External `adb` MCP servers** can only take slow screenshots, dump noisy global Logcat, or tap coordinates through Accessibility XML. They cannot see your in-process OkHttp payloads, Room/SQLite tables, DataStore/MMKV keys, or Compose semantics.
 - **Legacy local debuggers fall short**: `Android-Debug-Database` (8.6k stars) has been unmaintained for years and lacks Jetpack DataStore, Tencent MMKV, sandbox file upload, and live HTTP mocking. Flipper requires a heavy desktop app and frequently introduces native C++ dependency conflicts.
 
-**DroidXRay** solves both in one line of `debugImplementation` (with a zero-footprint `droidxray-noop` stub for Release): once your app launches, a zero-dependency embedded server binds to `127.0.0.1:18080` (no root required) and serves **both** a standard **MCP Streamable HTTP** endpoint (`/mcp`) for AI agents **and** a single-file **Local Web Inspector** (`/`) for human developers.
+**DroidXRay** solves both in one line of `debugImplementation` (with a zero-footprint `droidxray-noop` stub for Release): once your app launches, a zero-dependency embedded server binds to `127.0.0.1:18080` (no root required) and serves **both** a standard **MCP Streamable HTTP** endpoint (`/mcp`) for AI agents **and** a **3-in-1 Zero-Install Browser Workbench** (`/`) combining `Android-Debug-Database` (SQLite/KV), `Chucker` (Network/Live Mock), and **Android Studio Layout Inspector** (live real-device screen rendering with interactive View/Compose overlay).
 
 ---
 
@@ -160,16 +160,16 @@ Build the zero-dependency Node.js bridge (`pnpm --filter @droidxray/mcp-stdio-br
 
 *(Pass `--token <bearer-token>` or set `DROIDXRAY_TOKEN` when connecting over LAN with `allowLanAccess = true`.)*
 
-### 4. Open the Local Web Inspector
+### 4. Open the 3-in-1 Zero-Install Browser Workbench
 
-Open **`http://localhost:18080`** in your browser — served directly from an embedded single-file bundle (`<= 180 KB` gzipped) with **7 dedicated panels**:
+Open **`http://localhost:18080`** in your browser — served directly from an embedded single-file bundle (`<= 180 KB` gzipped) that replaces **`Android-Debug-Database`** (SQLite/KV) + **`Chucker`** (Network/Live Mock) + **Android Studio Layout Inspector** (live real-device screen rendering) in one zero-install workspace featuring **resizable split-panes**, **8 languages**, **Light/Dark themes**, and **7 dedicated panels**:
 
-1. **Overview** — Process health, PID, foreground Activity, JVM heap, active probes, and quick diagnostics.
+1. **Overview & MCP Live Topology** — Process health, PID, foreground Activity, JVM heap, active probes, quick diagnostics, and an **interactive MCP Live Node-Graph Topology** visualizing live agent-to-probe connections.
 2. **Network & Live Mock** — Real-time SSE request stream, redacted headers/bodies, and runtime mock rule editor (override status code, body, headers, or inject latency without recompiling).
 3. **SQLite Studio** — Auto-discovered & registered Room/SQLite databases, DDL schema browser, safe SQL runner, inline row editing, and **1-click `.db` binary export** (`GET /api/v1/db/download?dbName=<name>` with automatic passive WAL checkpoint).
 4. **Unified KV Inspector** — Inspect and mutate `SharedPreferences`, **Jetpack Preferences DataStore**, and **Tencent MMKV** side by side.
 5. **Sandbox Files** — Browse `filesDir`, `cacheDir`, and `externalFilesDir` with drag-and-drop binary upload, download, and text/hex preview.
-6. **UI Hierarchy Wireframe** — Interactive wireframe of the foreground Activity merging classic Android `View` trees with **Jetpack Compose Semantics** (`testTag`, bounds, clickability, text).
+6. **Live Screen & UI Layout Inspector** — **Live real-device screen rendering** (`GET /api/v1/ui/screenshot`, API 26+ `PixelCopy` WebP frames with zero impact on the MCP `<= 32 KB` AI text channel) paired with an **interactive View + Jetpack Compose Semantics overlay** (`testTag`, bounds, clickability, text) in a resizable split-pane inspector.
 7. **Single-PID Logs & Crash Forensics** — Noise-free current-process Logcat stream with level/tag filtering, plus crash-surviving stack traces, pre-crash log tails, and pre-crash failed HTTP records.
 
 ---
@@ -193,9 +193,9 @@ DroidXRay persists a bounded forensic trail inside `cacheDir` before the process
 | **In-Process OkHttp Bodies & Live Runtime Mock** | Full redacted payloads + live status/body/delay mocks without recompile | Network Inspector (read-only, no AI MCP, no live mocks) | No | Blind to in-process HTTP bodies |
 | **SQLite / Room + 1-Click `.db` Export** | Auto-discovery + encrypted/in-memory DBs + SQL runner + `/api/v1/db/download` | Database Inspector (IDE-only) | Yes (unmaintained 6+ yrs) | Requires root / `run-as` shell hacks |
 | **Modern KV (`SP` + DataStore + MMKV)** | Unified read/write across all 3 engines | Not unified (no MMKV) | SharedPreferences only | No |
-| **View + Jetpack Compose Semantics Tree** | Merged in-process tree (`testTag`, bounds, text) in `< 8 ms` | Layout Inspector (heavy IDE connection) | No | Slow `uiautomator` XML / screenshots |
+| **Live Screen & View/Compose Layout Inspector** | Live real-device screen rendering (`/api/v1/ui/screenshot`) + interactive merged `View` & **Compose Semantics** overlay (`< 8 ms` tree capture) | Layout Inspector (heavy IDE connection) | No | Slow `uiautomator` XML / screenshots |
 | **Crash-Surviving Forensics** | Last crash + final 20 PID logs + last 12 failed OkHttp calls reloaded on relaunch | Lost when process dies (must dig Logcat) | No | Global noisy `adb logcat` only |
-| **Browser Web Console & Zero IDE Lock-in** | Single-file `<= 180 KB` gzipped UI on `localhost:18080` | Requires Android Studio open | Browser UI (legacy) | No UI |
+| **3-in-1 Browser Workbench & Zero IDE Lock-in** | Single-file `<= 180 KB` gzipped UI (`localhost:18080`) with resizable split-panes, 8 languages, Light/Dark themes & interactive MCP Live Node-Graph Topology | Requires Android Studio open | Browser UI (legacy) | No UI |
 | **Release Footprint** | `< 2 KB` R8 DEX delta (`droidxray-noop`, zero transitive deps) | IDE-side | Debug-only (older AGP issues) | External |
 
 ---

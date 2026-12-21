@@ -16,15 +16,17 @@
 | `GET /` | 返回内置单页 Web 调试工作台（直出 `index.html.gz`） | `text/html; charset=utf-8` (`Content-Encoding: gzip`) |
 | `POST /api/v1/rpc` | Web 调试台统一调用底层探针的 JSON-RPC 接口（复用全部 MCP 工具执行器 + Web 专属大页读取） | `application/json` |
 | `GET /api/v1/events` | Web 调试台实时事件流（实时推送新增 Network 记录摘要、新增 Error Log、Mock 命中通知） | `text/event-stream` |
-| `GET /api/v1/files/download` | Web 调试台下载沙盒内原始文件（如导出 `.db` 或图片资产，查询参数 `?root=files&path=...`） | `application/octet-stream` |
+| `GET /api/v1/files/download` | Web 调试台下载沙盒内原始文件（如导出配置文件或图片资产，查询参数 `?root=files&path=...`） | `application/octet-stream` |
 | `POST /api/v1/files/upload` | Web 调试台流式上传二进制测试文件至沙盒目录（Query `?root=files&path=...`，原始二进制请求体，硬上限 `32 MB`） | `application/json` |
+| `GET /api/v1/db/download` | Web 调试台导出已发现的文件型 SQLite `.db` 二进制库（查询参数 `?dbName=<name>`，导出前自动执行被动 WAL Checkpoint 并校验规范目录边界，防止路径穿越） | `application/octet-stream` |
+| `GET /api/v1/ui/screenshot` | Web 调试台捕获当前前台/顶层 Activity 实时渲染帧（查询参数 `?maxWidth=540&quality=78`，API 26+ 优先 `PixelCopy`，低版本/失败时降级为主线程软件 `Canvas` 渲染，并在后台线程完成 WebP 压缩；完全独立于 MCP `<= 32 KB` AI 文本通道，零影响） | `image/webp`（附带响应头 `X-DroidXRay-Screen-Width` / `X-DroidXRay-Screen-Height`） |
 
 ### 1.2 安全中间件执行顺序（每一次请求必过）
 
 1. **Host & Origin 防 DNS Rebinding 校验**：
    * 当 `allowLanAccess == false` 时，`Host` 头（剥离端口后）必须属于 `{"127.0.0.1", "localhost", "[::1]"}`；若请求携带 `Origin` 头，其 hostname 也必须属于上述集合（注：Claude Code / curl 等非浏览器客户端不带 `Origin` 头，正常放行；恶意外部网页从浏览器发起请求必带外部 `Origin` 头，直接返回 `403 Forbidden`）。
 2. **LAN Bearer Token 鉴权**：
-   * 当 `allowLanAccess == true` 且请求来源 `socket.inetAddress.isLoopbackAddress == false` 时，校验 `Authorization: Bearer <token>`（Web 控制台首次打开时弹窗输入 6 位配对码并通过该 Header 请求，或针对 `/api/v1/files/download` 支持一次性短期签名参数）；不匹配立即返回 `401 Unauthorized`。
+   * 当 `allowLanAccess == true` 且请求来源 `socket.inetAddress.isLoopbackAddress == false` 时，校验 `Authorization: Bearer <token>`（Web 控制台首次打开时弹窗输入 6 位配对码并通过该 Header 请求）；针对浏览器原生下载与 `<img>` 资源加载场景，`/api/v1/files/download`、`/api/v1/db/download` 与 `/api/v1/ui/screenshot` 除 `Authorization: Bearer <token>` 外同时支持 `?token=<token>` 查询参数鉴权；不匹配立即返回 `401 Unauthorized`。
 3. **MCP 协议协商与 Session 头**：
    * `initialize` 请求：服务端兼容客户端声明的 `"2025-03-26"`、`"2024-11-05"` 及后续兼容版本，生成唯一 `Mcp-Session-Id` 置于 HTTP 响应头返回；后续请求若携带该 Header 则关联会话，若未携带（无状态简化客户端）同样兼容放行，最大化各类 AI 客户端兼容性。
 

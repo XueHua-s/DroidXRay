@@ -25,7 +25,7 @@
 
 **DroidXRay** 仅需一行 `debugImplementation`（Release 包搭配零残留空壳 `droidxray-noop`），应用启动后免 Root 在本地回环端口 `127.0.0.1:18080` 同时提供：
 - **给 AI 编程助手的进程内“透视眼”**：标准 **MCP Streamable HTTP** 服务端点（`/mcp`）。
-- **给人类开发者的现代本地调试工作台**：单文件内联 **Web Inspector**（`/`），浏览器即开即用。
+- **三合一零安装浏览器调试工作台（`/`）**：单文件内联 **Web Inspector**，浏览器即开即用，一站融合 **`Android-Debug-Database`**（SQLite / KV）+ **`Chucker`**（网络抓包 / 在线 Mock）+ **Android Studio Layout Inspector**（真机实时画面渲染与交互式 View / Compose 覆盖层）。
 
 ---
 
@@ -162,16 +162,16 @@ claude mcp add --transport http droidxray http://localhost:18080/mcp
 
 *（若开启了 `allowLanAccess = true` 跨局域网连接，可追加 `--token <bearer-token>` 或设置环境变量 `DROIDXRAY_TOKEN`。）*
 
-### 4. 打开本地 Web 调试工作台
+### 4. 打开三合一零安装浏览器调试工作台
 
-浏览器直接访问 **`http://localhost:18080`**——由内嵌单文件产物（Gzip `<= 180 KB`）直出，提供 **7 大核心调试面板**：
+浏览器直接访问 **`http://localhost:18080`**——由内嵌单文件产物（Gzip `<= 180 KB`）直出，一站替代 **`Android-Debug-Database`**（SQLite / KV）+ **`Chucker`**（网络抓包 / 在线 Mock）+ **Android Studio Layout Inspector**（真机实时画面渲染），支持**可自由拖拽缩放的分栏工作区**、**8 种界面语言**、**浅色 / 深色双主题**，内置 **7 大核心调试面板**：
 
-1. **Overview（概览）**：进程运行态、PID、前台 Activity、JVM 堆内存、六大探针激活状态与快捷诊断。
+1. **Overview & MCP Live Topology（概览与交互式 MCP 实时节点拓扑）**：进程运行态、PID、前台 Activity、JVM 堆内存、六大探针激活状态、快捷诊断，以及实时可视化 AI 代理与各探针链路的**交互式 MCP Live Node-Graph Topology**。
 2. **Network & Live Mock（网络与在线 Mock）**：SSE 实时请求流、脱敏报文查看，以及运行时 Mock 规则编辑器（免重编修改状态码、Body、响应头或注入延迟）。
 3. **SQLite Studio（数据库工作台）**：自动发现与注册的 Room/SQLite 库、DDL 结构浏览、只读安全 SQL 查询、行内编辑，以及 **一键导出 `.db` 二进制文件**（`GET /api/v1/db/download?dbName=<name>`，自动执行被动 WAL Checkpoint）。
 4. **Unified KV（统一键值面板）**：同屏查看与修改 `SharedPreferences`、**Jetpack Preferences DataStore** 与 **Tencent MMKV**。
 5. **Sandbox Files（沙盒文件）**：安全浏览 `filesDir` / `cacheDir` / `externalFilesDir`，支持拖拽上传二进制测试文件、下载导出与文本/Hex 预览。
-6. **UI Hierarchy Wireframe（UI 语义线框图）**：交互式可视化线框图，融合传统 Android `View` 树与 **Jetpack Compose Semantics**（`testTag`、屏幕坐标、文本与可交互状态）。
+6. **Live Screen & UI Layout Inspector（真机实时画面与 UI 布局检查器）**：基于 `GET /api/v1/ui/screenshot`（API 26+ `PixelCopy` WebP 渲染，零占用 MCP `<= 32 KB` AI 文本通道）提供**真机实时画面渲染**，叠加融合传统 Android `View` 树与 **Jetpack Compose Semantics**（`testTag`、屏幕坐标、文本与可交互状态）的**交互式覆盖层**，支持可拖拽分栏精查属性。
 7. **Single-PID Logs & Crash Forensics（单进程日志与崩溃取证）**：按当前 PID 隔离的无噪音实时日志流，以及跨进程留存的崩溃堆栈、崩溃前尾部日志与失败 HTTP 请求现场。
 
 ---
@@ -195,9 +195,9 @@ DroidXRay 在进程彻底退出前将关键排障现场落盘至 `cacheDir`；Ap
 | **进程内 OkHttp 报文与在线 Mock** | 完整脱敏请求/响应体 + 免重编实时注入 Mock 规则 | 仅只读查看，无 AI 接口与在线 Mock | 不支持 | 无法读取进程内 HTTP 报文 |
 | **SQLite / Room 与一键导出 `.db`** | 自动发现 + 加密/内存库 + 安全 SQL + `/api/v1/db/download` | Database Inspector（绑定 IDE） | 支持（但已停更 6 年+） | 依赖 Root 或 `run-as` Shell 拼接 |
 | **现代键值存储（SP / DataStore / MMKV）** | 三大引擎统一检索与原地读写 | 不支持 MMKV，视图割裂 | 仅 SharedPreferences | 不支持 |
-| **View + Compose 语义树** | 进程内 `< 8 ms` 融合抓取（`testTag`、坐标、文本） | Layout Inspector（连接较重） | 不支持 | 慢速 `uiautomator` XML / 截屏 |
+| **真机实时画面与 View / Compose 布局检查器** | 真机实时画面渲染（`/api/v1/ui/screenshot`）+ 交互式 `View` 与 **Compose Semantics** 融合覆盖层（`< 8 ms` 抓树） | Layout Inspector（连接较重） | 不支持 | 慢速 `uiautomator` XML / 截屏 |
 | **跨崩溃现场留存** | 重启后自动回载上次崩溃堆栈 + 前 20 条日志 + 最近 12 条失败请求 | 进程退出即断开，需人工翻 Logcat | 不支持 | 仅全系统噪音 Logcat |
-| **免 IDE 独立 Web 调试台** | 内嵌 `<= 180 KB` Gzip 单文件界面，浏览器直开 `localhost:18080` | 必须启动 Android Studio | 旧版浏览器页面 | 无 Web 界面 |
+| **三合一零安装浏览器工作台（免 IDE 绑定）** | 内嵌 `<= 180 KB` Gzip 单文件界面（`localhost:18080`），支持可拖拽分栏、8 国语言、浅/深双主题与交互式 MCP 实时节点拓扑 | 必须启动 Android Studio | 旧版浏览器页面 | 无 Web 界面 |
 | **Release 生产包体积开销** | `< 2 KB` R8 DEX 增量（`droidxray-noop`，零三方传递依赖） | 仅 IDE 侧 | 仅 Debug（老旧 AGP 兼容差） | 外部工具 |
 
 ---
