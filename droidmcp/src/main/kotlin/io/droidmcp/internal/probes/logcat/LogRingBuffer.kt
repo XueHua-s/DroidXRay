@@ -72,6 +72,24 @@ internal class LogRingBuffer(
         }
     }
 
+    fun recentTail(limit: Int): List<LogEntry> {
+        if (limit <= 0) {
+            return emptyList()
+        }
+        return lock.read {
+            val total = entries.size
+            if (total == 0) {
+                return@read emptyList()
+            }
+            val start = (total - limit).coerceAtLeast(0)
+            val result = ArrayList<LogEntry>(total - start)
+            for (index in start until total) {
+                result.add(entries[index])
+            }
+            result
+        }
+    }
+
     fun size(): Int = lock.read { entries.size }
 
     fun totalBytes(): Long = lock.read { currentBytes }

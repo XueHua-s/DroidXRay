@@ -1,5 +1,6 @@
 package io.droidmcp.internal.server
 
+import io.droidmcp.internal.console.ConsoleDbDownloadHandler
 import io.droidmcp.internal.console.ConsoleFilesHttpHandler
 import io.droidmcp.internal.console.ConsoleStaticHandler
 import io.droidmcp.internal.mcp.JsonRpcDispatchOutcome
@@ -25,6 +26,7 @@ internal class HttpRequestRouter(
     private val rpcEngine: McpJsonRpcEngine,
     private val sseHub: SseEventHub,
     private val filesHandler: ConsoleFilesHttpHandler? = null,
+    private val dbDownloadHandler: ConsoleDbDownloadHandler? = null,
 ) {
     /**
      * Dispatches [request] and writes the HTTP response to [output].
@@ -44,6 +46,7 @@ internal class HttpRequestRouter(
             PATH_API_EVENTS -> handleConsoleEvents(request, socket, output)
             PATH_API_FILES_DOWNLOAD -> handleConsoleFilesDownload(request, output)
             PATH_API_FILES_UPLOAD -> handleConsoleFilesUploadFallback(request, output)
+            PATH_API_DB_DOWNLOAD -> handleConsoleDbDownload(request, output)
             else -> {
                 val notFound = HttpResponse.textError(404, "Not Found", "Unknown endpoint '${request.path}'")
                 SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, notFound) }
@@ -63,6 +66,25 @@ internal class HttpRequestRouter(
         if (handler == null) {
             val unavailable =
                 HttpResponse.textError(503, "Service Unavailable", "Sandbox file download is not configured")
+            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, unavailable) }
+            return false
+        }
+        handler.streamDownload(request.queryParams, output)
+        return false
+    }
+
+    private fun handleConsoleDbDownload(
+        request: HttpRequest,
+        output: OutputStream,
+    ): Boolean {
+        if (request.method != METHOD_GET) {
+            SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, methodNotAllowed(METHOD_GET)) }
+            return false
+        }
+        val handler = dbDownloadHandler
+        if (handler == null) {
+            val unavailable =
+                HttpResponse.textError(503, "Service Unavailable", "Database download is not configured")
             SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, unavailable) }
             return false
         }
@@ -213,6 +235,7 @@ internal class HttpRequestRouter(
         const val PATH_API_EVENTS: String = "/api/v1/events"
         const val PATH_API_FILES_DOWNLOAD: String = "/api/v1/files/download"
         const val PATH_API_FILES_UPLOAD: String = "/api/v1/files/upload"
+        const val PATH_API_DB_DOWNLOAD: String = "/api/v1/db/download"
 
         const val METHOD_GET: String = "GET"
         const val METHOD_POST: String = "POST"

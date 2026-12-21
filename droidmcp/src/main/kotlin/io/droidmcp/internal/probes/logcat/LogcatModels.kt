@@ -1,5 +1,6 @@
 package io.droidmcp.internal.probes.logcat
 
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -60,8 +61,20 @@ internal class LogEntry(
             .put("tag", tag)
             .put("message", message)
 
-    private companion object {
-        const val ENTRY_OVERHEAD_BYTES: Int = 48
+    internal companion object {
+        private const val ENTRY_OVERHEAD_BYTES: Int = 48
+
+        fun fromJson(json: JSONObject): LogEntry? {
+            val level = LogLevel.fromLogcatCode(json.optString("level", "")) ?: return null
+            return LogEntry(
+                timestamp = json.optString("timestamp", ""),
+                pid = json.optInt("pid", -1),
+                tid = json.optInt("tid", -1),
+                level = level,
+                tag = json.optString("tag", ""),
+                message = json.optString("message", ""),
+            )
+        }
     }
 }
 
@@ -73,9 +86,14 @@ internal class CrashSnapshot(
     val stackTrace: String,
     val processName: String?,
     val pid: Int,
+    val recentLogs: List<LogEntry> = emptyList(),
 ) {
-    fun toJson(): JSONObject =
-        JSONObject()
+    fun toJson(): JSONObject {
+        val logsJson = JSONArray()
+        for (entry in recentLogs) {
+            logsJson.put(entry.toJson())
+        }
+        return JSONObject()
             .put("timestampMs", timestampMs)
             .put("threadName", threadName)
             .put("exceptionClass", exceptionClass)
@@ -83,6 +101,8 @@ internal class CrashSnapshot(
             .put("stackTrace", stackTrace)
             .put("processName", processName ?: JSONObject.NULL)
             .put("pid", pid)
+            .put("recentLogs", logsJson)
+    }
 
     fun toSummaryJson(): JSONObject =
         JSONObject()
@@ -100,6 +120,7 @@ internal class CrashSnapshot(
             }
             val rawMessage = if (json.isNull("message")) null else json.optString("message", "")
             val rawProcess = if (json.isNull("processName")) null else json.optString("processName", "")
+            val parsedLogs = parseRecentLogs(json.optJSONArray("recentLogs"))
             return CrashSnapshot(
                 timestampMs = json.optLong("timestampMs", 0L),
                 threadName = json.optString("threadName", "unknown"),
@@ -108,7 +129,23 @@ internal class CrashSnapshot(
                 stackTrace = stackTrace,
                 processName = rawProcess,
                 pid = json.optInt("pid", -1),
+                recentLogs = parsedLogs,
             )
+        }
+
+        private fun parseRecentLogs(array: JSONArray?): List<LogEntry> {
+            if (array == null || array.length() == 0) {
+                return emptyList()
+            }
+            val result = ArrayList<LogEntry>(array.length())
+            for (index in 0 until array.length()) {
+                val entryJson = array.optJSONObject(index) ?: continue
+                val parsed = LogEntry.fromJson(entryJson)
+                if (parsed != null) {
+                    result.add(parsed)
+                }
+            }
+            return result
         }
     }
 }

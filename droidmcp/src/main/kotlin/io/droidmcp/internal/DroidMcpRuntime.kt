@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import io.droidmcp.DroidMcpConfig
+import io.droidmcp.internal.console.ConsoleDbDownloadHandler
 import io.droidmcp.internal.probes.files.SandboxRootsProvider
 import io.droidmcp.internal.probes.kv.KvProbeModule
 import io.droidmcp.internal.probes.overview.AppOverviewSnapshot
@@ -132,6 +133,10 @@ internal object DroidMcpRuntime {
 
         override val sandboxRootsProvider: SandboxRootsProvider =
             SandboxRootsProvider.fromContext(appContext)
+
+        override val databaseFileResolver: (String) -> File? = { dbName ->
+            ConsoleDbDownloadHandler.resolveAndroidDatabaseFile(appContext, dbName)
+        }
 
         override fun createSqliteProbeModule(registeredDatabasesProvider: () -> Map<String, Any>): SqliteProbeModule =
             SqliteProbeModule(appContext, registeredDatabasesProvider)

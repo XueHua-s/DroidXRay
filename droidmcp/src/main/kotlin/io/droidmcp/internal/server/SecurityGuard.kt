@@ -148,10 +148,13 @@ internal object SecurityGuard {
             }
             return authHeader.substring(BEARER_PREFIX.length).trim()
         }
-        val isFileDownload =
+        val isBrowserDownload =
             request.method == HttpRequestRouter.METHOD_GET &&
-                request.path == HttpRequestRouter.PATH_API_FILES_DOWNLOAD
-        return if (isFileDownload) {
+                (
+                    request.path == HttpRequestRouter.PATH_API_FILES_DOWNLOAD ||
+                        request.path == HttpRequestRouter.PATH_API_DB_DOWNLOAD
+                )
+        return if (isBrowserDownload) {
             request.queryParams[QUERY_PARAM_TOKEN]?.trim()?.takeIf { it.isNotEmpty() }
         } else {
             null

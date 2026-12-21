@@ -1,5 +1,6 @@
 package io.droidmcp.internal.probes.logcat
 
+import io.droidmcp.internal.util.SafeCatcher
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
@@ -20,6 +21,8 @@ internal class CrashSnapshotStore(
     private val processNameProvider: () -> String? = { null },
     private val pidProvider: () -> Int = { -1 },
     private val clockMs: () -> Long = { System.currentTimeMillis() },
+    private val recentLogsProvider: () -> List<LogEntry> = { emptyList() },
+    private val onBeforeCrashDelegate: () -> Unit = {},
 ) {
     internal val snapshotFile: File = File(cacheDir, SNAPSHOT_FILE_NAME)
 
@@ -82,6 +85,7 @@ internal class CrashSnapshotStore(
                 val snapshot = captureSnapshot(thread, throwable)
                 inMemorySnapshot = snapshot
                 persistSnapshot(snapshot)
+                SafeCatcher.runIsolated { onBeforeCrashDelegate() }
             }
         } finally {
             delegate?.uncaughtException(thread, throwable)
@@ -108,8 +112,15 @@ internal class CrashSnapshotStore(
     private fun captureSnapshot(
         thread: Thread,
         throwable: Throwable,
-    ): CrashSnapshot =
-        CrashSnapshot(
+    ): CrashSnapshot {
+        val rawTail = SafeCatcher.runIsolatedOrDefault(emptyList()) { recentLogsProvider() }
+        val boundedTail =
+            if (rawTail.size <= MAX_RECENT_LOGS) {
+                rawTail
+            } else {
+                rawTail.subList(rawTail.size - MAX_RECENT_LOGS, rawTail.size).toList()
+            }
+        return CrashSnapshot(
             timestampMs = clockMs(),
             threadName = thread.name,
             exceptionClass = throwable.javaClass.name,
@@ -117,7 +128,9 @@ internal class CrashSnapshotStore(
             stackTrace = formatBoundedStackTrace(throwable),
             processName = processNameProvider(),
             pid = pidProvider(),
+            recentLogs = boundedTail,
         )
+    }
 
     private fun persistSnapshot(snapshot: CrashSnapshot) {
         try {
@@ -169,6 +182,7 @@ internal class CrashSnapshotStore(
     companion object {
         const val SNAPSHOT_FILE_NAME: String = "droidmcp_last_crash.json"
         const val MAX_STACK_TRACE_CHARS: Int = 16_384
+        const val MAX_RECENT_LOGS: Int = 20
         private const val INITIAL_STACK_BUFFER_CHARS: Int = 2_048
         private const val TRUNCATION_SUFFIX: String = "\n... [stack trace truncated]"
     }

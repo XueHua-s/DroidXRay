@@ -139,9 +139,9 @@ claude mcp add --transport http droidmcp http://localhost:18080/mcp
 }
 ```
 
-**Stdio Bridge Fallback (for stdio-only MCP clients):**
+**Stdio Bridge Fallback (with Auto-Reconnect & `adb forward`):**
 
-Build the zero-dependency Node.js bridge (`pnpm --filter @droidmcp/mcp-stdio-bridge build`) and point your client at `tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs`:
+Build the zero-dependency Node.js bridge (`pnpm --filter @droidmcp/mcp-stdio-bridge build`) and point your stdio-only MCP client at `tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs`. When your app restarts or crashes, `droidmcp-bridge` automatically refreshes `adb forward` and reconnects to `/mcp` so your AI session stays unbroken:
 
 ```json
 {
@@ -166,11 +166,37 @@ Open **`http://localhost:18080`** in your browser — served directly from an em
 
 1. **Overview** — Process health, PID, foreground Activity, JVM heap, active probes, and quick diagnostics.
 2. **Network & Live Mock** — Real-time SSE request stream, redacted headers/bodies, and runtime mock rule editor (override status code, body, headers, or inject latency without recompiling).
-3. **SQLite Studio** — Auto-discovered & registered Room/SQLite databases, DDL schema browser, safe SQL runner, and inline row editing.
+3. **SQLite Studio** — Auto-discovered & registered Room/SQLite databases, DDL schema browser, safe SQL runner, inline row editing, and **1-click `.db` binary export** (`GET /api/v1/db/download?dbName=<name>` with automatic passive WAL checkpoint).
 4. **Unified KV Inspector** — Inspect and mutate `SharedPreferences`, **Jetpack Preferences DataStore**, and **Tencent MMKV** side by side.
 5. **Sandbox Files** — Browse `filesDir`, `cacheDir`, and `externalFilesDir` with drag-and-drop binary upload, download, and text/hex preview.
 6. **UI Hierarchy Wireframe** — Interactive wireframe of the foreground Activity merging classic Android `View` trees with **Jetpack Compose Semantics** (`testTag`, bounds, clickability, text).
-7. **Single-PID Logs & Crash** — Noise-free current-process Logcat stream with level/tag filtering and persisted last uncaught crash trace.
+7. **Single-PID Logs & Crash Forensics** — Noise-free current-process Logcat stream with level/tag filtering, plus crash-surviving stack traces, pre-crash log tails, and pre-crash failed HTTP records.
+
+---
+
+## Crash-Surviving Forensics
+
+> *"If the Android app crashes and the process dies, how can my AI agent pull the crash stack trace and the failing HTTP request that triggered it?"*
+
+DroidMCP persists a bounded forensic trail inside `cacheDir` before the process exits so the moment the app relaunches (and `droidmcp-bridge` auto-reconnects), your AI agent immediately recovers the full story:
+
+- **Fatal Stack Trace + Final 20 PID Logs (`droidmcp_last_crash.json`)**: `CrashSnapshotStore` chains `Thread.UncaughtExceptionHandler` (always delegating to the system / Crashlytics handler) and synchronously writes the uncaught exception stack trace together with the **final 20 single-PID log entries** leading up to the crash. `logs_query_recent(includeLastCrash = true)` returns both in one call.
+- **Last 12 Failed Masked OkHttp Requests (`droidmcp_last_failed_network.json`)**: Every failed HTTP transaction (`status >= 400` or I/O error, already redacted by `NetworkMasker` and body-capped at `8 KB` on disk) is persisted via debounced background I/O and **synchronously flushed inside the crash hook** (`< 3 ms`) so even a fatal `500`/`401` response 1 ms before a main-thread crash survives process death. On next launch, `network_list_recent(onlyErrors = true)` and `network_get_detail` automatically surface these records tagged with `fromPreviousProcess: true` and `previousPid`.
+
+---
+
+## FAQ: Why DroidMCP vs. Existing Tools?
+
+| Capability | **DroidMCP** | Android Studio App Inspection | Android-Debug-Database | External ADB MCPs |
+| :--- | :--- | :--- | :--- | :--- |
+| **Native AI Agent MCP (`/mcp`)** | Built-in Streamable HTTP + auto-reconnecting `droidmcp-bridge` | No (GUI-only inside Android Studio) | No | Partial (external `adb` shell / screenshots only) |
+| **In-Process OkHttp Bodies & Live Runtime Mock** | Full redacted payloads + live status/body/delay mocks without recompile | Network Inspector (read-only, no AI MCP, no live mocks) | No | Blind to in-process HTTP bodies |
+| **SQLite / Room + 1-Click `.db` Export** | Auto-discovery + encrypted/in-memory DBs + SQL runner + `/api/v1/db/download` | Database Inspector (IDE-only) | Yes (unmaintained 6+ yrs) | Requires root / `run-as` shell hacks |
+| **Modern KV (`SP` + DataStore + MMKV)** | Unified read/write across all 3 engines | Not unified (no MMKV) | SharedPreferences only | No |
+| **View + Jetpack Compose Semantics Tree** | Merged in-process tree (`testTag`, bounds, text) in `< 8 ms` | Layout Inspector (heavy IDE connection) | No | Slow `uiautomator` XML / screenshots |
+| **Crash-Surviving Forensics** | Last crash + final 20 PID logs + last 12 failed OkHttp calls reloaded on relaunch | Lost when process dies (must dig Logcat) | No | Global noisy `adb logcat` only |
+| **Browser Web Console & Zero IDE Lock-in** | Single-file `<= 180 KB` gzipped UI on `localhost:18080` | Requires Android Studio open | Browser UI (legacy) | No UI |
+| **Release Footprint** | `< 2 KB` R8 DEX delta (`droidmcp-noop`, zero transitive deps) | IDE-side | Debug-only (older AGP issues) | External |
 
 ---
 

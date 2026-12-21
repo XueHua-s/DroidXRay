@@ -154,6 +154,45 @@ class SecurityGuardTest {
         )
     }
 
+    @Test
+    fun `allows query token on GET db download in LAN mode and rejects invalid token`() {
+        val lanPeer = InetAddress.getByName("192.168.1.50")
+        val token = "test-lan-token-123"
+
+        val dbDownloadValidQuery =
+            sampleRequest(
+                method = "GET",
+                path = "/api/v1/db/download",
+                headers = mapOf("host" to "192.168.1.10:18080"),
+                queryParams = mapOf("dbName" to "app.db", "token" to token),
+            )
+        assertTrue(SecurityGuard.evaluate(dbDownloadValidQuery, lanPeer, true, token) is SecurityDecision.Allow)
+
+        val dbDownloadWrongQuery =
+            sampleRequest(
+                method = "GET",
+                path = "/api/v1/db/download",
+                headers = mapOf("host" to "192.168.1.10:18080"),
+                queryParams = mapOf("dbName" to "app.db", "token" to "wrong"),
+            )
+        assertEquals(
+            401,
+            (SecurityGuard.evaluate(dbDownloadWrongQuery, lanPeer, true, token) as SecurityDecision.Reject).statusCode,
+        )
+
+        val dbDownloadPostQuery =
+            sampleRequest(
+                method = "POST",
+                path = "/api/v1/db/download",
+                headers = mapOf("host" to "192.168.1.10:18080"),
+                queryParams = mapOf("dbName" to "app.db", "token" to token),
+            )
+        assertEquals(
+            401,
+            (SecurityGuard.evaluate(dbDownloadPostQuery, lanPeer, true, token) as SecurityDecision.Reject).statusCode,
+        )
+    }
+
     private fun sampleRequest(
         method: String = "POST",
         path: String,

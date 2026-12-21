@@ -161,12 +161,10 @@ class NetworkRingBufferTest {
             requestId = requestId,
             timestampMs = 1_700_000_000_000L,
             durationMs = 12L,
-            mocked = false,
             mockRuleId = null,
             error = error,
             request = req,
             response = resp,
-            estimatedSizeBytes = NetworkTransaction.estimateSizeBytes(req, resp, error),
         )
     }
 }

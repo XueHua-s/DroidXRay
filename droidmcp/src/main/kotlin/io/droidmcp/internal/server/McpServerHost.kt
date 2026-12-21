@@ -1,5 +1,6 @@
 package io.droidmcp.internal.server
 
+import io.droidmcp.internal.console.ConsoleDbDownloadHandler
 import io.droidmcp.internal.console.ConsoleFilesHttpHandler
 import io.droidmcp.internal.mcp.McpJsonRpcEngine
 import io.droidmcp.internal.mcp.McpOutputGuard
@@ -46,6 +47,9 @@ internal class McpServerHost(
     private var lastFilesHandler: ConsoleFilesHttpHandler? = null
 
     @Volatile
+    private var lastDbDownloadHandler: ConsoleDbDownloadHandler? = null
+
+    @Volatile
     private var authToken: String? = null
 
     @Volatile
@@ -89,23 +93,26 @@ internal class McpServerHost(
         assetSource: ConsoleAssetSource,
         registry: McpToolRegistry,
         filesHandler: ConsoleFilesHttpHandler? = null,
+        dbDownloadHandler: ConsoleDbDownloadHandler? = null,
     ): Int =
         synchronized(lifecycleLock) {
             if (isAlive()) {
                 return actualBoundPort
             }
-            startLocked(config, assetSource, registry, filesHandler)
+            startLocked(config, assetSource, registry, filesHandler, dbDownloadHandler)
         }
 
     /**
-     * Stops any active listener and rebinds with [config], [assetSource], [registry], and
-     * [filesHandler] (defaulting omitted arguments to the last started values for self-healing).
+     * Stops any active listener and rebinds with [config], [assetSource], [registry],
+     * [filesHandler], and [dbDownloadHandler] (defaulting omitted arguments to the last started
+     * values for self-healing).
      */
     internal fun restart(
         config: McpServerConfig? = null,
         assetSource: ConsoleAssetSource? = null,
         registry: McpToolRegistry? = null,
         filesHandler: ConsoleFilesHttpHandler? = lastFilesHandler,
+        dbDownloadHandler: ConsoleDbDownloadHandler? = lastDbDownloadHandler,
     ): Int =
         synchronized(lifecycleLock) {
             val preservedToken = authToken
@@ -118,6 +125,7 @@ internal class McpServerHost(
                 assetSource = resolvedAssets,
                 registry = resolvedRegistry,
                 filesHandler = filesHandler,
+                dbDownloadHandler = dbDownloadHandler,
                 preservedToken = preservedToken,
             )
         }
@@ -145,12 +153,14 @@ internal class McpServerHost(
         assetSource: ConsoleAssetSource,
         registry: McpToolRegistry,
         filesHandler: ConsoleFilesHttpHandler?,
+        dbDownloadHandler: ConsoleDbDownloadHandler? = null,
         preservedToken: String? = null,
     ): Int {
         activeConfig = config
         lastAssetSource = assetSource
         lastRegistry = registry
         lastFilesHandler = filesHandler
+        lastDbDownloadHandler = dbDownloadHandler
 
         val bindAddress = InetAddress.getByName(if (config.allowLanAccess) BIND_ALL_INTERFACES else BIND_LOOPBACK)
         val socket = bindWithFallback(bindAddress, config.candidatePorts()) ?: return UNBOUND_PORT
@@ -180,7 +190,16 @@ internal class McpServerHost(
                 maxClients = config.maxSseClients,
                 keepAliveIntervalMs = config.sseKeepAliveIntervalMs,
             )
-        val router = HttpRequestRouter(config, assetSource, sessionManager, rpcEngine, sseHub, filesHandler)
+        val router =
+            HttpRequestRouter(
+                config = config,
+                assetSource = assetSource,
+                sessionManager = sessionManager,
+                rpcEngine = rpcEngine,
+                sseHub = sseHub,
+                filesHandler = filesHandler,
+                dbDownloadHandler = dbDownloadHandler,
+            )
         val registrySubscription = registry.addChangeListener { sseHub.broadcastToolsListChanged() }
 
         val runtime =
@@ -219,6 +238,7 @@ internal class McpServerHost(
             lastAssetSource = null
             lastRegistry = null
             lastFilesHandler = null
+            lastDbDownloadHandler = null
         }
     }
 
