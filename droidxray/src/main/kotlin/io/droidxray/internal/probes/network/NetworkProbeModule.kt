@@ -128,6 +128,8 @@ internal class NetworkProbeModule internal constructor(
         diskJournal?.flushPendingSync()
     }
 
+    internal fun hasPendingDiskJournalFlush(): Boolean = diskJournal?.hasPendingFlush() == true
+
     internal fun isAttached(): Boolean = attached.get()
 
     internal fun tools(): List<McpTool> = cachedTools
