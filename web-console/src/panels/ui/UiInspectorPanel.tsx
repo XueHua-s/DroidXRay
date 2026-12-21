@@ -43,6 +43,7 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
   const breadcrumbRef = useRef<HTMLElement | null>(null);
   const screenshotUrlRef = useRef<string | null>(null);
   const captureSeqRef = useRef(0);
+  const captureAbortRef = useRef<AbortController | null>(null);
 
   const replaceScreenshot = useCallback((next: UiScreenshotResult | null) => {
     const prevUrl = screenshotUrlRef.current;
@@ -56,6 +57,9 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
 
   useEffect(() => {
     return () => {
+      captureSeqRef.current += 1;
+      captureAbortRef.current?.abort();
+      captureAbortRef.current = null;
       if (screenshotUrlRef.current) {
         URL.revokeObjectURL(screenshotUrlRef.current);
         screenshotUrlRef.current = null;
@@ -65,18 +69,25 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
 
   const capture = useCallback(async () => {
     const seq = ++captureSeqRef.current;
+    captureAbortRef.current?.abort();
+    const controller = new AbortController();
+    captureAbortRef.current = controller;
     setLoading(true);
     try {
       const [dumpOutcome, shotOutcome] = await Promise.allSettled([
-        rpc.callTool<UiDumpResponse>("ui_dump_hierarchy", {
-          maxDepth,
-          onlyVisible,
-          includeComposeUnmerged,
-        }),
-        rpc.fetchUiScreenshot(540, 78),
+        rpc.callTool<UiDumpResponse>(
+          "ui_dump_hierarchy",
+          {
+            maxDepth,
+            onlyVisible,
+            includeComposeUnmerged,
+          },
+          controller.signal,
+        ),
+        rpc.fetchUiScreenshot(540, 78, controller.signal),
       ]);
       const shot = shotOutcome.status === "fulfilled" ? shotOutcome.value : null;
-      if (seq !== captureSeqRef.current) {
+      if (seq !== captureSeqRef.current || controller.signal.aborted) {
         if (shot) URL.revokeObjectURL(shot.objectUrl);
         return;
       }
@@ -93,7 +104,10 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
       setSelectedKey(res.roots.length > 0 ? "0" : null);
       setError(null);
     } finally {
-      if (seq === captureSeqRef.current) setLoading(false);
+      if (seq === captureSeqRef.current) {
+        captureAbortRef.current = null;
+        setLoading(false);
+      }
     }
   }, [rpc, maxDepth, onlyVisible, includeComposeUnmerged, replaceScreenshot, t]);
 

@@ -251,7 +251,7 @@ export class DroidXRayRpcClient {
       }
 
       const blob = await response.blob();
-      if (blob.size <= 0) {
+      if (blob.size <= 0 || controller.signal.aborted) {
         return null;
       }
 
