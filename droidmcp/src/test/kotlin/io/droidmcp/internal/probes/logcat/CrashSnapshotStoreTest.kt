@@ -1,5 +1,12 @@
 package io.droidmcp.internal.probes.logcat
 
+import io.droidmcp.DroidMcpConfig
+import io.droidmcp.internal.probes.network.NetworkFailureDiskJournal
+import io.droidmcp.internal.probes.network.NetworkProbeModule
+import io.droidmcp.internal.probes.network.NetworkRequestSnapshot
+import io.droidmcp.internal.probes.network.NetworkResponseSnapshot
+import io.droidmcp.internal.probes.network.NetworkTransaction
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -9,6 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.Executors
 
 class CrashSnapshotStoreTest {
     @get:Rule
@@ -129,5 +137,119 @@ class CrashSnapshotStoreTest {
             store.uninstall()
             Thread.setDefaultUncaughtExceptionHandler(originalDefault)
         }
+    }
+
+    @Test
+    fun `persists final 20 recentLogs and flushes pending network disk journal on uncaught crash`() {
+        val cacheDir = tempFolder.newFolder("cache-forensics")
+        val logRing = populateSampleLogs(count = 25, pid = 7777)
+        val ioExec = Executors.newSingleThreadExecutor()
+        val networkModule =
+            NetworkProbeModule(
+                configProvider = { DroidMcpConfig.Builder().build() },
+                eventPublisher = { _, _ -> },
+                okHttpClientPresentCheck = { true },
+                okHttpInterceptorPresentCheck = { true },
+                clockMs = { 1_766_260_500_000L },
+            )
+        try {
+            // Very long debounce guarantees only the synchronous crash hook flushes to disk.
+            networkModule.attachDiskJournal(cacheDir, currentPid = 7777, ioExecutor = ioExec, debounceMs = 60_000L)
+            networkModule.buffer.record(sampleFatalTransaction())
+
+            val store =
+                CrashSnapshotStore(
+                    cacheDir = cacheDir,
+                    processNameProvider = { "io.droidmcp.sample" },
+                    pidProvider = { 7777 },
+                    clockMs = { 1_766_260_500_000L },
+                    recentLogsProvider = { logRing.recentTail(CrashSnapshotStore.MAX_RECENT_LOGS) },
+                    onBeforeCrashDelegate = { networkModule.flushPendingDiskJournalSync() },
+                )
+
+            var delegated = false
+            store.handleUncaughtException(
+                thread = Thread.currentThread(),
+                throwable = IllegalStateException("Null response body after 500"),
+                delegate = Thread.UncaughtExceptionHandler { _, _ -> delegated = true },
+            )
+
+            assertTrue(delegated)
+            val journalFile = File(cacheDir, NetworkFailureDiskJournal.JOURNAL_FILE_NAME)
+            assertTrue("Crash hook must synchronously flush pending network failure journal", journalFile.isFile)
+
+            // Restarted process reads crash snapshot + recentLogs through LogsQueryRecentTool.
+            val restartedStore = CrashSnapshotStore(cacheDir = cacheDir)
+            val persisted = restartedStore.readLastCrash()
+            assertNotNull(persisted)
+            assertEquals(20, persisted!!.recentLogs.size)
+            assertEquals("step-6", persisted.recentLogs.first().message)
+            assertEquals("step-25", persisted.recentLogs.last().message)
+
+            val logsTool = LogsQueryRecentTool(LogRingBuffer(), restartedStore) { 8888 }
+            val result = logsTool.execute(JSONObject().put("includeLastCrash", true))
+            assertFalse(result.isError)
+            val lastCrashJson = JSONObject(result.text).getJSONObject("lastCrash")
+            assertTrue(lastCrashJson.getString("stackTrace").contains("Null response body after 500"))
+            val recentLogsJson = lastCrashJson.getJSONArray("recentLogs")
+            assertEquals(20, recentLogsJson.length())
+            assertEquals("step-6", recentLogsJson.getJSONObject(0).getString("message"))
+            assertEquals("step-25", recentLogsJson.getJSONObject(19).getString("message"))
+        } finally {
+            ioExec.shutdownNow()
+        }
+    }
+
+    private fun populateSampleLogs(
+        count: Int,
+        pid: Int,
+    ): LogRingBuffer {
+        val logRing = LogRingBuffer()
+        for (i in 1..count) {
+            val sec = i.toString().padStart(2, '0')
+            logRing.append(
+                LogEntry(
+                    timestamp = "12-21 09:00:$sec.000",
+                    pid = pid,
+                    tid = pid,
+                    level = if (i % 5 == 0) LogLevel.ERROR else LogLevel.INFO,
+                    tag = "AuthFlow",
+                    message = "step-$i",
+                ),
+            )
+        }
+        return logRing
+    }
+
+    private fun sampleFatalTransaction(): NetworkTransaction {
+        val req =
+            NetworkRequestSnapshot(
+                method = "POST",
+                url = "https://api.example.com/login",
+                headers = emptyMap(),
+                body = null,
+                bytes = 0L,
+                bodyTruncated = false,
+            )
+        val resp =
+            NetworkResponseSnapshot(
+                statusCode = 500,
+                contentType = "application/json",
+                headers = emptyMap(),
+                body = """{"error":"fatal"}""",
+                bytes = 17L,
+                capturedBytes = 17,
+                bodyTruncated = false,
+                bodySkippedReason = null,
+            )
+        return NetworkTransaction(
+            requestId = "req_fatal",
+            timestampMs = 1_766_260_499_999L,
+            durationMs = 15L,
+            mockRuleId = null,
+            error = null,
+            request = req,
+            response = resp,
+        )
     }
 }

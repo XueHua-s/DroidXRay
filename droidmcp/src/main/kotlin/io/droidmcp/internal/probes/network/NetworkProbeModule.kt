@@ -5,6 +5,8 @@ import io.droidmcp.internal.mcp.McpTool
 import io.droidmcp.internal.util.ClassPresenceGate
 import io.droidmcp.internal.util.SafeCatcher
 import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -40,6 +42,20 @@ internal class NetworkProbeModule internal constructor(
     private val attached = AtomicBoolean(false)
     private val interceptorRef = AtomicReference<Any?>(null)
     private val interceptorLock = Any()
+    private val journalLock = Any()
+
+    @Volatile
+    private var diskJournal: NetworkFailureDiskJournal? = null
+
+    private var preloadedJournalPath: String? = null
+
+    init {
+        buffer.setOnRecordListener { tx ->
+            if (!tx.fromPreviousProcess && tx.isErrorTransaction()) {
+                diskJournal?.recordError(tx)
+            }
+        }
+    }
 
     private val toolFactory =
         NetworkTools(
@@ -80,13 +96,51 @@ internal class NetworkProbeModule internal constructor(
         }
     }
 
+    internal fun attachDiskJournal(
+        cacheDir: File,
+        currentPid: Int,
+        ioExecutor: ExecutorService,
+        debounceMs: Long = NetworkFailureDiskJournal.DEFAULT_DEBOUNCE_MS,
+    ) {
+        synchronized(journalLock) {
+            val targetPath = File(cacheDir, NetworkFailureDiskJournal.JOURNAL_FILE_NAME).path
+            if (diskJournal != null && preloadedJournalPath == targetPath) {
+                return
+            }
+            val journal =
+                NetworkFailureDiskJournal(
+                    cacheDir = cacheDir,
+                    currentPid = currentPid,
+                    ioExecutor = ioExecutor,
+                    debounceMs = debounceMs,
+                    clockMs = clockMs,
+                )
+            diskJournal = journal
+            preloadedJournalPath = targetPath
+            val persisted = journal.loadPersistedTransactions()
+            for (tx in persisted) {
+                buffer.record(tx)
+            }
+        }
+    }
+
+    internal fun flushPendingDiskJournalSync() {
+        diskJournal?.flushPendingSync()
+    }
+
     internal fun isAttached(): Boolean = attached.get()
 
     internal fun tools(): List<McpTool> = cachedTools
 
-    internal fun clear() {
+    internal fun clear(clearDisk: Boolean = false) {
         buffer.clear()
         mockRegistry.clear()
+        synchronized(journalLock) {
+            if (clearDisk) {
+                diskJournal?.clearDisk()
+            }
+            preloadedJournalPath = null
+        }
     }
 
     /**

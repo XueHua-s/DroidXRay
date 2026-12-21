@@ -2,6 +2,7 @@ package io.droidmcp.internal.startup
 
 import android.os.Process
 import io.droidmcp.DroidMcpConfig
+import io.droidmcp.internal.console.ConsoleDbDownloadHandler
 import io.droidmcp.internal.console.ConsoleFilesHttpHandler
 import io.droidmcp.internal.mcp.McpTool
 import io.droidmcp.internal.mcp.McpToolRegistry
@@ -71,6 +72,8 @@ internal class DroidMcpRuntimeEngine(
         val assetSource: ConsoleAssetSource
         val sandboxRootsProvider: SandboxRootsProvider
             get() = SandboxRootsProvider.fromDirectories(filesDir = null, cacheDir = cacheDir)
+        val databaseFileResolver: (String) -> File?
+            get() = { null }
 
         fun createSqliteProbeModule(registeredDatabasesProvider: () -> Map<String, Any>): SqliteProbeModule =
             SqliteProbeModule(context = null, registeredDatabasesProvider = registeredDatabasesProvider)
@@ -270,10 +273,12 @@ internal class DroidMcpRuntimeEngine(
                     )
             }
 
+            networkProbeModule.attachDiskJournal(env.cacheDir, pidProvider(), ioExecutor)
             val crashStore = ensureCrashStoreLocked(env.cacheDir)
             ensureLogcatReaderLocked()
             ensureBuiltInToolsLocked(env, crashStore)
             val filesHandler = ConsoleFilesHttpHandler(env.sandboxRootsProvider)
+            val dbDownloadHandler = ConsoleDbDownloadHandler(env.databaseFileResolver)
 
             val existingConfig = serverHost.currentConfig
             val configChanged =
@@ -287,9 +292,9 @@ internal class DroidMcpRuntimeEngine(
             val boundPort =
                 when {
                     !serverHost.isAlive() && existingConfig == null ->
-                        serverHost.start(desired, env.assetSource, toolRegistry, filesHandler)
+                        serverHost.start(desired, env.assetSource, toolRegistry, filesHandler, dbDownloadHandler)
                     configChanged ->
-                        serverHost.restart(desired, env.assetSource, toolRegistry, filesHandler)
+                        serverHost.restart(desired, env.assetSource, toolRegistry, filesHandler, dbDownloadHandler)
                     !serverHost.isAlive() ->
                         // Self-heal without overriding existing config so McpServerHost preserves LAN token.
                         serverHost.restart(
@@ -297,6 +302,7 @@ internal class DroidMcpRuntimeEngine(
                             assetSource = env.assetSource,
                             registry = toolRegistry,
                             filesHandler = filesHandler,
+                            dbDownloadHandler = dbDownloadHandler,
                         )
                     else -> McpServerHost.UNBOUND_PORT
                 }
@@ -324,7 +330,7 @@ internal class DroidMcpRuntimeEngine(
             boundToolsEnvironment = null
             boundToolsCrashStore = null
             logRingBuffer.clear()
-            networkProbeModule.clear()
+            networkProbeModule.clear(clearDisk = false)
         }
     }
 
@@ -341,6 +347,8 @@ internal class DroidMcpRuntimeEngine(
                 cacheDir = cacheDir,
                 processNameProvider = processNameProvider,
                 pidProvider = pidProvider,
+                recentLogsProvider = { logRingBuffer.recentTail(CrashSnapshotStore.MAX_RECENT_LOGS) },
+                onBeforeCrashDelegate = { networkProbeModule.flushPendingDiskJournalSync() },
             )
         store.install()
         crashSnapshotStore = store

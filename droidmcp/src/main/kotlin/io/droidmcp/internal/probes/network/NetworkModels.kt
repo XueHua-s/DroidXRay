@@ -38,13 +38,15 @@ internal class NetworkTransaction(
     internal val requestId: String,
     internal val timestampMs: Long,
     internal val durationMs: Long,
-    internal val mocked: Boolean,
     internal val mockRuleId: String?,
     internal val error: String?,
     internal val request: NetworkRequestSnapshot,
     internal val response: NetworkResponseSnapshot,
-    internal val estimatedSizeBytes: Int,
+    internal val fromPreviousProcess: Boolean = false,
+    internal val previousPid: Int? = null,
 ) {
+    internal val mocked: Boolean get() = mockRuleId != null
+    internal val estimatedSizeBytes: Int = estimateSizeBytes(request, response, error)
     internal val method: String get() = request.method
     internal val url: String get() = request.url
     internal val statusCode: Int? get() = response.statusCode
@@ -69,6 +71,8 @@ internal class NetworkTransaction(
             put("mockRuleId", mockRuleId)
             put("error", error)
             put("bodySkippedReason", response.bodySkippedReason)
+            put("fromPreviousProcess", fromPreviousProcess)
+            put("previousPid", previousPid)
         }
 
     internal companion object {
@@ -312,6 +316,8 @@ internal object NetworkDetailFormatter {
             put("nextBodyOffset", window.nextBodyOffset)
             put("bodySkippedReason", tx.response.bodySkippedReason)
             put("responseBody", window.responseBody)
+            put("fromPreviousProcess", tx.fromPreviousProcess)
+            put("previousPid", tx.previousPid)
         }
 
     private fun headersToJson(headers: Map<String, String>): JSONObject =

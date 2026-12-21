@@ -141,9 +141,9 @@ claude mcp add --transport http droidmcp http://localhost:18080/mcp
 }
 ```
 
-**Stdio 桥接回退方案（兼容仅支持 stdio 的 MCP 客户端）：**
+**Stdio 桥接回退方案（内置自动重连与 `adb forward` 保活）：**
 
-构建零依赖 Node.js 桥接脚本（`pnpm --filter @droidmcp/mcp-stdio-bridge build`），在客户端配置中指向 `tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs`：
+构建零依赖 Node.js 桥接脚本（`pnpm --filter @droidmcp/mcp-stdio-bridge build`），在仅支持 stdio 的 MCP 客户端中指向 `tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs`。当 App 崩溃重启或端口重绑时，`droidmcp-bridge` 会自动刷新 `adb forward` 并重连 `/mcp`，让 AI 调试会话不断线：
 
 ```json
 {
@@ -168,11 +168,37 @@ claude mcp add --transport http droidmcp http://localhost:18080/mcp
 
 1. **Overview（概览）**：进程运行态、PID、前台 Activity、JVM 堆内存、六大探针激活状态与快捷诊断。
 2. **Network & Live Mock（网络与在线 Mock）**：SSE 实时请求流、脱敏报文查看，以及运行时 Mock 规则编辑器（免重编修改状态码、Body、响应头或注入延迟）。
-3. **SQLite Studio（数据库工作台）**：自动发现与注册的 Room/SQLite 库、DDL 结构浏览、只读安全 SQL 查询与行内编辑。
+3. **SQLite Studio（数据库工作台）**：自动发现与注册的 Room/SQLite 库、DDL 结构浏览、只读安全 SQL 查询、行内编辑，以及 **一键导出 `.db` 二进制文件**（`GET /api/v1/db/download?dbName=<name>`，自动执行被动 WAL Checkpoint）。
 4. **Unified KV（统一键值面板）**：同屏查看与修改 `SharedPreferences`、**Jetpack Preferences DataStore** 与 **Tencent MMKV**。
 5. **Sandbox Files（沙盒文件）**：安全浏览 `filesDir` / `cacheDir` / `externalFilesDir`，支持拖拽上传二进制测试文件、下载导出与文本/Hex 预览。
 6. **UI Hierarchy Wireframe（UI 语义线框图）**：交互式可视化线框图，融合传统 Android `View` 树与 **Jetpack Compose Semantics**（`testTag`、屏幕坐标、文本与可交互状态）。
-7. **Single-PID Logs & Crash（单进程日志与崩溃）**：按当前 PID 隔离的无噪音实时日志流（支持级别/Tag 过滤）与上次未捕获崩溃堆栈留存。
+7. **Single-PID Logs & Crash Forensics（单进程日志与崩溃取证）**：按当前 PID 隔离的无噪音实时日志流，以及跨进程留存的崩溃堆栈、崩溃前尾部日志与失败 HTTP 请求现场。
+
+---
+
+## 跨崩溃现场取证（Crash-Surviving Forensics）
+
+> *“App 崩溃退出后进程都没了，AI 怎么拉取刚刚崩溃那一刻的报错和最近一次失败的 OkHttp 请求？”*
+
+DroidMCP 在进程彻底退出前将关键排障现场落盘至 `cacheDir`；App 下次拉起（配合 `droidmcp-bridge` 自动重连）后，AI 助手可瞬间还原完整崩溃链路：
+
+- **崩溃堆栈 + 崩溃前最后 20 条 PID 日志（`droidmcp_last_crash.json`）**：`CrashSnapshotStore` 链式挂载 `Thread.UncaughtExceptionHandler`（无条件透传给系统 / Crashlytics 处理器），同步持久化异常堆栈及崩溃前的**最后 20 条单进程日志**。调用 `logs_query_recent(includeLastCrash = true)` 即可一次拿到堆栈与上下文日志。
+- **最近 12 条脱敏失败 OkHttp 请求（`droidmcp_last_failed_network.json`）**：所有失败请求（HTTP `>= 400` 或网络 I/O 异常，已完成 `NetworkMasker` 脱敏且单条报文磁盘上限 `8 KB`）通过后台防抖落盘，并在**未捕获异常钩子内同步刷盘**（`< 3 ms`）——哪怕接口返回 `500`/`401` 后 1 ms 主线程立刻崩溃，请求现场也不会丢失。应用重启后，`network_list_recent(onlyErrors = true)` 与 `network_get_detail` 会自动回载这些记录并标注 `fromPreviousProcess: true` 与 `previousPid`。
+
+---
+
+## 常见问题（FAQ）：DroidMCP vs. 现有调试方案
+
+| 能力维度 | **DroidMCP** | Android Studio App Inspection | Android-Debug-Database | 外部 ADB 类 MCP |
+| :--- | :--- | :--- | :--- | :--- |
+| **原生 AI 编程助手 MCP（`/mcp`）** | 原生 Streamable HTTP + 自动重连 `droidmcp-bridge` | 不支持（仅限 IDE 图形界面） | 不支持 | 仅支持外部 `adb` 命令与慢速截屏 |
+| **进程内 OkHttp 报文与在线 Mock** | 完整脱敏请求/响应体 + 免重编实时注入 Mock 规则 | 仅只读查看，无 AI 接口与在线 Mock | 不支持 | 无法读取进程内 HTTP 报文 |
+| **SQLite / Room 与一键导出 `.db`** | 自动发现 + 加密/内存库 + 安全 SQL + `/api/v1/db/download` | Database Inspector（绑定 IDE） | 支持（但已停更 6 年+） | 依赖 Root 或 `run-as` Shell 拼接 |
+| **现代键值存储（SP / DataStore / MMKV）** | 三大引擎统一检索与原地读写 | 不支持 MMKV，视图割裂 | 仅 SharedPreferences | 不支持 |
+| **View + Compose 语义树** | 进程内 `< 8 ms` 融合抓取（`testTag`、坐标、文本） | Layout Inspector（连接较重） | 不支持 | 慢速 `uiautomator` XML / 截屏 |
+| **跨崩溃现场留存** | 重启后自动回载上次崩溃堆栈 + 前 20 条日志 + 最近 12 条失败请求 | 进程退出即断开，需人工翻 Logcat | 不支持 | 仅全系统噪音 Logcat |
+| **免 IDE 独立 Web 调试台** | 内嵌 `<= 180 KB` Gzip 单文件界面，浏览器直开 `localhost:18080` | 必须启动 Android Studio | 旧版浏览器页面 | 无 Web 界面 |
+| **Release 生产包体积开销** | `< 2 KB` R8 DEX 增量（`droidmcp-noop`，零三方传递依赖） | 仅 IDE 侧 | 仅 Debug（老旧 AGP 兼容差） | 外部工具 |
 
 ---
 

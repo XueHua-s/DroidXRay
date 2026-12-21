@@ -21,6 +21,13 @@ internal class NetworkRingBuffer(
     private val byId = HashMap<String, NetworkTransaction>()
     private var totalBytesUsed: Int = 0
 
+    @Volatile
+    private var onRecordListener: ((NetworkTransaction) -> Unit)? = null
+
+    internal fun setOnRecordListener(listener: ((NetworkTransaction) -> Unit)?) {
+        onRecordListener = listener
+    }
+
     internal fun record(transaction: NetworkTransaction) {
         val maxRecords = configProvider().maxNetworkRecords.coerceAtLeast(1)
         lock.write {
@@ -39,6 +46,7 @@ internal class NetworkRingBuffer(
                 totalBytesUsed = (totalBytesUsed - evicted.estimatedSizeBytes).coerceAtLeast(0)
             }
         }
+        onRecordListener?.invoke(transaction)
     }
 
     internal fun listRecent(

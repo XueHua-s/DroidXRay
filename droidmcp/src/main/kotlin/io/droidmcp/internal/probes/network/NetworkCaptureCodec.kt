@@ -120,12 +120,10 @@ internal object NetworkCaptureCodec {
             requestId = requestId,
             timestampMs = timestampMs,
             durationMs = durationMs,
-            mocked = mockRuleId != null,
             mockRuleId = mockRuleId,
             error = error,
             request = request,
             response = response,
-            estimatedSizeBytes = NetworkTransaction.estimateSizeBytes(request, response, error),
         )
 
     internal fun mediaOrStreamSkipReason(contentType: String?): String? {
