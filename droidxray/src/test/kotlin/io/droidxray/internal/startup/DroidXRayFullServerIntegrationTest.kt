@@ -643,7 +643,22 @@ class DroidXRayFullServerIntegrationTest {
         return String(out.toByteArray(), Charsets.ISO_8859_1)
     }
 
-    private fun allocateFreePort(): Int = ServerSocket(0).use { it.localPort }
+    private fun allocateFreePort(): Int {
+        repeat(64) {
+            val candidate = NEXT_INTEGRATION_PORT.getAndAdd(25)
+            val port = 30_100 + ((candidate - 30_100).mod(2_500))
+            val free =
+                runCatching {
+                    ServerSocket().use { probe ->
+                        probe.reuseAddress = true
+                        probe.bind(java.net.InetSocketAddress(port))
+                        true
+                    }
+                }.getOrDefault(false)
+            if (free) return port
+        }
+        return ServerSocket(0).use { it.localPort }
+    }
 
     private fun waitUntil(
         timeoutMs: Long = 3_000L,
@@ -667,6 +682,9 @@ class DroidXRayFullServerIntegrationTest {
     }
 
     private companion object {
+        val NEXT_INTEGRATION_PORT: java.util.concurrent.atomic.AtomicInteger =
+            java.util.concurrent.atomic
+                .AtomicInteger(30_100)
         val EXPECTED_14_TOOLS: Set<String> =
             setOf(
                 "app_get_overview",

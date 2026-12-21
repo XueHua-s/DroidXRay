@@ -213,9 +213,12 @@ internal class McpServerHost(
                 registrySubscription = registrySubscription,
             )
 
-        activeRuntime = runtime
+        // Publish boundPort and authToken BEFORE the volatile activeRuntime write so any caller
+        // observing isAlive() == true (DroidXRay.isRunning) is guaranteed by JMM happens-before
+        // to read the populated activePort and activeAuthToken rather than UNBOUND_PORT (-1).
         actualBoundPort = socket.localPort
         authToken = resolvedToken
+        activeRuntime = runtime
         sseHub.startKeepAlive()
 
         runtime.acceptFuture =

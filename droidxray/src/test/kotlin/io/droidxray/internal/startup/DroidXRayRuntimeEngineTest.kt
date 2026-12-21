@@ -23,11 +23,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
@@ -35,7 +37,26 @@ class DroidXRayRuntimeEngineTest {
     @get:Rule
     val tempFolder: TemporaryFolder = TemporaryFolder()
 
-    private fun allocateFreePort(): Int = ServerSocket(0).use { it.localPort }
+    // Allocate outside Linux's net.ipv4.ip_local_port_range (32768..60999) so concurrent outbound
+    // client sockets in parallel test suites cannot grab the candidate port before bind.
+    private fun allocateFreePort(): Int {
+        repeat(64) {
+            val candidate = NEXT_PORT_CURSOR.getAndAdd(25)
+            val port = 22_000 + ((candidate - 22_000).mod(8_000))
+            val free =
+                runCatching {
+                    ServerSocket().use { probe ->
+                        probe.reuseAddress = true
+                        probe.bind(InetSocketAddress(port))
+                        true
+                    }
+                }.getOrDefault(false)
+            if (free) {
+                return port
+            }
+        }
+        return ServerSocket(0).use { it.localPort }
+    }
 
     private fun fakeEnvironment(cacheDir: File): DroidXRayRuntimeEngine.RuntimeEnvironment =
         object : DroidXRayRuntimeEngine.RuntimeEnvironment {
@@ -123,7 +144,10 @@ class DroidXRayRuntimeEngineTest {
             engine.registerSqliteDatabase("cipher_db", Any())
 
             endOfFrameTask!!.invoke()
-            assertTrue("Expected server to start on background IO thread", waitUntil { engine.isRunning })
+            assertTrue(
+                "Expected server to start and emit banner on background IO thread",
+                waitUntil { engine.isRunning && banners.size == 1 },
+            )
             assertEquals(configuredPort, engine.activePort)
             assertEquals(1, banners.size)
             assertEquals("0.0.0.0", banners.first().host)
@@ -298,5 +322,9 @@ class DroidXRayRuntimeEngineTest {
             ioExec.shutdownNow()
             Thread.setDefaultUncaughtExceptionHandler(originalHandler)
         }
+    }
+
+    private companion object {
+        val NEXT_PORT_CURSOR: AtomicInteger = AtomicInteger(22_100)
     }
 }
