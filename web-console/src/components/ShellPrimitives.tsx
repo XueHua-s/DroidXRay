@@ -1,8 +1,11 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useId, useRef, useState } from "preact/hooks";
+import { useEffect, useId, useMemo, useRef, useState } from "preact/hooks";
 import { useI18n } from "../i18n";
 import { copyTextToClipboard, type McpTruncatedEnvelope, tryPrettyJson } from "../transport";
 import { IconAlert, IconCheck, IconCopy, IconX } from "./Icons";
+import { JSON_HIGHLIGHT_MAX_LENGTH, JSON_TOKEN_CLASSES, tokenizeJson } from "./jsonHighlight";
+
+const openModalStack: symbol[] = [];
 
 export type BadgeTone =
   | "neutral"
@@ -189,13 +192,22 @@ export function Modal({
     if (!open) {
       return;
     }
+    const modalToken = Symbol("modal");
+    openModalStack.push(modalToken);
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && openModalStack[openModalStack.length - 1] === modalToken) {
+        e.stopPropagation();
         onClose();
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      const idx = openModalStack.lastIndexOf(modalToken);
+      if (idx !== -1) {
+        openModalStack.splice(idx, 1);
+      }
+    };
   }, [open, onClose]);
 
   if (!open) {
@@ -350,27 +362,80 @@ export function ConfirmModal({
 export function JsonCodeBlock({
   text,
   maxHeight = "max-h-96",
+  fillHeight = false,
 }: {
   text: string | null | undefined;
   maxHeight?: string;
+  fillHeight?: boolean;
 }) {
   const { t } = useI18n();
+  const [rawMode, setRawMode] = useState(false);
+
+  const { formatted, isJson } = useMemo(() => tryPrettyJson(text), [text]);
+  const display = !text ? "" : isJson && !rawMode ? formatted : text;
+  const tokens = useMemo(
+    () => (isJson && display.length <= JSON_HIGHLIGHT_MAX_LENGTH ? tokenizeJson(display) : null),
+    [isJson, display],
+  );
+
   if (!text) {
     return <div class="font-mono-tabular text-[11px] dm-text-muted">{t("common.empty")}</div>;
   }
-  const { formatted, isJson } = tryPrettyJson(text);
+
+  const flexFill = fillHeight || maxHeight.includes("flex-1");
+
   return (
-    <div class="relative">
-      <div class="mb-1.5 flex items-center justify-between">
+    <div class={`relative ${flexFill ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+      <div class="mb-1.5 flex shrink-0 items-center justify-between gap-2">
         <span class="font-mono-tabular text-[10px] uppercase tracking-wider dm-text-muted">
-          {isJson ? t("common.jsonPretty") : t("common.rawText")}
+          {isJson ? (rawMode ? "JSON" : t("common.jsonPretty")) : t("common.rawText")}
         </span>
-        <CopyButton text={formatted} />
+        <div class="flex items-center gap-1.5">
+          {isJson && (
+            <fieldset class="dm-segmented" aria-label="JSON view mode">
+              <button
+                type="button"
+                aria-pressed={!rawMode}
+                onClick={() => setRawMode(false)}
+                class={`rounded-[4px] px-2 py-0.5 font-mono-tabular text-[10px] font-medium transition ${
+                  !rawMode
+                    ? "bg-[var(--dm-surface)] dm-text shadow-[var(--dm-shadow-sm)]"
+                    : "dm-text-muted hover:text-[var(--dm-text)]"
+                }`}
+              >
+                {t("jsonEditor.pretty")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={rawMode}
+                onClick={() => setRawMode(true)}
+                class={`rounded-[4px] px-2 py-0.5 font-mono-tabular text-[10px] font-medium transition ${
+                  rawMode
+                    ? "bg-[var(--dm-surface)] dm-text shadow-[var(--dm-shadow-sm)]"
+                    : "dm-text-muted hover:text-[var(--dm-text)]"
+                }`}
+              >
+                {t("jsonEditor.raw")}
+              </button>
+            </fieldset>
+          )}
+          <CopyButton text={display} />
+        </div>
       </div>
       <pre
-        class={`dm-code ${maxHeight} overflow-auto p-3 font-mono-tabular text-[11px] leading-relaxed whitespace-pre-wrap break-all`}
+        class={`dm-code ${flexFill ? "min-h-0 flex-1" : maxHeight} overflow-auto p-3 font-mono-tabular text-[11px] leading-relaxed whitespace-pre-wrap break-all`}
       >
-        {formatted}
+        {tokens
+          ? tokens.map((tok) =>
+              tok.type === "whitespace" ? (
+                tok.value
+              ) : (
+                <span key={tok.offset} class={JSON_TOKEN_CLASSES[tok.type]}>
+                  {tok.value}
+                </span>
+              ),
+            )
+          : display}
       </pre>
     </div>
   );

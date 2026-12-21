@@ -53,6 +53,16 @@
   --dm-neutral-text: #52525b;
   --dm-neutral-dot: #71717a;
 
+  --dm-json-key: #1e40af;
+  --dm-json-string: #047857;
+  --dm-json-number: #b45309;
+  --dm-json-boolean: #6d28d9;
+  --dm-json-null: #be123c;
+  --dm-json-punct: #52525b;
+  --dm-json-error-bg: rgba(220, 38, 38, 0.14);
+  --dm-json-error-text: #b91c1c;
+  --dm-json-selection: rgba(37, 99, 235, 0.2);
+
   --dm-backdrop: rgba(9, 9, 11, 0.35);
   --dm-scroll-thumb: #d4d4d8;
   --dm-scroll-thumb-hover: #a1a1aa;
@@ -115,6 +125,16 @@ html.dark {
   --dm-neutral-border: #27272a;
   --dm-neutral-text: #a1a1aa;
   --dm-neutral-dot: #71717a;
+
+  --dm-json-key: #93c5fd;
+  --dm-json-string: #6ee7b7;
+  --dm-json-number: #fcd34d;
+  --dm-json-boolean: #c4b5fd;
+  --dm-json-null: #fda4af;
+  --dm-json-punct: #94a3b8;
+  --dm-json-error-bg: rgba(239, 68, 68, 0.22);
+  --dm-json-error-text: #fca5a5;
+  --dm-json-selection: rgba(96, 165, 250, 0.26);
 
   --dm-backdrop: rgba(0, 0, 0, 0.62);
   --dm-scroll-thumb: #2e2e35;

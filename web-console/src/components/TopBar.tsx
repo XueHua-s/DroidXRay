@@ -7,7 +7,6 @@ import {
   IconChevronDown,
   IconGlobe,
   IconLock,
-  IconMonitor,
   IconMoon,
   IconRefresh,
   IconSparkles,
@@ -43,7 +42,6 @@ const CONNECTION_META: Record<
 const THEME_MODES: readonly { id: ThemeMode; labelKey: TranslationKey }[] = [
   { id: "light", labelKey: "theme.light" },
   { id: "dark", labelKey: "theme.dark" },
-  { id: "system", labelKey: "theme.system" },
 ];
 
 export function TopBar({
@@ -133,7 +131,7 @@ export function TopBar({
           <span class="hidden lg:inline">{t(statusMeta.labelKey)}</span>
         </span>
 
-        {/* Theme Switcher: Light / Dark / System */}
+        {/* Theme Switcher: Light / Dark */}
         <fieldset class="dm-segmented" aria-label={t("theme.label")}>
           {THEME_MODES.map((item) => {
             const active = mode === item.id;
@@ -152,13 +150,7 @@ export function TopBar({
                     : "dm-text-muted hover:text-[var(--dm-text)]"
                 }`}
               >
-                {item.id === "light" ? (
-                  <IconSun size={13} />
-                ) : item.id === "dark" ? (
-                  <IconMoon size={13} />
-                ) : (
-                  <IconMonitor size={13} />
-                )}
+                {item.id === "light" ? <IconSun size={13} /> : <IconMoon size={13} />}
               </button>
             );
           })}
