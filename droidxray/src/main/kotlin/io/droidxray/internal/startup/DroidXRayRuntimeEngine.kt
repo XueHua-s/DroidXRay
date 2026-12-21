@@ -2,13 +2,8 @@ package io.droidxray.internal.startup
 
 import android.os.Process
 import io.droidxray.DroidXRayConfig
-import io.droidxray.internal.console.ConsoleDbDownloadHandler
-import io.droidxray.internal.console.ConsoleFilesHttpHandler
-import io.droidxray.internal.console.ConsoleUiScreenshotHandler
 import io.droidxray.internal.mcp.McpTool
 import io.droidxray.internal.mcp.McpToolRegistry
-import io.droidxray.internal.mcp.McpToolResult
-import io.droidxray.internal.probes.files.FilesProbeModule
 import io.droidxray.internal.probes.files.SandboxRootsProvider
 import io.droidxray.internal.probes.kv.KvProbeModule
 import io.droidxray.internal.probes.logcat.CrashSnapshotStore
@@ -16,15 +11,14 @@ import io.droidxray.internal.probes.logcat.LogEntry
 import io.droidxray.internal.probes.logcat.LogRingBuffer
 import io.droidxray.internal.probes.logcat.LogcatLineSource
 import io.droidxray.internal.probes.logcat.LogcatReader
-import io.droidxray.internal.probes.logcat.LogsQueryRecentTool
 import io.droidxray.internal.probes.network.NetworkProbeModule
 import io.droidxray.internal.probes.overview.AppOverviewSnapshot
-import io.droidxray.internal.probes.overview.AppOverviewTool
 import io.droidxray.internal.probes.overview.OverviewRuntimeState
 import io.droidxray.internal.probes.sqlite.SqliteProbeModule
 import io.droidxray.internal.probes.ui.UiProbeModule
 import io.droidxray.internal.probes.ui.UiScreenshotPayload
 import io.droidxray.internal.server.ConsoleAssetSource
+import io.droidxray.internal.server.ConsoleHttpHandlers
 import io.droidxray.internal.server.McpServerConfig
 import io.droidxray.internal.server.McpServerHost
 import io.droidxray.internal.util.DroidXRayDispatchers
@@ -34,11 +28,17 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 
 /**
- * Platform-independent runtime coordinator wiring public DroidXRay facades to [McpServerHost],
- * [McpToolRegistry], [LogRingBuffer], [CrashSnapshotStore], [LogcatReader], and built-in probes.
+ * Platform-independent runtime lifecycle engine coordinating [McpServerHost], [McpToolRegistry],
+ * [LogRingBuffer], [CrashSnapshotStore], [LogcatReader], and [BuiltInProbeAssembler].
  *
- * Threading invariant: [stateLock] protects only in-memory desired state and is never held across
- * I/O; [ioLock] is acquired exclusively on [ioExecutor] to serialize socket/logcat lifecycle work.
+ * Concurrency & lock-ordering invariants:
+ * 1. [stateLock] guards ONLY in-memory desired state (`currentConfig`, `activeEnvironment`,
+ *    `shouldBeRunning`, `stateGeneration`) and is NEVER held across socket, file, or subprocess I/O
+ *    so caller threads (`Application.onCreate`, `stop()`) never block.
+ * 2. [ioLock] is acquired exclusively on [ioExecutor] to serialize server/logcat/crash lifecycle work.
+ * 3. Strict lock order: `ioLock -> stateLock` (never acquire `ioLock` while holding `stateLock`).
+ * 4. Monotonic [stateGeneration] ensures a queued async `teardownOnIo(stopGen)` is ignored if a
+ *    newer `start()` has already incremented `stateGeneration` before teardown executes.
  */
 internal class DroidXRayRuntimeEngine(
     private val serverHost: McpServerHost = McpServerHost(DroidXRayDispatchers.shared),
@@ -107,6 +107,19 @@ internal class DroidXRayRuntimeEngine(
             eventPublisher = { topic, payload -> serverHost.publishConsoleEvent(topic, payload) },
         )
 
+    private val probeAssembler: BuiltInProbeAssembler =
+        BuiltInProbeAssembler(
+            toolRegistry = toolRegistry,
+            logRingBuffer = logRingBuffer,
+            networkProbeModule = networkProbeModule,
+            dataStores = dataStores,
+            sqliteDatabases = sqliteDatabases,
+            configProvider = { currentConfig },
+            activePortProvider = { activePort },
+            foregroundActivityNameProvider = foregroundActivityNameProvider,
+            pidProvider = pidProvider,
+        )
+
     @Volatile
     private var activeEnvironment: RuntimeEnvironment? = null
 
@@ -115,9 +128,6 @@ internal class DroidXRayRuntimeEngine(
 
     @Volatile
     private var logcatReader: LogcatReader? = null
-
-    private var boundToolsEnvironment: RuntimeEnvironment? = null
-    private var boundToolsCrashStore: CrashSnapshotStore? = null
 
     @Volatile
     private var shouldBeRunning: Boolean = false
@@ -193,28 +203,7 @@ internal class DroidXRayRuntimeEngine(
         inputJsonSchema: String,
         handler: suspend (argumentsJson: String) -> String,
     ) {
-        val tool =
-            McpTool.fromSchemaJson(
-                name = name,
-                description = description,
-                inputSchemaJson = inputJsonSchema,
-                handler = { arguments ->
-                    val outcome =
-                        SafeCatcher.runSuspendIsolated {
-                            handler(arguments.toString())
-                        }
-                    outcome.fold(
-                        onSuccess = { output -> McpToolResult.success(output) },
-                        onFailure = { err ->
-                            McpToolResult.error(
-                                code = "ERR_CUSTOM_TOOL_FAILED",
-                                message = "Custom tool '$name' failed",
-                                detail = err.message ?: err.javaClass.simpleName,
-                            )
-                        },
-                    )
-                },
-            )
+        val tool = McpTool.fromCustomSuspendHandler(name, description, inputJsonSchema, handler)
         toolRegistry.registerCustom(tool)
     }
 
@@ -280,56 +269,51 @@ internal class DroidXRayRuntimeEngine(
             networkProbeModule.attachDiskJournal(env.cacheDir, pidProvider(), ioExecutor)
             val crashStore = ensureCrashStoreLocked(env.cacheDir)
             ensureLogcatReaderLocked()
-            ensureBuiltInToolsLocked(env, crashStore)
-            val filesHandler = ConsoleFilesHttpHandler(env.sandboxRootsProvider)
-            val dbDownloadHandler = ConsoleDbDownloadHandler(env.databaseFileResolver)
-            val uiScreenshotHandler = ConsoleUiScreenshotHandler(env.captureUiScreenshot)
+            probeAssembler.ensureRegistered(env, crashStore)
+            val consoleHandlers = probeAssembler.createConsoleHandlers(env)
 
-            val existingConfig = serverHost.currentConfig
-            val configChanged =
-                existingConfig != null &&
-                    (
-                        existingConfig.port != desired.port ||
-                            existingConfig.allowLanAccess != desired.allowLanAccess ||
-                            existingConfig.maxMcpResponseBytes != desired.maxMcpResponseBytes
-                    )
-
-            val boundPort =
-                when {
-                    !serverHost.isAlive() && existingConfig == null ->
-                        serverHost.start(
-                            desired,
-                            env.assetSource,
-                            toolRegistry,
-                            filesHandler,
-                            dbDownloadHandler,
-                            uiScreenshotHandler,
-                        )
-                    configChanged ->
-                        serverHost.restart(
-                            desired,
-                            env.assetSource,
-                            toolRegistry,
-                            filesHandler,
-                            dbDownloadHandler,
-                            uiScreenshotHandler,
-                        )
-                    !serverHost.isAlive() ->
-                        // Self-heal without overriding existing config so McpServerHost preserves LAN token.
-                        serverHost.restart(
-                            config = null,
-                            assetSource = env.assetSource,
-                            registry = toolRegistry,
-                            filesHandler = filesHandler,
-                            dbDownloadHandler = dbDownloadHandler,
-                            uiScreenshotHandler = uiScreenshotHandler,
-                        )
-                    else -> McpServerHost.UNBOUND_PORT
-                }
-
+            val boundPort = reconcileServerHostLocked(env, desired, consoleHandlers)
             if (boundPort != McpServerHost.UNBOUND_PORT) {
                 emitBanner(desired, boundPort)
             }
+        }
+    }
+
+    private fun reconcileServerHostLocked(
+        env: RuntimeEnvironment,
+        desired: McpServerConfig,
+        handlers: ConsoleHttpHandlers,
+    ): Int {
+        val existingConfig = serverHost.currentConfig
+        val configChanged =
+            existingConfig != null &&
+                (
+                    existingConfig.port != desired.port ||
+                        existingConfig.allowLanAccess != desired.allowLanAccess ||
+                        existingConfig.maxMcpResponseBytes != desired.maxMcpResponseBytes
+                )
+
+        return when {
+            !serverHost.isAlive() && existingConfig == null ->
+                serverHost.start(
+                    config = desired,
+                    assetSource = env.assetSource,
+                    registry = toolRegistry,
+                    filesHandler = handlers.files,
+                    dbDownloadHandler = handlers.dbDownload,
+                    uiScreenshotHandler = handlers.uiScreenshot,
+                )
+            configChanged || !serverHost.isAlive() ->
+                // Pass config = null on self-heal so McpServerHost preserves the active LAN token.
+                serverHost.restart(
+                    config = if (configChanged) desired else null,
+                    assetSource = env.assetSource,
+                    registry = toolRegistry,
+                    filesHandler = handlers.files,
+                    dbDownloadHandler = handlers.dbDownload,
+                    uiScreenshotHandler = handlers.uiScreenshot,
+                )
+            else -> McpServerHost.UNBOUND_PORT
         }
     }
 
@@ -347,8 +331,7 @@ internal class DroidXRayRuntimeEngine(
             logcatReader = null
             crashSnapshotStore?.uninstall()
             crashSnapshotStore = null
-            boundToolsEnvironment = null
-            boundToolsCrashStore = null
+            probeAssembler.reset()
             logRingBuffer.clear()
             networkProbeModule.clear(clearDisk = false)
         }
@@ -384,78 +367,14 @@ internal class DroidXRayRuntimeEngine(
             serverHost.publishConsoleEvent("log_error", entry.toJson())
         }
         val reader =
-            if (logcatSourceFactory != null) {
-                LogcatReader(
-                    targetPid = pidProvider(),
-                    ringBuffer = logRingBuffer,
-                    sourceFactory = logcatSourceFactory,
-                    onErrorEntry = errorForwarder,
-                )
-            } else {
-                LogcatReader(
-                    targetPid = pidProvider(),
-                    ringBuffer = logRingBuffer,
-                    onErrorEntry = errorForwarder,
-                )
-            }
+            LogcatReader(
+                targetPid = pidProvider(),
+                ringBuffer = logRingBuffer,
+                sourceFactory = logcatSourceFactory ?: LogcatReader.DEFAULT_SOURCE_FACTORY,
+                onErrorEntry = errorForwarder,
+            )
         reader.start()
         logcatReader = reader
-    }
-
-    private fun ensureBuiltInToolsLocked(
-        environment: RuntimeEnvironment,
-        crashStore: CrashSnapshotStore,
-    ) {
-        if (boundToolsEnvironment === environment && boundToolsCrashStore === crashStore) {
-            return
-        }
-        val sqliteProbeModule = environment.createSqliteProbeModule { sqliteDatabases.toMap() }
-        val kvProbeModule = environment.createKvProbeModule { dataStores.toMap() }
-        val filesProbeModule = FilesProbeModule(environment.sandboxRootsProvider)
-        val uiProbeModule = environment.createUiProbeModule()
-
-        val overviewTool =
-            AppOverviewTool {
-                val cfg = currentConfig
-                val state =
-                    OverviewRuntimeState(
-                        foregroundActivityName = foregroundActivityNameProvider(),
-                        activePort = activePort,
-                        allowLanAccess = cfg.allowLanAccess,
-                        lastCrash = crashStore.readLastCrash(),
-                        registeredToolNames = toolRegistry.listTools().mapTo(linkedSetOf()) { it.name },
-                        registeredDataStoreNames = dataStores.keys.toList(),
-                        registeredSqliteNames = sqliteDatabases.keys.toList(),
-                        isOkHttpAttached = networkProbeModule.isAttached(),
-                        discoveredMmkvStoreNames = kvProbeModule.discoverMmkvStoreNames(),
-                    )
-                environment.collectOverview(state)
-            }.toMcpTool()
-
-        val logsTool =
-            LogsQueryRecentTool(
-                ringBuffer = logRingBuffer,
-                crashSnapshotStore = crashStore,
-                pidProvider = pidProvider,
-            ).toMcpTool()
-
-        val builtInTools =
-            buildList(BUILT_IN_TOOL_COUNT) {
-                add(overviewTool)
-                add(logsTool)
-                addAll(networkProbeModule.tools())
-                addAll(sqliteProbeModule.tools())
-                addAll(kvProbeModule.tools())
-                addAll(filesProbeModule.tools())
-                addAll(uiProbeModule.tools())
-            }
-        toolRegistry.registerBuiltIns(builtInTools)
-        boundToolsEnvironment = environment
-        boundToolsCrashStore = crashStore
-    }
-
-    private companion object {
-        private const val BUILT_IN_TOOL_COUNT: Int = 14
     }
 
     private fun emitBanner(

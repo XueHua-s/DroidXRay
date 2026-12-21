@@ -159,12 +159,17 @@ class NetworkFailureDiskJournalTest {
                 )
             }
 
-            // Wait for debounced async write to land without calling flushPendingDiskJournalSync().
+            // Wait for all debounced async flush passes (including any stillDirty re-schedule)
+            // to land without calling flushPendingDiskJournalSync().
             val journalFile = File(cacheDir, NetworkFailureDiskJournal.JOURNAL_FILE_NAME)
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3L)
-            while (System.nanoTime() < deadline && (!journalFile.isFile || journalFile.length() == 0L)) {
+            val isJournalSettled = {
+                journalFile.isFile && journalFile.length() > 0L && !module.hasPendingDiskJournalFlush()
+            }
+            while (System.nanoTime() < deadline && !isJournalSettled()) {
                 Thread.sleep(15)
             }
+            assertFalse("Async debounced flushes should have drained", module.hasPendingDiskJournalFlush())
             assertTrue("Async debounced write should persist journal", journalFile.isFile)
             assertTrue(
                 "Persisted journal must stay <= 200 KB (was ${journalFile.length()})",

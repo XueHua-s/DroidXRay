@@ -30,7 +30,7 @@ internal interface LogcatLineSource : Closeable {
 internal class LogcatReader(
     private val targetPid: Int,
     private val ringBuffer: LogRingBuffer,
-    private val sourceFactory: (pid: Int) -> LogcatLineSource? = { pid -> openSystemLogcat(pid) },
+    private val sourceFactory: (pid: Int) -> LogcatLineSource? = DEFAULT_SOURCE_FACTORY,
     private val onErrorEntry: ((LogEntry) -> Unit)? = null,
 ) {
     private val running = AtomicBoolean(false)
@@ -146,6 +146,7 @@ internal class LogcatReader(
 
     companion object {
         private const val INITIAL_TAIL_LINES: String = "200"
+        internal val DEFAULT_SOURCE_FACTORY: (Int) -> LogcatLineSource? = ::openSystemLogcat
 
         internal fun buildLogcatCommand(
             pid: Int,

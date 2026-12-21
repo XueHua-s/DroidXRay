@@ -28,6 +28,7 @@ internal class NetworkFailureDiskJournal(
     private val clockMs: () -> Long = { System.currentTimeMillis() },
 ) {
     internal val journalFile: File = File(cacheDir, JOURNAL_FILE_NAME)
+    private val tempJournalFile: File = File(cacheDir, "$JOURNAL_FILE_NAME.tmp")
 
     private val stateLock = Any()
     private val writeLock = Any()
@@ -70,6 +71,15 @@ internal class NetworkFailureDiskJournal(
     }
 
     /**
+     * Reports whether any recorded error transaction has not yet completed disk persistence or
+     * has a debounced flush task still scheduled on [ioExecutor].
+     */
+    internal fun hasPendingFlush(): Boolean {
+        val dirty = synchronized(stateLock) { pendingVersion > flushedVersion }
+        return dirty || writeScheduled.get()
+    }
+
+    /**
      * Loads previously persisted failed transactions from [journalFile] and tags each record
      * with `fromPreviousProcess = true` and `previousPid = savedPid`.
      */
@@ -104,6 +114,9 @@ internal class NetworkFailureDiskJournal(
             synchronized(writeLock) {
                 if (journalFile.exists()) {
                     journalFile.delete()
+                }
+                if (tempJournalFile.exists()) {
+                    tempJournalFile.delete()
                 }
             }
         }
@@ -258,10 +271,24 @@ internal class NetworkFailureDiskJournal(
         if (parent != null && !parent.exists()) {
             parent.mkdirs()
         }
+        // Write to a sibling temp file and atomically swap into place so concurrent readers or
+        // mid-flush process crashes never observe a truncated or 0-byte JSON journal.
+        FileOutputStream(tempJournalFile, false).use { output ->
+            output.write(payload)
+            output.flush()
+        }
+        if (tempJournalFile.renameTo(journalFile)) {
+            return
+        }
+        if (journalFile.exists() && journalFile.delete() && tempJournalFile.renameTo(journalFile)) {
+            return
+        }
+        // Final fallback for filesystems where renameTo fails across existing targets.
         FileOutputStream(journalFile, false).use { output ->
             output.write(payload)
             output.flush()
         }
+        SafeCatcher.runIsolated { tempJournalFile.delete() }
     }
 
     private fun capBody(raw: String?): String? {
