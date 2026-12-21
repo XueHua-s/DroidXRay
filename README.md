@@ -8,7 +8,7 @@
 
 <p>No more guessing bugs from slow screenshots and noisy system logs. Add one line to your Debug build to inspect failed API calls, mock responses without rebuilding, view and edit local databases &amp; storage, and see the live phone screen &amp; UI layout — no root, near-zero Release size.</p>
 
-<p><a href="#what-can-it-do">What Can It Do</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="#feature-overview">Feature Overview</a> · <a href="#how-is-it-different">Comparison</a> · <a href="#is-it-safe-for-my-app--release-builds">Safety &amp; Release Size</a> · <a href="./docs/README.md">Architecture Docs</a> · <a href="./docs/releasing.md">Release Guide</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
+<p><a href="#what-can-it-do">What Can It Do</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm package</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#feature-overview">Feature Overview</a> · <a href="#how-is-it-different">Comparison</a> · <a href="#is-it-safe-for-my-app--release-builds">Safety &amp; Release Size</a> · <a href="./docs/README.md">Architecture Docs</a> · <a href="./docs/releasing.md">Release Guide</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
 
 <p><a href="./README.zh-CN.md">简体中文</a> · <a href="./README.md">English</a></p>
 
@@ -47,7 +47,7 @@ When building web apps, AI coding assistants can look straight at browser DevToo
 
 ### Step 1: Add two lines to `app/build.gradle.kts`
 
-**No initialization code needed** — install and launch your Debug build, and database browsing, SP/MMKV storage, app files, app logs, and live screen + UI layout inspection start automatically:
+Requires **Android 6.0+ (`API 23+`)** and **Kotlin `2.0+`**. **No initialization code needed** — install and launch your Debug build, and database browsing, SP/MMKV storage, app files, app logs, and live screen + UI layout inspection start automatically:
 
 ```kotlin
 dependencies {
@@ -55,6 +55,8 @@ dependencies {
     releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.0")
 }
 ```
+
+*(Want to pull the latest `main` build directly from GitHub via JitPack instead — or while Maven Central mirrors sync? Add `maven("https://jitpack.io")` to `repositories` in `settings.gradle.kts`, then use `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` and `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT`.)*
 
 Want **OkHttp network capture & live API mocking** too? Add one interceptor line to your `OkHttpClient` (it becomes a no-op in Release builds):
 
@@ -69,13 +71,14 @@ val okHttpClient = OkHttpClient.Builder()
 **Option A — Open the visual dashboard in your browser (`http://localhost:18080`):**
 
 ```bash
+adb logcat -d -s DroidXRay   # Optional: check bound port (default 18080, auto-steps 18081..18099 if busy)
 adb forward tcp:18080 tcp:18080
 # Then open http://localhost:18080 in any desktop browser
 ```
 
 **Option B — Connect Claude Code, Cursor, Windsurf, or Codex:**
 
-Use [`droidxray-mcp-bridge`](./tools/mcp-stdio-bridge) (`Node.js >= 22.12`) via `npx` — it **runs `adb forward` automatically** and reconnects seamlessly whenever your app restarts, crashes, or reinstalls:
+Use [`droidxray-mcp-bridge` on npm](https://www.npmjs.com/package/droidxray-mcp-bridge) ([CLI docs](./tools/mcp-stdio-bridge), `Node.js >= 22.12`) via `npx` — it **runs `adb forward` automatically** and reconnects seamlessly whenever your app restarts, crashes, or reinstalls:
 
 ```bash
 claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
@@ -94,7 +97,7 @@ For **Cursor**, **Windsurf**, or **Claude Desktop**, paste this into `mcp.json`:
 }
 ```
 
-*(Prefer connecting without `npx`? Run `adb forward tcp:18080 tcp:18080` once, then connect directly over HTTP: `claude mcp add --transport http droidxray http://localhost:18080/mcp`.)*
+*(Prefer connecting without `npx` or running Node 18/20? Run `adb forward tcp:18080 tcp:18080` once, then connect directly over HTTP: `claude mcp add --transport http droidxray http://localhost:18080/mcp`, or set `"url": "http://localhost:18080/mcp"` in Cursor's `mcp.json`.)*
 
 ### Step 3 (Optional): DataStore, encrypted DBs & multi-device setup
 
@@ -108,9 +111,10 @@ DroidXRayDataStore.register("user_prefs", context.userPreferencesDataStore)     
 DroidXRaySqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase) // Encrypted or in-memory Room DB
 DroidXRay.configure { allowLanAccess = false; redactHeaders("X-Api-Key"); redactJsonKeys("secret") }
 DroidXRay.registerCustomTool("app_switch_env", "Switch staging/prod env") { """{"ok":true}""" }
+// If your AndroidManifest removes androidx.startup.InitializationProvider, call DroidXRay.start(this) in Application.onCreate()
 ```
 
-Target a specific phone/emulator when multiple devices are plugged in (`--serial`), or connect over Wi-Fi when `allowLanAccess = true` (`--token`):
+Target a specific phone/emulator when multiple devices are plugged in (`--serial`), or connect over Wi-Fi when `allowLanAccess = true` (run `adb logcat -s DroidXRay` to view the bound port and one-time `--token`):
 
 ```bash
 npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp --serial emulator-5554
@@ -175,7 +179,7 @@ Vote with **👍** on [GitHub Issues](https://github.com/XueHua-s/DroidXRay/issu
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **More docs:** [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md)
+- **More docs:** [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## License
 

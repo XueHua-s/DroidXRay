@@ -8,7 +8,7 @@
 
 <p>不用再靠慢吞吞的截屏和刷屏日志猜 Bug。加一行依赖启动 Debug 包，就能直接看接口报错、在线改接口返回（不用重新编译）、查改本地数据库与缓存、实时看手机画面和布局 —— 免 Root，正式包几乎零体积。</p>
 
-<p><a href="#它能帮你做什么">能做什么</a> · <strong><a href="#30-秒快速上手">30 秒快速上手</a></strong> · <a href="#功能一览">功能一览</a> · <a href="#和其他调试工具什么区别">工具对比</a> · <a href="#会不会影响正式包拖慢-app-或泄露数据">安全性与体积</a> · <a href="./docs/README.md">架构文档</a> · <a href="./docs/releasing.md">发布指南</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
+<p><a href="#它能帮你做什么">能做什么</a> · <strong><a href="#30-秒快速上手">30 秒快速上手</a></strong> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm 包</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#功能一览">功能一览</a> · <a href="#和其他调试工具什么区别">工具对比</a> · <a href="#会不会影响正式包拖慢-app-或泄露数据">安全性与体积</a> · <a href="./docs/README.md">架构文档</a> · <a href="./docs/releasing.md">发布指南</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
 
 <p><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
 
@@ -47,7 +47,7 @@
 
 ### 第一步：加两行依赖
 
-在 `app/build.gradle.kts` 中加入依赖。**不用写任何初始化代码** —— 安装并打开 Debug 版 App 后，数据库、SP/MMKV 存储、沙盒文件、本应用日志和真机画面布局功能就会自动就绪：
+支持 **Android 6.0+（`API 23+`）** 与 **Kotlin `2.0+`**。在 `app/build.gradle.kts` 中加入依赖，**不用写任何初始化代码** —— 安装并打开 Debug 版 App 后，数据库、SP/MMKV 存储、沙盒文件、本应用日志和真机画面布局功能就会自动就绪：
 
 ```kotlin
 dependencies {
@@ -55,6 +55,8 @@ dependencies {
     releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.0")
 }
 ```
+
+*（想直接通过 JitPack 拉取 GitHub 最新 `main` 构建，或遇到 Maven Central 镜像同步延迟？在 `settings.gradle.kts` 的 `repositories` 中加上 `maven("https://jitpack.io")`，再改用 `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` 与 `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT` 即可。）*
 
 如果想同时开启 **OkHttp 网络抓包与在线改接口返回（Mock）**，给 `OkHttpClient` 加一行拦截器即可（正式包里会自动变成空操作）：
 
@@ -69,13 +71,14 @@ val okHttpClient = OkHttpClient.Builder()
 **方式 A — 自己在电脑浏览器里看面板（`http://localhost:18080`）：**
 
 ```bash
+adb logcat -d -s DroidXRay   # 可选：查看实际监听端口（默认 18080，被占用时自动顺延至 18081..18099）
 adb forward tcp:18080 tcp:18080
 # 然后用电脑浏览器直接打开 http://localhost:18080
 ```
 
 **方式 B — 连上 Claude Code、Cursor、Windsurf 或 Codex：**
 
-通过 npm 上的 [`droidxray-mcp-bridge`](./tools/mcp-stdio-bridge)（需 `Node.js >= 22.12`）一键接入 —— 它会**自动帮你执行 `adb forward`**，并且当 App 重新安装或崩溃重启后会自动重连，不用手动刷新：
+通过 [`droidxray-mcp-bridge`（npm 包）](https://www.npmjs.com/package/droidxray-mcp-bridge)（[参数说明](./tools/mcp-stdio-bridge)，需 `Node.js >= 22.12`）一键接入 —— 它会**自动帮你执行 `adb forward`**，并且当 App 重新安装或崩溃重启后会自动重连，不用手动刷新：
 
 ```bash
 claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
@@ -94,7 +97,7 @@ claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:1
 }
 ```
 
-*（不想用 `npx`？先执行一次 `adb forward tcp:18080 tcp:18080`，也可以直接用 HTTP 方式连：`claude mcp add --transport http droidxray http://localhost:18080/mcp`。）*
+*（不想用 `npx` 或本机是 Node 18/20？先执行一次 `adb forward tcp:18080 tcp:18080`，即可直接通过 HTTP 连接：`claude mcp add --transport http droidxray http://localhost:18080/mcp`，或在 Cursor 的 `mcp.json` 中配置 `"url": "http://localhost:18080/mcp"`。）*
 
 ### 第三步（可选）：更多进阶用法
 
@@ -108,9 +111,10 @@ DroidXRayDataStore.register("user_prefs", context.userPreferencesDataStore)     
 DroidXRaySqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase) // 注册加密数据库或内存数据库
 DroidXRay.configure { allowLanAccess = false; redactHeaders("X-Api-Key"); redactJsonKeys("secret") }
 DroidXRay.registerCustomTool("app_switch_env", "切换测试/预发环境") { """{"ok":true}""" }
+// 若项目在 AndroidManifest 中移除了 androidx.startup.InitializationProvider，在 Application.onCreate() 补一行 DroidXRay.start(this) 即可
 ```
 
-电脑插了多台手机/模拟器时可指定设备号（`--serial`），或开启局域网模式（`allowLanAccess = true`）后通过 Wi-Fi 口令连接（`--token`）：
+电脑插了多台手机/模拟器时可指定设备号（`--serial`），或开启局域网模式（`allowLanAccess = true`）后通过 Wi-Fi 口令连接（执行 `adb logcat -s DroidXRay` 查看实际端口与一次性 `--token` 口令）：
 
 ```bash
 npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp --serial emulator-5554
@@ -175,7 +179,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **更多文档：** [架构与设计文档（`docs/01`–`08`）](./docs/README.md) · [编码规范（AGENTS.md）](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md)
+- **更多文档：** [架构与设计文档（`docs/01`–`08`）](./docs/README.md) · [编码规范（AGENTS.md）](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## 开源许可证
 

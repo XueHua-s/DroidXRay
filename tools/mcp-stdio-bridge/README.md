@@ -56,7 +56,7 @@ Target a specific USB device or emulator when multiple devices are attached:
 }
 ```
 
-Connect over Wi-Fi / LAN when `DroidXRay.configure { allowLanAccess = true }` is enabled (`adb forward` is automatically skipped for non-loopback hosts):
+Connect over Wi-Fi / LAN when `DroidXRay.configure { allowLanAccess = true }` is enabled (`adb forward` is automatically skipped for non-loopback hosts; run `adb logcat -s DroidXRay` to inspect the active bound port `18080..18099` and copy the ephemeral LAN Bearer token):
 
 ```json
 {
@@ -83,7 +83,7 @@ CLI flags take precedence over environment variables (`CLI flags > env > default
 
 | Flag | Environment Variable | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `--url <url>` | `DROIDXRAY_URL` | `http://127.0.0.1:18080/mcp` | DroidXRay MCP Streamable HTTP endpoint (`http:` or `https:`). |
+| `--url <url>` | `DROIDXRAY_URL` | `http://127.0.0.1:18080/mcp` | DroidXRay MCP Streamable HTTP endpoint (`http:` or `https:`; check `adb logcat -s DroidXRay` if port `18080` auto-stepped to `18081..18099`). |
 | `--serial <serial>` | `ANDROID_SERIAL` | *(auto)* | Android device serial passed to `adb -s <serial>` when forwarding ports. |
 | `--token <token>` | `DROIDXRAY_TOKEN` | *(none)* | Optional `Authorization: Bearer <token>` header for non-loopback LAN sessions. |
 | `--no-adb` | `DROIDXRAY_NO_ADB=1` | `false` | Disable automatic `adb forward tcp:<port> tcp:<port>` on loopback targets. |
@@ -96,7 +96,7 @@ CLI flags take precedence over environment variables (`CLI flags > env > default
 
 - **Node.js**: `>= 22.12.0` (zero runtime npm dependencies)
 - **Android Platform Tools**: `adb` on `PATH` (or via `--adb-bin`) unless `--no-adb` or a non-loopback LAN `--url` is used
-- **Android App**: Debug build embedding `debugImplementation("io.github.xuehua-s:droidxray:<version>")`
+- **Android App**: Debug build (`Android 6.0+` / `API 23+`, `Kotlin 2.0+`) embedding `debugImplementation("io.github.xuehua-s:droidxray:<version>")`
 
 ## License
 
