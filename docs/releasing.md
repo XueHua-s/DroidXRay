@@ -23,7 +23,7 @@ The root workspace (`droidxray-monorepo`), `@droidxray/web-console` (already com
 
 ---
 
-## 2. Single-Place Maven Coordinates & Repository URL Configuration
+## 2. Single-Place Maven Coordinates, Namespace Ownership & Repository URL Configuration
 
 All Maven coordinates and POM repository metadata live in **[`gradle.properties`](../gradle.properties)** and flow automatically into [`DroidXRayMavenPublishPlugin.kt`](../build-logic/convention/src/main/kotlin/io/droidxray/buildlogic/DroidXRayMavenPublishPlugin.kt):
 
@@ -34,8 +34,17 @@ POM_URL=https://github.com/XueHua-s/DroidMCP
 POM_SCM_URL=https://github.com/XueHua-s/DroidMCP
 ```
 
-- `POM_SCM_CONNECTION` (`scm:git:git://...`) and `POM_SCM_DEV_CONNECTION` (`scm:git:ssh://git@...`) are derived automatically from `POM_SCM_URL` (and can also be overridden explicitly via `POM_SCM_CONNECTION` / `POM_SCM_DEV_CONNECTION`, `-P`, or `ORG_GRADLE_PROJECT_*`).
-- If the GitHub repository slug (for example, renaming `XueHua-s/DroidMCP` to `DroidXRay`) or Sonatype Central Portal namespace (`POM_GROUP_ID`) changes, update [`gradle.properties`](../gradle.properties) and the `"homepage"` / `"repository"` / `"bugs"` URLs in [`tools/mcp-stdio-bridge/package.json`](../tools/mcp-stdio-bridge/package.json) before cutting the release.
+- `POM_SCM_CONNECTION` (`scm:git:https://github.com/<owner>/<repo>.git`) and `POM_SCM_DEV_CONNECTION` (`scm:git:ssh://git@github.com/<owner>/<repo>.git`) are derived automatically from `POM_SCM_URL` (and can also be overridden explicitly via `POM_SCM_CONNECTION` / `POM_SCM_DEV_CONNECTION`, `-P`, or `ORG_GRADLE_PROJECT_*`).
+
+### Sonatype Central Portal Namespace Ownership (`io.github.droidxray` vs `io.github.xuehua-s`)
+
+> [!IMPORTANT]
+> Sonatype Central Portal enforces strict 1:1 ownership between `io.github.<owner>` Maven `groupId` namespaces and the corresponding GitHub user or organization (`https://github.com/<owner>`):
+>
+> - **`POM_GROUP_ID=io.github.droidxray`** requires verified ownership of the **`github.com/droidxray`** GitHub user/organization in Central Portal (`https://central.sonatype.com/publishing/namespaces`).
+> - **`POM_GROUP_ID=io.github.xuehua-s`** is the namespace automatically granted to GitHub owner **`github.com/XueHua-s`**. If publishing under `XueHua-s` without registering the `droidxray` GitHub org, update `POM_GROUP_ID=io.github.xuehua-s` in `gradle.properties` (and consumer docs) before cutting `v0.1.0`.
+> - **`@droidxray/mcp-stdio-bridge`** on npm similarly requires ownership of the **`@droidxray`** npm organization.
+> - **Repository rename / transfer checklist**: If `XueHua-s/DroidMCP` is renamed or transferred (for example, to `droidxray/DroidXRay` or `XueHua-s/DroidXRay`) before cutting immutable `v0.1.0`, update [`gradle.properties`](../gradle.properties) (`POM_URL`, `POM_SCM_URL`), [`tools/mcp-stdio-bridge/package.json`](../tools/mcp-stdio-bridge/package.json) (`homepage`, `repository`, `bugs`), repository variable `CANONICAL_REPOSITORY` (or the default slug in [`.github/workflows/release.yml`](../.github/workflows/release.yml)), and documentation links **before** pushing the release tag so immutable Maven POMs and npm provenance attestations record the canonical slug.
 
 ---
 
@@ -49,7 +58,7 @@ For target version `X.Y.Z` (or prerelease `X.Y.Z-alpha.1` / `X.Y.Z-beta.1` / `X.
 
 1. **[`gradle.properties`](../gradle.properties)** — update `VERSION_NAME=X.Y.Z`.
 2. **[`tools/mcp-stdio-bridge/package.json`](../tools/mcp-stdio-bridge/package.json)** — update `"version": "X.Y.Z"`.
-3. **[`tools/mcp-stdio-bridge/src/config.ts`](../tools/mcp-stdio-bridge/src/config.ts)** — update `BRIDGE_VERSION = "X.Y.Z"` (CI enforces `droidxray-bridge --version == package.json:version == gradle.properties:VERSION_NAME == git tag`).
+3. **[`tools/mcp-stdio-bridge/src/config.ts`](../tools/mcp-stdio-bridge/src/config.ts)** — update `BRIDGE_VERSION = "X.Y.Z"` (both `ci.yml` and `release.yml` enforce `droidxray-bridge --version == package.json:version == gradle.properties:VERSION_NAME`, plus `== git tag` on tag pushes).
 4. **`CHANGELOG.md`** — move `[Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD` (the release workflow extracts this exact section for the GitHub Release body).
 5. **`README.md` & `README.zh-CN.md`** — update quickstart version coordinates on stable releases.
 
@@ -62,13 +71,14 @@ pnpm install --frozen-lockfile
 # 2. Biome lint, TypeScript typecheck, Vite single-file build, and stdio-bridge tests
 pnpm check
 
-# 3. Inspect the exact npm tarball contents & size (~11 KB packed, zero runtime dependencies)
+# 3. Inspect the exact npm tarball contents & size (~12.6 KB packed, zero runtime dependencies)
 (cd tools/mcp-stdio-bridge && npm pack --dry-run)
 
 # 4. Enforce <= 500 LOC atomic file ceiling across all business source files
 python3 .agents/skills/atomic-development/scripts/check_file_lines.py
 
-# 5. Run Kotlin/Android tests, BCV .api parity, < 2 KB Release zero-footprint, local staging & POM purity
+# 5. Clean local staging & run Kotlin/Android tests, BCV .api parity, < 2 KB Release zero-footprint & POM purity
+rm -rf build/maven-staging
 ./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity
 ```
 
@@ -79,13 +89,13 @@ Confirm in the staging output (`build/maven-staging/`):
 
 ### Step 3: Commit, merge to `main`, and run a CI dry-run
 
-Commit the release preparation (`chore(release): prepare vX.Y.Z`) and land on `main`. Optionally run the **[Release workflow](../.github/workflows/release.yml)** via `workflow_dispatch` with `dry_run: true` (`gh workflow run release.yml -f dry_run=true`) to inspect the packaged workflow artifact (`droidxray-release-assets-<ver>`) and `SHA256SUMS.txt` before creating any Git tag.
+Commit the release preparation (`chore(release): prepare vX.Y.Z`) and land on `main`. Run the **[Release workflow](../.github/workflows/release.yml)** via `workflow_dispatch` with `dry_run: true` (`gh workflow run release.yml -f dry_run=true`) to inspect the packaged workflow artifact (`droidxray-release-assets-<ver>-<attempt>`) and `SHA256SUMS.txt` before creating any Git tag. Dry-runs succeed without `MAVEN_GPG_PRIVATE_KEY` (`maven_signed=false`) and emit an advisory warning that `.asc` signatures are omitted.
 
 ---
 
 ## 4. Tag Push & Automated Release Pipeline (`.github/workflows/release.yml`)
 
-Once `main` is green and release approval is confirmed, create and push an annotated tag:
+Once `main` is green, PGP signing secrets are configured (see Section 6), and release approval is confirmed, create and push an annotated tag:
 
 ```bash
 git checkout main && git pull --ff-only
@@ -93,24 +103,27 @@ git tag -a v0.1.0 -m "Release v0.1.0"
 git push origin v0.1.0
 ```
 
-Pushing `vX.Y.Z` triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml) with three isolated jobs:
+Pushing `vX.Y.Z` on the canonical repository (`!github.event.repository.fork` and matching `CANONICAL_REPOSITORY` / `XueHua-s/DroidMCP`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml) across three isolated jobs using SHA-pinned `node24` Actions:
 
 1. **`verify-and-build` (`contents: read`)**:
+   - Evaluates fork, `dry_run`, npm, and PGP signing gates (`should_publish`, `maven_signed`, `npm_publish_enabled`).
+   - **Fail-closed PGP signing protection (`REQUIRE_MAVEN_SIGNING`)**: On non-dry-run `v*` tag pushes (`should_publish == 'true'`), `MAVEN_GPG_PRIVATE_KEY` is **required by default** (`vars.REQUIRE_MAVEN_SIGNING != 'false'`) so immutable GitHub Releases and npm versions are never published alongside an unsigned Maven Central bundle. Setting repository variable `REQUIRE_MAVEN_SIGNING=false` explicitly permits an unsigned GitHub/npm-only tag release (`maven_signed=false`) while emitting prominent warnings in the job summary and GitHub Release notes.
    - Verifies `vX.Y.Z` matches `gradle.properties` (`VERSION_NAME`), `tools/mcp-stdio-bridge/package.json` (`version`), and `droidxray-bridge.mjs --version`.
-   - Runs `check_file_lines.py`, `pnpm check`, and `./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity --no-daemon`.
-   - Signs all Maven publications in-memory with PGP (`.asc`) when `MAVEN_GPG_PRIVATE_KEY` + `MAVEN_GPG_PASSPHRASE` secrets are configured.
-   - Packages and checksums 8 release assets:
+   - Cleans `build/maven-staging`, runs `check_file_lines.py`, `pnpm check`, and `./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity --no-daemon`.
+   - Asserts every required Maven Central file (`.aar`, `.pom`, `-sources.jar`, `-javadoc.jar`, `.module`) plus `.md5` and `.sha1` sidecars (and all 10 detached `.asc` PGP signatures when `maven_signed=true`) for both `droidxray` and `droidxray-noop`.
+   - Exercises the bridge test suite and an isolated offline consumer install of `droidxray-mcp-stdio-bridge-<ver>.tgz` on **Node.js 22** (`engines.node: ">=22.12.0"` minimum supported major).
+   - Packages, checksums, and uploads 8 release assets (passing immutable `artifact-id` to downstream jobs with `digest-mismatch: error`):
      - `droidxray-<ver>.aar` & `droidxray-<ver>.pom`
      - `droidxray-noop-<ver>.aar` & `droidxray-noop-<ver>.pom`
-     - `maven-central-staging-<ver>.zip` (Central Portal layout `<group-path>/<artifact>/<ver>/*`, excluding `maven-metadata.xml*`)
+     - `maven-central-staging-<ver>.zip` (strictly scoped to `<group-path>/{droidxray,droidxray-noop}/<ver>`, excluding `maven-metadata.xml*` and `*.asc.{md5,sha1,sha256,sha512}`)
      - `droidxray-bridge.mjs` (standalone executable CLI)
      - `droidxray-mcp-stdio-bridge-<ver>.tgz` (verified npm package tarball)
      - `SHA256SUMS.txt`
-2. **`github-release` (`contents: write`)**:
-   - Verifies `SHA256SUMS.txt`, extracts the `## [X.Y.Z]` section from `CHANGELOG.md`, marks `-alpha`/`-beta`/`-rc` tags as GitHub prereleases automatically, and publishes the GitHub Release with all 8 assets attached.
-3. **`publish-npm` (`id-token: write`, `contents: read`)**:
-   - Runs only when repository variable `ENABLE_NPM_PUBLISH == 'true'` (npm Trusted Publishing via GitHub OIDC) **or** secret `NPM_TOKEN` is configured.
-   - Verifies the exact SHA-256 of `droidxray-mcp-stdio-bridge-<ver>.tgz` built in `verify-and-build` (never rebuilds or runs lifecycle scripts during publication), publishes with `--provenance --access public` to the matching npm dist-tag (`latest`, `alpha`, `beta`, or `rc`), and verifies a real external consumer install (`npm install @droidxray/mcp-stdio-bridge@<ver>`) in `/tmp`.
+2. **`github-release` (`contents: write`, `actions: read`)**:
+   - Verifies artifact digest (`actions/download-artifact` v8 `artifact-ids` + `digest-mismatch: error`) and `SHA256SUMS.txt`, extracts the `## [X.Y.Z]` section from `CHANGELOG.md`, marks `-alpha`/`-beta`/`-rc` tags as GitHub prereleases automatically, and publishes the GitHub Release with first-party `gh release` CLI (`GH_TOKEN: ${{ github.token }}` — no third-party action receives `contents: write`).
+3. **`publish-npm` (`id-token: write`, `contents: read`, `actions: read`)**:
+   - Runs only on canonical non-fork tag releases when repository variable `ENABLE_NPM_PUBLISH == 'true'` (npm Trusted Publishing via GitHub OIDC) **or** secret `NPM_TOKEN` is configured.
+   - Verifies the exact SHA-256 and packed `publishConfig` (`https://registry.npmjs.org/`, `public`) of `droidxray-mcp-stdio-bridge-<ver>.tgz` built in `verify-and-build` (never rebuilds or runs lifecycle scripts during publication), publishes with `--provenance --access public` to the matching npm dist-tag (`latest`, `alpha`, `beta`, or `rc`), and verifies a real external consumer install (`npm install @droidxray/mcp-stdio-bridge@<ver>`) on **Node.js 22** in `/tmp`.
 
 ---
 
@@ -137,24 +150,26 @@ Pushing `vX.Y.Z` triggers [`.github/workflows/release.yml`](../.github/workflows
 
 ## 6. Sonatype Maven Central Portal Upload (`maven-central-staging-<ver>.zip`)
 
-### Step 1: Configure PGP signing secrets in GitHub Actions
+### Step 1: Configure PGP signing secrets (and optional signing gate variable) in GitHub Actions
 
-Before tagging a Maven Central release, generate a GPG keypair, publish the public key to `keys.openpgp.org` and `keyserver.ubuntu.com`, and configure these repository secrets in GitHub:
+Before tagging a Maven Central release, verify your Sonatype Central Portal namespace (`POM_GROUP_ID`, see Section 2), generate a GPG keypair, publish the public key to `keys.openpgp.org` and `keyserver.ubuntu.com`, and configure these repository secrets/variables in GitHub:
 
-| GitHub Actions Secret | Purpose |
-| :--- | :--- |
-| `MAVEN_GPG_PRIVATE_KEY` | ASCII-armored PGP private key (`gpg --armor --export-secret-keys <KEY_ID>`) passed to Gradle as `ORG_GRADLE_PROJECT_signingInMemoryKey`. |
-| `MAVEN_GPG_PASSPHRASE` | Passphrase unlocking the PGP secret key (`ORG_GRADLE_PROJECT_signingInMemoryKeyPassword`). |
-| `MAVEN_GPG_KEY_ID` | *(Optional)* 8-character hexadecimal short key ID (`ORG_GRADLE_PROJECT_signingInMemoryKeyId`). |
+| Kind | Name | Purpose |
+| :--- | :--- | :--- |
+| **Secret** | `MAVEN_GPG_PRIVATE_KEY` | ASCII-armored PGP private key (`gpg --armor --export-secret-keys <KEY_ID>`) passed to Gradle as `ORG_GRADLE_PROJECT_signingInMemoryKey`. Required on `v*` tag pushes unless `REQUIRE_MAVEN_SIGNING=false`. |
+| **Secret** | `MAVEN_GPG_PASSPHRASE` | Passphrase unlocking the PGP secret key (`ORG_GRADLE_PROJECT_signingInMemoryKeyPassword`). |
+| **Secret** | `MAVEN_GPG_KEY_ID` | *(Optional)* PGP key ID (`ORG_GRADLE_PROJECT_signingInMemoryKeyId`). Accepts 8-char short IDs, `0x`-prefixed IDs, 16-char long IDs, or 40-char V4 fingerprints (`DroidXRayMavenPublishPlugin` automatically strips whitespace/`0x` and normalizes hex IDs > 8 chars to their trailing 8-char short ID). |
+| **Variable** | `REQUIRE_MAVEN_SIGNING` | *(Optional, defaults to `true`)* Enforces `MAVEN_GPG_PRIVATE_KEY` on non-dry-run `v*` tag pushes. Only set to `false` if intentionally cutting a GitHub/npm-only preview without Central Portal upload. |
+| **Variable** | `CANONICAL_REPOSITORY` | *(Optional, defaults to `XueHua-s/DroidMCP`)* Canonical `owner/repo` slug allowed to execute `github-release` and `publish-npm`. |
 
-When these secrets are set, `maven-central-staging-<ver>.zip` produced by `release.yml` contains detached `.asc` PGP signatures alongside `.md5`, `.sha1`, `.sha256`, and `.sha512` checksums for every `.aar`, `.pom`, `-sources.jar`, `-javadoc.jar`, and `.module` file.
+When `MAVEN_GPG_PRIVATE_KEY` is configured (`maven_signed=true`), `maven-central-staging-<ver>.zip` contains all 10 detached `.asc` PGP signatures alongside `.md5`, `.sha1`, `.sha256`, and `.sha512` checksums for every `.aar`, `.pom`, `-sources.jar`, `-javadoc.jar`, and `.module` file, with `maven-metadata.xml*` and `.asc.{md5,sha1,sha256,sha512}` excluded for clean Central Portal validation.
 
 ### Step 2: Upload the verified bundle to Central Portal
 
-1. Download `maven-central-staging-<ver>.zip` and `SHA256SUMS.txt` from the GitHub Release (or workflow run artifacts) and verify integrity:
+1. Download `maven-central-staging-<ver>.zip` and `SHA256SUMS.txt` from the GitHub Release (or workflow run artifacts) and verify integrity and all 10 `.asc` signatures:
    ```bash
    grep "maven-central-staging-" SHA256SUMS.txt | shasum -a 256 -c -
-   unzip -l maven-central-staging-0.1.0.zip | grep '\.asc$'
+   unzip -Z1 maven-central-staging-0.1.0.zip | grep '\.asc$' | wc -l  # must equal 10
    ```
 2. Upload via **Central Portal Web UI** or **REST API**:
    - **Web UI**: Sign in to [`https://central.sonatype.com/publishing`](https://central.sonatype.com/publishing), click **Publish Component**, enter Deployment Name `droidxray-0.1.0`, upload `maven-central-staging-0.1.0.zip`, wait for Central validation to reach **VALIDATED**, and click **Publish**.
@@ -185,4 +200,4 @@ curl -fsSI https://repo1.maven.org/maven2/io/github/droidxray/droidxray-noop/0.1
 ```
 
 - **Never mutate or force-move a published `vX.Y.Z` tag**: npm and Maven Central versions are immutable.
-- **Partial failure recovery**: If `verify-and-build` succeeded and `github-release` ran, `publish-npm` is idempotent on job re-run (it compares `sha512` registry integrity before publishing). If a defect is found in published artifacts, fix forward by releasing `X.Y.(Z+1)`.
+- **Partial failure recovery**: If `verify-and-build` succeeded, both `github-release` (`gh release view` / `edit` + `upload --clobber`) and `publish-npm` (`sha512` registry integrity check before `npm publish`) are idempotent on job re-run. If a defect is found in published artifacts, fix forward by releasing `X.Y.(Z+1)`.
