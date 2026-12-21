@@ -1,10 +1,11 @@
 # Library-level R8 rules for :droidxray AARs (release & debug).
-# Shrinks, optimizes, and repackages internal classes under io.droidxray.internal while keeping
-# the 6 frozen public API types (+ kotlin.Metadata), DroidXRayInitializer, and compileOnly bridge
-# boundaries intact so AAR size stays comfortably <= 350 KB.
--dontobfuscate
+# Shrinks, optimizes, and repackages internal-only classes under io.droidxray.internal.r8 while
+# preserving the 6 frozen public API types (+ kotlin.Metadata & parameter names),
+# DroidXRayInitializer, and compileOnly bridge isolation so AAR size keeps comfortable headroom.
+-repackageclasses 'io.droidxray.internal.r8'
 -allowaccessmodification
--keepattributes SourceFile,LineNumberTable,RuntimeVisibleAnnotations,Signature,InnerClasses,EnclosingMethod
+-keepparameternames
+-keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
 
 # Preserve Kotlin metadata on kept public API classes for Kotlin consumers
 -keep class kotlin.Metadata { *; }

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useId, useRef, useState } from "preact/hooks";
 import { useI18n } from "../i18n";
 import { copyTextToClipboard, type McpTruncatedEnvelope, tryPrettyJson } from "../transport";
 import { IconAlert, IconCheck, IconCopy, IconX } from "./Icons";
@@ -233,6 +233,115 @@ export function Modal({
           </button>
         </div>
         <div class="overflow-y-auto p-5">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export interface ConfirmModalProps {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+  busy?: boolean;
+  onConfirm: () => void | Promise<void>;
+  onClose: () => void;
+}
+
+export function ConfirmModal({
+  open,
+  title,
+  description,
+  confirmLabel,
+  cancelLabel,
+  danger = false,
+  busy = false,
+  onConfirm,
+  onClose,
+}: ConfirmModalProps) {
+  const { t } = useI18n();
+  const titleId = useId();
+  const descId = useId();
+  const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const confirmBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const target = danger ? cancelBtnRef.current : confirmBtnRef.current;
+    target?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, danger, busy, onClose]);
+
+  if (!open) {
+    return null;
+  }
+
+  return (
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+    >
+      <button
+        type="button"
+        aria-label={t("common.close")}
+        disabled={busy}
+        onClick={() => {
+          if (!busy) {
+            onClose();
+          }
+        }}
+        class="fixed inset-0 bg-[var(--dm-backdrop)] backdrop-blur-[2px]"
+      />
+      <div class="relative z-10 w-full max-w-sm overflow-hidden rounded-xl border border-[var(--dm-border)] bg-[var(--dm-surface)] shadow-[var(--dm-shadow-lg)]">
+        <div class="flex items-start gap-3 p-5">
+          {danger && (
+            <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border dm-badge-danger">
+              <IconAlert size={16} />
+            </span>
+          )}
+          <div class="min-w-0 flex-1">
+            <h2 id={titleId} class="text-sm font-semibold dm-text">
+              {title}
+            </h2>
+            <p id={descId} class="mt-1.5 break-words text-xs leading-relaxed dm-text-secondary">
+              {description}
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 border-t border-[var(--dm-border)] bg-[var(--dm-subtle)] px-5 py-3">
+          <button
+            ref={cancelBtnRef}
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            class="dm-btn px-3 py-1.5 text-xs"
+          >
+            {cancelLabel ?? t("common.cancel")}
+          </button>
+          <button
+            ref={confirmBtnRef}
+            type="button"
+            disabled={busy}
+            onClick={() => void onConfirm()}
+            class={`${danger ? "dm-btn-danger-solid" : "dm-btn-primary"} px-3.5 py-1.5 text-xs`}
+          >
+            {confirmLabel ?? (danger ? t("common.delete") : t("common.save"))}
+          </button>
+        </div>
       </div>
     </div>
   );

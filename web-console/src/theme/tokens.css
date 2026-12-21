@@ -35,6 +35,8 @@
   --dm-danger-border: #fee2e2;
   --dm-danger-text: #b91c1c;
   --dm-danger-dot: #ef4444;
+  --dm-danger-solid-bg: #dc2626;
+  --dm-danger-solid-hover: #b91c1c;
 
   --dm-info-bg: #eff6ff;
   --dm-info-border: #dbeafe;
@@ -96,6 +98,8 @@ html.dark {
   --dm-danger-border: rgba(239, 68, 68, 0.24);
   --dm-danger-text: #fca5a5;
   --dm-danger-dot: #f87171;
+  --dm-danger-solid-bg: #dc2626;
+  --dm-danger-solid-hover: #ef4444;
 
   --dm-info-bg: rgba(59, 130, 246, 0.12);
   --dm-info-border: rgba(59, 130, 246, 0.24);

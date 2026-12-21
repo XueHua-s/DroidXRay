@@ -134,7 +134,8 @@ body,
   .dm-btn-primary,
   .dm-btn-accent,
   .dm-btn-ghost,
-  .dm-btn-danger {
+  .dm-btn-danger,
+  .dm-btn-danger-solid {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -233,6 +234,51 @@ body,
 
   .dm-btn-danger:hover:not(:disabled) {
     filter: brightness(0.96);
+  }
+
+  .dm-btn-danger-solid {
+    border: 1px solid transparent;
+    background-color: var(--dm-danger-solid-bg);
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .dm-btn-danger-solid:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--dm-danger-border);
+  }
+  .dm-btn-danger-solid:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .dm-btn-danger-solid:hover:not(:disabled) {
+    background-color: var(--dm-danger-solid-hover);
+  }
+
+  .dm-sash {
+    position: absolute;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    touch-action: none;
+    outline: none;
+    transition: background-color 120ms ease;
+  }
+  .dm-sash-h {
+    inset: 0 -2px;
+    width: 5px;
+    height: 100%;
+    cursor: col-resize;
+  }
+  .dm-sash-v {
+    inset: -2px 0;
+    width: 100%;
+    height: 5px;
+    cursor: row-resize;
+  }
+  .dm-sash:hover,
+  .dm-sash:focus-visible,
+  .dm-sash[data-dragging="true"] {
+    background-color: var(--dm-accent-soft);
   }
 
   .dm-segmented {

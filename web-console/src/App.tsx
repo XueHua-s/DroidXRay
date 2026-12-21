@@ -27,6 +27,8 @@ import {
   type ToastMessage,
 } from "./transport";
 
+const SIDEBAR_STORAGE_KEY = "droidxray.sidebar_collapsed";
+
 const PANEL_SHORTCUTS: Record<string, PanelId> = {
   "1": "overview",
   "2": "network",
@@ -50,6 +52,26 @@ function ConsoleShell() {
   const [connectAiOpen, setConnectAiOpen] = useState(false);
   const [lanAuthOpen, setLanAuthOpen] = useState(false);
   const [lanAuthReason, setLanAuthReason] = useState<string | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage failures.
+      }
+      return next;
+    });
+  }, []);
 
   const [networkTick, setNetworkTick] = useState(0);
   const [recentNetworkPulse, setRecentNetworkPulse] = useState(false);
@@ -165,12 +187,25 @@ function ConsoleShell() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (connectAiOpen || lanAuthOpen || e.metaKey || e.ctrlKey || e.altKey) {
+      if (connectAiOpen || lanAuthOpen) {
         return;
       }
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        toggleSidebar();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      if (e.key === "[") {
+        e.preventDefault();
+        toggleSidebar();
         return;
       }
       const next = PANEL_SHORTCUTS[e.key];
@@ -181,7 +216,7 @@ function ConsoleShell() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [connectAiOpen, lanAuthOpen]);
+  }, [connectAiOpen, lanAuthOpen, toggleSidebar]);
 
   const handleApplyToken = (nextToken: string) => {
     tokenRef.current = nextToken;
@@ -238,6 +273,8 @@ function ConsoleShell() {
         <Sidebar
           activePanel={activePanel}
           onSelect={setActivePanel}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleSidebar}
           errorLogCount={liveErrorLogs}
           activeMockCount={activeMockCount}
           hasLastCrash={Boolean(overview?.crash?.hasLastCrash)}
