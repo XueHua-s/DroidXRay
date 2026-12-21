@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { IconUpload } from "../../components/Icons";
+import { JsonEditor } from "../../components/JsonEditor";
 import { Modal } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import type { SandboxRoot } from "../../transport";
@@ -102,7 +103,7 @@ export function NewFileModal({
       onClose={onClose}
       title={t("files.newFileTitle")}
       subtitle={t("files.newFileSubtitle", { target })}
-      maxWidth="max-w-md"
+      maxWidth="max-w-xl"
     >
       <form onSubmit={(e) => void handleSubmit(e)} class="space-y-3">
         <div>
@@ -118,18 +119,15 @@ export function NewFileModal({
             class="dm-input mt-1 w-full px-2.5 py-1.5 font-mono-tabular text-xs"
           />
         </div>
-        <div>
-          <label for="new-file-content" class="block text-xs font-medium dm-text">
-            {t("files.utf8Content")}
-          </label>
-          <textarea
-            id="new-file-content"
-            rows={6}
-            value={content}
-            onInput={(e) => setContent((e.currentTarget as HTMLTextAreaElement).value)}
-            class="dm-input mt-1 w-full bg-[var(--dm-code-bg)] p-2.5 font-mono-tabular text-xs"
-          />
-        </div>
+        <JsonEditor
+          id="new-file-content"
+          label={t("files.utf8Content")}
+          value={content}
+          onChange={setContent}
+          defaultValue=""
+          allowPlainText={!/\.json$/i.test(name.trim())}
+          minHeightClass="min-h-[200px]"
+        />
         <div class="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} class="dm-btn px-3 py-1.5 text-xs">
             {t("common.cancel")}

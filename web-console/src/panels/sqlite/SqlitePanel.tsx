@@ -111,10 +111,9 @@ export function SqlitePanel({
     <SplitPane
       direction="vertical"
       storageKey="sqlite-editor"
-      defaultFirstPx={164}
+      defaultFirstPx={176}
       minFirstPx={108}
       minSecondPx={180}
-      collapsibleFirst
       first={editorNode}
       second={resultsNode}
     />

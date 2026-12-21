@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { IconDownload, IconX } from "../../components/Icons";
+import { JsonEditor } from "../../components/JsonEditor";
 import { Badge, CopyButton } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import {
-  type FsFileResponse,
-  formatBytes,
-  formatShortDateTime,
-  tryPrettyJson,
-} from "../../transport";
+import { type FsFileResponse, formatBytes, formatShortDateTime } from "../../transport";
 
 export function FileViewerPane({
   file,
@@ -62,13 +58,6 @@ export function FileViewerPane({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const handleFormatJson = () => {
-    const res = tryPrettyJson(draft);
-    if (res.isJson) {
-      setDraft(res.formatted);
-    }
-  };
-
   const saveShortcut = navigator.platform?.includes("Mac") ? "⌘S" : "Ctrl+S";
 
   return (
@@ -97,24 +86,15 @@ export function FileViewerPane({
 
         <div class="flex flex-wrap items-center gap-1.5">
           {canEdit && (
-            <>
-              <button
-                type="button"
-                onClick={handleFormatJson}
-                class="dm-btn whitespace-nowrap px-2 py-1 text-[11px]"
-              >
-                {t("files.prettyJson")}
-              </button>
-              <button
-                type="button"
-                disabled={!dirty || saving}
-                title={`${t("files.saveTitle")} (${saveShortcut})`}
-                onClick={() => void onSaveText(draft)}
-                class="dm-btn-primary whitespace-nowrap px-2.5 py-1 text-[11px]"
-              >
-                {saving ? t("common.saving") : `${t("common.save")} (${saveShortcut})`}
-              </button>
-            </>
+            <button
+              type="button"
+              disabled={!dirty || saving}
+              title={`${t("files.saveTitle")} (${saveShortcut})`}
+              onClick={() => void onSaveText(draft)}
+              class="dm-btn-primary whitespace-nowrap px-2.5 py-1 text-[11px]"
+            >
+              {saving ? t("common.saving") : `${t("common.save")} (${saveShortcut})`}
+            </button>
           )}
 
           <CopyButton text={draft} />
@@ -161,18 +141,20 @@ export function FileViewerPane({
         </div>
       )}
 
-      <div class="flex-1 overflow-hidden p-3">
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
         {file.isBinary ? (
-          <pre class="dm-code h-full overflow-auto p-3 font-mono-tabular text-[11px] leading-relaxed text-[var(--dm-purple-text)]">
+          <pre class="dm-code min-h-0 flex-1 overflow-auto p-3 font-mono-tabular text-[11px] leading-relaxed text-[var(--dm-purple-text)]">
             {content || t("files.emptyBinary")}
           </pre>
         ) : (
-          <textarea
+          <JsonEditor
             value={draft}
+            onChange={setDraft}
+            defaultValue={content}
             readOnly={file.truncated}
-            onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
-            spellcheck={false}
-            class="dm-input h-full w-full resize-none bg-[var(--dm-code-bg)] p-3 font-mono-tabular text-xs leading-relaxed"
+            allowPlainText={!/\.json$/i.test(file.relativePath)}
+            fillHeight
+            shortcutHint={saveShortcut}
           />
         )}
       </div>

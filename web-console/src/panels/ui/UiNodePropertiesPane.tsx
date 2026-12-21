@@ -95,92 +95,78 @@ export function UiNodePropertiesPane({ node }: { node: UiNode | null }) {
         {!node ? (
           <div class="text-xs dm-text-muted">{t("ui.selectNodeHint")}</div>
         ) : (
-          <div class="space-y-3">
-            {/* 1-Click Quick-Copy Pills */}
-            {(node.testTag || node.resourceId || node.text || tap) && (
-              <div class="flex flex-wrap gap-1.5 border-b dm-border pb-2.5">
-                {node.testTag && <MiniCopy text={node.testTag} label="testTag" />}
-                {node.resourceId && <MiniCopy text={node.resourceId} label="resourceId" />}
-                {node.text && <MiniCopy text={node.text} label="text" />}
-                {tap && (
-                  <MiniCopy text={tap.cmd} label={t("ui.tapCmd")} title={tap.cmd} icon="terminal" />
+          <dl class="space-y-2.5 font-mono-tabular text-[11px]">
+            <div>
+              <dt class="text-[10px] font-medium dm-text-muted">{t("ui.frameworkType")}</dt>
+              <dd class="mt-0.5 flex flex-wrap items-center gap-1.5 dm-text">
+                <Badge tone={node.framework === "compose" ? "info" : "success"}>
+                  {node.framework}
+                </Badge>
+                <span class="break-all font-medium">{node.role || node.className || "—"}</span>
+              </dd>
+            </div>
+
+            {node.testTag && (
+              <CopyField
+                label="testTag"
+                value={node.testTag}
+                valueClass="text-[var(--dm-purple-text)]"
+              />
+            )}
+            {node.resourceId && (
+              <CopyField
+                label="resourceId"
+                value={node.resourceId}
+                valueClass="text-[var(--dm-info-text)]"
+              />
+            )}
+            {node.text && (
+              <CopyField
+                label="text"
+                value={node.text}
+                valueClass="text-[var(--dm-success-text)]"
+                codeBox
+              />
+            )}
+            {node.contentDescription && (
+              <CopyField label="contentDescription" value={node.contentDescription} />
+            )}
+
+            <div>
+              <dt class="text-[10px] font-medium dm-text-muted">{t("ui.screenBounds")}</dt>
+              <dd class="mt-0.5 dm-text">
+                {node.bounds ? `[${node.bounds.join(", ")}]` : "—"}
+                {node.bounds && (
+                  <span class="ml-1.5 dm-text-muted">
+                    ({node.bounds[2] - node.bounds[0]}×{node.bounds[3] - node.bounds[1]})
+                  </span>
                 )}
+              </dd>
+            </div>
+
+            {tap && (
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="text-[10px] font-medium dm-text-muted">{t("ui.tapCmd")}</dt>
+                  <MiniCopy text={tap.cmd} title={tap.cmd} icon="terminal" />
+                </div>
+                <dd class="dm-code mt-1 break-all px-2 py-1 text-[10px] text-[var(--dm-accent-text)]">
+                  {tap.cmd}
+                </dd>
               </div>
             )}
 
-            <dl class="space-y-2.5 font-mono-tabular text-[11px]">
-              <div>
-                <dt class="text-[10px] font-medium dm-text-muted">{t("ui.frameworkType")}</dt>
-                <dd class="mt-0.5 flex flex-wrap items-center gap-1.5 dm-text">
-                  <Badge tone={node.framework === "compose" ? "info" : "success"}>
-                    {node.framework}
-                  </Badge>
-                  <span class="break-all font-medium">{node.role || node.className || "—"}</span>
-                </dd>
-              </div>
-
-              {node.testTag && (
-                <CopyField
-                  label="testTag"
-                  value={node.testTag}
-                  valueClass="text-[var(--dm-purple-text)]"
-                />
-              )}
-              {node.resourceId && (
-                <CopyField
-                  label="resourceId"
-                  value={node.resourceId}
-                  valueClass="text-[var(--dm-info-text)]"
-                />
-              )}
-              {node.text && (
-                <CopyField
-                  label="text"
-                  value={node.text}
-                  valueClass="text-[var(--dm-success-text)]"
-                  codeBox
-                />
-              )}
-              {node.contentDescription && (
-                <CopyField label="contentDescription" value={node.contentDescription} />
-              )}
-
-              <div>
-                <dt class="text-[10px] font-medium dm-text-muted">{t("ui.screenBounds")}</dt>
-                <dd class="mt-0.5 dm-text">
-                  {node.bounds ? `[${node.bounds.join(", ")}]` : "—"}
-                  {node.bounds && (
-                    <span class="ml-1.5 dm-text-muted">
-                      ({node.bounds[2] - node.bounds[0]}×{node.bounds[3] - node.bounds[1]})
-                    </span>
-                  )}
-                </dd>
-              </div>
-
-              {tap && (
-                <div>
-                  <div class="flex items-center justify-between gap-2">
-                    <dt class="text-[10px] font-medium dm-text-muted">{t("ui.tapCmd")}</dt>
-                    <MiniCopy text={tap.cmd} title={tap.cmd} icon="terminal" />
-                  </div>
-                  <dd class="dm-code mt-1 break-all px-2 py-1 text-[10px] text-[var(--dm-accent-text)]">
-                    {tap.cmd}
-                  </dd>
-                </div>
-              )}
-
-              <div>
-                <dt class="text-[10px] font-medium dm-text-muted">{t("ui.stateFlags")}</dt>
-                <dd class="mt-1 flex flex-wrap gap-1">
-                  {node.visible && <Badge tone="success">{t("ui.flagVisible")}</Badge>}
-                  {node.clickable && <Badge tone="info">{t("ui.flagClickable")}</Badge>}
-                  {node.enabled !== false && <Badge tone="neutral">{t("ui.flagEnabled")}</Badge>}
-                  {node.selected && <Badge tone="warning">{t("ui.flagSelected")}</Badge>}
-                  {node.focused && <Badge tone="purple">{t("ui.flagFocused")}</Badge>}
-                </dd>
-              </div>
-            </dl>
-          </div>
+            <div>
+              <dt class="text-[10px] font-medium dm-text-muted">{t("ui.stateFlags")}</dt>
+              <dd class="mt-1 flex flex-wrap gap-1">
+                {node.visible && <Badge tone="success">{t("ui.flagVisible")}</Badge>}
+                {node.clickable && <Badge tone="info">{t("ui.flagClickable")}</Badge>}
+                {node.enabled !== false && <Badge tone="neutral">{t("ui.flagEnabled")}</Badge>}
+                {node.selected && <Badge tone="warning">{t("ui.flagSelected")}</Badge>}
+                {node.focused && <Badge tone="purple">{t("ui.flagFocused")}</Badge>}
+              </dd>
+            </div>
+          </dl>
         )}
       </div>
     </div>

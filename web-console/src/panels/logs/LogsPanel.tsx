@@ -203,7 +203,11 @@ export function LogsPanel({
           </select>
 
           {entries.length > 0 && (
-            <CopyButton text={visibleLogsText} label="Copy Visible" class="px-2 py-1 text-[11px]" />
+            <CopyButton
+              text={visibleLogsText}
+              label={t("logs.copyVisible")}
+              class="px-2 py-1 text-[11px]"
+            />
           )}
 
           {liveErrorCount > 0 && (
@@ -237,7 +241,7 @@ export function LogsPanel({
                 onChange={(e) => setWrapLines((e.currentTarget as HTMLInputElement).checked)}
                 class="accent-[var(--dm-accent)]"
               />
-              Wrap
+              {t("logs.wrapLines")}
             </label>
             <span>
               {t("logs.statsCount", {
@@ -315,7 +319,7 @@ export function LogsPanel({
                           </td>
                           <td class="px-1.5 py-1 align-top text-center">
                             <span
-                              class={`inline-block rounded border px-1.5 py-0.2 text-[10px] font-bold ${st?.pill ?? "dm-badge-neutral"}`}
+                              class={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-bold ${st?.pill ?? "dm-badge-neutral"}`}
                             >
                               {entry.level}
                             </span>
@@ -327,7 +331,7 @@ export function LogsPanel({
                                 e.stopPropagation();
                                 setTagContains(entry.tag);
                               }}
-                              title={`Filter by tag: ${entry.tag}`}
+                              title={t("logs.filterByTagTitle", { tag: entry.tag })}
                               class="max-w-full truncate text-left font-medium text-[var(--dm-accent-text)] hover:underline"
                             >
                               {entry.tag}

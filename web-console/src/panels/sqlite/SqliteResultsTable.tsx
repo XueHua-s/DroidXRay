@@ -26,6 +26,12 @@ function formatCellValue(val: unknown): string {
   return String(val);
 }
 
+function shouldEditInModal(formatted: string, isNull: boolean): boolean {
+  return (
+    !isNull && (formatted.length > 60 || formatted.includes("\n") || /^\s*[[{]/.test(formatted))
+  );
+}
+
 export function SqliteResultsTable({
   result,
   tableSchema,
@@ -116,15 +122,48 @@ export function SqliteResultsTable({
     [result.columns],
   );
 
-  const startEdit = (rowIdx: number, colIdx: number, currentVal: unknown) => {
+  const openCellModal = (
+    rowIdx: number,
+    colName: string,
+    value: string,
+    isNull: boolean,
+    inEditMode: boolean,
+    rowIds: { name: string; value: unknown }[],
+  ) => {
+    setEditing(null);
+    setInspectedCell({
+      column: colName,
+      columnType: colTypeMap.get(colName),
+      rowIndex: result.offset + rowIdx,
+      rawRowIndex: rowIdx,
+      value,
+      isNull,
+      editable: editable && inEditMode,
+      pkColumns: editable ? rowIds : undefined,
+    });
+  };
+
+  const startEdit = (
+    rowIdx: number,
+    colIdx: number,
+    currentVal: unknown,
+    rowIds: { name: string; value: unknown }[],
+  ) => {
     if (!editable) {
+      return;
+    }
+    const isNull = currentVal === null || currentVal === undefined;
+    const rawStr = isNull ? "" : formatCellValue(currentVal);
+    const colName = result.columns[colIdx];
+    if (colName && shouldEditInModal(rawStr, isNull)) {
+      openCellModal(rowIdx, colName, rawStr, isNull, true, rowIds);
       return;
     }
     setEditing({
       rowIdx,
       colIdx,
-      draft: currentVal === null || currentVal === undefined ? "" : String(currentVal),
-      isNull: currentVal === null || currentVal === undefined,
+      draft: rawStr,
+      isNull,
     });
   };
 
@@ -244,7 +283,7 @@ export function SqliteResultsTable({
                       return (
                         <td
                           key={col.idx}
-                          onDblClick={() => startEdit(rowIdx, col.idx, cell)}
+                          onDblClick={() => startEdit(rowIdx, col.idx, cell, rowIds)}
                           title={editable ? t("sqlite.doubleClickEdit") : undefined}
                           class={`max-w-[260px] border-r dm-border px-2.5 py-1.5 align-top ${
                             isEditingCell
@@ -291,6 +330,24 @@ export function SqliteResultsTable({
                               </label>
                               <button
                                 type="button"
+                                onClick={() =>
+                                  openCellModal(
+                                    rowIdx,
+                                    col.name,
+                                    editing.draft,
+                                    editing.isNull,
+                                    true,
+                                    rowIds,
+                                  )
+                                }
+                                class="dm-btn p-1"
+                                title={t("jsonEditor.expand")}
+                                aria-label={t("jsonEditor.expand")}
+                              >
+                                <IconMaximize size={11} />
+                              </button>
+                              <button
+                                type="button"
                                 disabled={mutating}
                                 onClick={() => void commitEdit()}
                                 class="rounded border p-1 transition hover:brightness-95 dm-badge-success disabled:opacity-45"
@@ -322,13 +379,14 @@ export function SqliteResultsTable({
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setInspectedCell({
-                                        column: col.name,
-                                        columnType: colTypeMap.get(col.name),
-                                        rowIndex: result.offset + rowIdx,
-                                        value: formatted,
+                                      openCellModal(
+                                        rowIdx,
+                                        col.name,
+                                        formatted,
                                         isNull,
-                                      });
+                                        false,
+                                        rowIds,
+                                      );
                                     }}
                                     class={`rounded p-0.5 dm-text-muted hover:bg-[var(--dm-active)] hover:text-[var(--dm-accent-text)] ${
                                       isLong
@@ -346,7 +404,7 @@ export function SqliteResultsTable({
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      startEdit(rowIdx, col.idx, cell);
+                                      startEdit(rowIdx, col.idx, cell, rowIds);
                                     }}
                                     class="invisible rounded p-0.5 dm-text-muted hover:bg-[var(--dm-active)] hover:text-[var(--dm-accent-text)] group-hover:visible"
                                     title={t("sqlite.editCell")}
@@ -391,7 +449,12 @@ export function SqliteResultsTable({
         onInsertRow={onInsertRow}
       />
 
-      <SqliteCellModal cell={inspectedCell} onClose={() => setInspectedCell(null)} />
+      <SqliteCellModal
+        cell={inspectedCell}
+        mutating={mutating}
+        onCommitEdit={onCommitCellEdit}
+        onClose={() => setInspectedCell(null)}
+      />
     </div>
   );
 }

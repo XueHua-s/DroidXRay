@@ -48,6 +48,8 @@ export function SqliteEditorPane({
   onExecute: () => void;
 }) {
   const { t } = useI18n();
+  const collapseLabel = collapsed ? t("sqlite.expandSql") : t("sqlite.collapseSql");
+  const sqlPreview = sqlText.replace(/\s+/g, " ").trim();
 
   return (
     <div
@@ -89,6 +91,17 @@ export function SqliteEditorPane({
           )}
         </div>
 
+        {collapsed && sqlPreview && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title={sqlPreview}
+            class="order-last w-full truncate rounded border border-[var(--dm-border)] bg-[var(--dm-code-bg)] px-2.5 py-0.5 text-left font-mono-tabular text-[11px] dm-text-secondary transition hover:border-[var(--dm-border-strong)] hover:text-[var(--dm-text)] xl:order-none xl:w-auto xl:min-w-0 xl:flex-1"
+          >
+            {sqlPreview}
+          </button>
+        )}
+
         <div class="flex items-center gap-2">
           {!collapsed && mode === "mutation" && (
             <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium dm-badge-warning">
@@ -117,8 +130,8 @@ export function SqliteEditorPane({
           <button
             type="button"
             onClick={onToggleCollapse}
-            title={collapsed ? "Expand SQL" : "Collapse SQL"}
-            aria-label={collapsed ? "Expand SQL" : "Collapse SQL"}
+            title={collapseLabel}
+            aria-label={collapseLabel}
             class="dm-btn p-1"
           >
             {collapsed ? <IconChevronsUpDown size={13} /> : <IconChevronsDownUp size={13} />}
@@ -129,11 +142,26 @@ export function SqliteEditorPane({
       {!collapsed && (
         <textarea
           value={sqlText}
+          spellcheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
           onInput={(e) => onSqlTextChange((e.currentTarget as HTMLTextAreaElement).value)}
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
               e.preventDefault();
               onExecute();
+              return;
+            }
+            if (e.key === "Tab" && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
+              e.preventDefault();
+              const ta = e.currentTarget as HTMLTextAreaElement;
+              const start = ta.selectionStart;
+              const end = ta.selectionEnd;
+              const next = `${sqlText.slice(0, start)}  ${sqlText.slice(end)}`;
+              ta.value = next;
+              ta.setSelectionRange(start + 2, start + 2);
+              onSqlTextChange(next);
             }
           }}
           placeholder='SELECT * FROM "users" LIMIT 50 OFFSET 0'

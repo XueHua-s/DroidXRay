@@ -380,7 +380,7 @@ export function FilesPanel({
         danger
         title={t("files.discardTitle")}
         description={t("files.discardDesc", { path: openFile?.relativePath ?? "" })}
-        confirmLabel={t("common.close")}
+        confirmLabel={t("files.discardConfirm")}
         onConfirm={handleConfirmDiscard}
         onClose={() => setPendingDiscard(null)}
       />

@@ -1,5 +1,5 @@
 import { IconSearch, IconX } from "../../components/Icons";
-import { Badge, CopyButton } from "../../components/ShellPrimitives";
+import { Badge, CopyButton, JsonCodeBlock } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import { type LogEntry, tryPrettyJson } from "../../transport";
 
@@ -27,7 +27,7 @@ export function LogDetailPane({
 }) {
   const { t } = useI18n();
   const st = LEVEL_STYLE[entry.level] ?? LEVEL_STYLE.I;
-  const { formatted, isJson } = tryPrettyJson(entry.message);
+  const { isJson } = tryPrettyJson(entry.message);
   const fullLine = formatLogLine(entry);
 
   return (
@@ -51,11 +51,11 @@ export function LogDetailPane({
           <button
             type="button"
             onClick={() => onFilterByTag(entry.tag)}
-            title={`Filter by tag: ${entry.tag}`}
+            title={t("logs.filterByTagTitle", { tag: entry.tag })}
             class="dm-btn px-2 py-1 text-[11px]"
           >
             <IconSearch size={11} class="dm-text-muted" />
-            <span>Filter Tag</span>
+            <span>{t("logs.filterTag")}</span>
           </button>
           <CopyButton text={fullLine} />
           <button
@@ -93,19 +93,23 @@ export function LogDetailPane({
           </div>
         </dl>
 
-        <div>
-          <div class="mb-1.5 flex items-center justify-between">
-            <span class="font-mono-tabular text-[10px] uppercase tracking-wider dm-text-muted">
-              {isJson ? t("common.jsonPretty") : t("logs.colMessage")}
-            </span>
-            <CopyButton text={formatted} />
+        {isJson ? (
+          <JsonCodeBlock text={entry.message} maxHeight="max-h-[60vh]" />
+        ) : (
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <span class="font-mono-tabular text-[10px] uppercase tracking-wider dm-text-muted">
+                {t("logs.colMessage")}
+              </span>
+              <CopyButton text={entry.message} />
+            </div>
+            <pre
+              class={`dm-code max-h-[60vh] overflow-auto p-3 font-mono-tabular text-[11px] leading-relaxed whitespace-pre-wrap break-words ${st?.row ?? "dm-text"}`}
+            >
+              {entry.message}
+            </pre>
           </div>
-          <pre
-            class={`dm-code max-h-[60vh] overflow-auto p-3 font-mono-tabular text-[11px] leading-relaxed whitespace-pre-wrap break-words ${st?.row ?? "dm-text"}`}
-          >
-            {formatted}
-          </pre>
-        </div>
+        )}
       </div>
     </div>
   );

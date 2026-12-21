@@ -140,7 +140,7 @@ export function KvDetailDrawer({
 
         {candidates.length > 0 && (
           <div class="space-y-1.5">
-            <div class="dm-section-title">MMKV Multi-View Candidates</div>
+            <div class="dm-section-title">{t("kv.mmkvCandidates")}</div>
             <div class="overflow-hidden rounded-lg border dm-border bg-[var(--dm-subtle)] divide-y divide-[var(--dm-border)]">
               {candidates.map(([label, val]) => (
                 <div
