@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for reporting an issue! Before submitting, please strip any real `Authorization` tokens, cookies, or proprietary payloads from logs and JSON snippets.
-        **Security notice**: If you suspect a security vulnerability (e.g., DNS-rebinding/LAN auth bypass, path traversal, redaction leak, or `:droidxray-noop` Release footprint leak), **do not open a public issue** — report it privately via [SECURITY.md](https://github.com/XueHua-s/DroidMCP/blob/main/SECURITY.md#reporting-a-vulnerability).
+        **Security notice**: If you suspect a security vulnerability (e.g., DNS-rebinding/LAN auth bypass, path traversal, redaction leak, or `:droidxray-noop` Release footprint leak), **do not open a public issue** — report it privately via [SECURITY.md](https://github.com/XueHua-s/DroidXRay/blob/main/SECURITY.md#reporting-a-vulnerability).
 
   - type: input
     id: version

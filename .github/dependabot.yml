@@ -11,6 +11,7 @@ updates:
     labels:
       - "dependencies"
       - "ci"
+      - "github-actions"
     groups:
       github-actions:
         applies-to: version-updates
@@ -28,6 +29,7 @@ updates:
     labels:
       - "dependencies"
       - "android"
+      - "gradle"
     groups:
       gradle-minor-and-patch:
         applies-to: version-updates
@@ -54,12 +56,15 @@ updates:
     labels:
       - "dependencies"
       - "javascript"
+      - "npm"
     groups:
       npm-development:
         applies-to: version-updates
         dependency-type: "development"
         patterns:
           - "*"
+        exclude-patterns:
+          - "@droidxray/*"
         update-types:
           - "minor"
           - "patch"
@@ -68,6 +73,8 @@ updates:
         dependency-type: "production"
         patterns:
           - "*"
+        exclude-patterns:
+          - "@droidxray/*"
         update-types:
           - "minor"
           - "patch"

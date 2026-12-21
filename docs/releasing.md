@@ -30,8 +30,8 @@ All Maven coordinates and POM repository metadata live in **[`gradle.properties`
 ```properties
 VERSION_NAME=0.1.0
 POM_GROUP_ID=io.github.droidxray
-POM_URL=https://github.com/XueHua-s/DroidMCP
-POM_SCM_URL=https://github.com/XueHua-s/DroidMCP
+POM_URL=https://github.com/XueHua-s/DroidXRay
+POM_SCM_URL=https://github.com/XueHua-s/DroidXRay
 ```
 
 - `POM_SCM_CONNECTION` (`scm:git:https://github.com/<owner>/<repo>.git`) and `POM_SCM_DEV_CONNECTION` (`scm:git:ssh://git@github.com/<owner>/<repo>.git`) are derived automatically from `POM_SCM_URL` (and can also be overridden explicitly via `POM_SCM_CONNECTION` / `POM_SCM_DEV_CONNECTION`, `-P`, or `ORG_GRADLE_PROJECT_*`).
@@ -41,10 +41,10 @@ POM_SCM_URL=https://github.com/XueHua-s/DroidMCP
 > [!IMPORTANT]
 > Sonatype Central Portal enforces strict 1:1 ownership between `io.github.<owner>` Maven `groupId` namespaces and the corresponding GitHub user or organization (`https://github.com/<owner>`):
 >
-> - **`POM_GROUP_ID=io.github.droidxray`** requires verified ownership of the **`github.com/droidxray`** GitHub user/organization in Central Portal (`https://central.sonatype.com/publishing/namespaces`).
-> - **`POM_GROUP_ID=io.github.xuehua-s`** is the namespace automatically granted to GitHub owner **`github.com/XueHua-s`**. If publishing under `XueHua-s` without registering the `droidxray` GitHub org, update `POM_GROUP_ID=io.github.xuehua-s` in `gradle.properties` (and consumer docs) before cutting `v0.1.0`.
-> - **`@droidxray/mcp-stdio-bridge`** on npm similarly requires ownership of the **`@droidxray`** npm organization.
-> - **Repository rename / transfer checklist**: If `XueHua-s/DroidMCP` is renamed or transferred (for example, to `droidxray/DroidXRay` or `XueHua-s/DroidXRay`) before cutting immutable `v0.1.0`, update [`gradle.properties`](../gradle.properties) (`POM_URL`, `POM_SCM_URL`), [`tools/mcp-stdio-bridge/package.json`](../tools/mcp-stdio-bridge/package.json) (`homepage`, `repository`, `bugs`), repository variable `CANONICAL_REPOSITORY` (or the default slug in [`.github/workflows/release.yml`](../.github/workflows/release.yml)), and documentation links **before** pushing the release tag so immutable Maven POMs and npm provenance attestations record the canonical slug.
+> - **Option 1 — Branded Organization Namespace (`POM_GROUP_ID=io.github.droidxray`, current default)**: Create the free **`github.com/droidxray`** GitHub organization and verify it in Central Portal (`https://central.sonatype.com/publishing/namespaces`). The source repository itself can stay at `github.com/XueHua-s/DroidXRay` (or be transferred later) while publishing under `io.github.droidxray`.
+> - **Option 2 — Personal GitHub Account Namespace (`POM_GROUP_ID=io.github.xuehua-s`, zero org setup)**: Because this repository lives at **`github.com/XueHua-s/DroidXRay`**, Sonatype Central Portal automatically grants **`io.github.xuehua-s`** upon personal GitHub account verification. If publishing to Maven Central under personal GitHub verification before creating a `droidxray` GitHub org, simply set `POM_GROUP_ID=io.github.xuehua-s` in [`gradle.properties`](../gradle.properties) (and update consumer Gradle coordinates in `README.md`, `README.zh-CN.md`, and `SECURITY.md`) before cutting `v0.1.0`.
+> - **npm organization**: `@droidxray/mcp-stdio-bridge` on npm similarly requires ownership of the **`@droidxray`** npm organization.
+> - **Future organization transfer checklist**: If `XueHua-s/DroidXRay` is later transferred to `droidxray/DroidXRay`, update [`gradle.properties`](../gradle.properties) (`POM_URL`, `POM_SCM_URL`), [`DroidXRayMavenPublishPlugin.kt`](../build-logic/convention/src/main/kotlin/io/droidxray/buildlogic/DroidXRayMavenPublishPlugin.kt) (`DEFAULT_PROJECT_URL`), [`tools/mcp-stdio-bridge/package.json`](../tools/mcp-stdio-bridge/package.json) (`homepage`, `repository`, `bugs`), repository variable `CANONICAL_REPOSITORY` (or the default slug in [`.github/workflows/release.yml`](../.github/workflows/release.yml)), npm Trusted Publisher settings, and documentation links **before** pushing the next release tag so immutable Maven POMs and npm provenance attestations record the canonical slug.
 
 ---
 
@@ -103,7 +103,7 @@ git tag -a v0.1.0 -m "Release v0.1.0"
 git push origin v0.1.0
 ```
 
-Pushing `vX.Y.Z` on the canonical repository (`!github.event.repository.fork` and matching `CANONICAL_REPOSITORY` / `XueHua-s/DroidMCP`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml) across three isolated jobs using SHA-pinned `node24` Actions:
+Pushing `vX.Y.Z` on the canonical repository (`!github.event.repository.fork` and matching `CANONICAL_REPOSITORY` / `XueHua-s/DroidXRay`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml) across three isolated jobs using SHA-pinned `node24` Actions:
 
 1. **`verify-and-build` (`contents: read`)**:
    - Evaluates fork, `dry_run`, npm, and PGP signing gates (`should_publish`, `maven_signed`, `npm_publish_enabled`).
@@ -123,7 +123,7 @@ Pushing `vX.Y.Z` on the canonical repository (`!github.event.repository.fork` an
    - Verifies artifact digest (`actions/download-artifact` v8 `artifact-ids` + `digest-mismatch: error`) and `SHA256SUMS.txt`, extracts the `## [X.Y.Z]` section from `CHANGELOG.md`, marks `-alpha`/`-beta`/`-rc` tags as GitHub prereleases automatically, and publishes the GitHub Release with first-party `gh release` CLI (`GH_TOKEN: ${{ github.token }}` — no third-party action receives `contents: write`).
 3. **`publish-npm` (`id-token: write`, `contents: read`, `actions: read`)**:
    - Runs only on canonical non-fork tag releases when repository variable `ENABLE_NPM_PUBLISH == 'true'` (npm Trusted Publishing via GitHub OIDC) **or** secret `NPM_TOKEN` is configured.
-   - Verifies the exact SHA-256 and packed `publishConfig` (`https://registry.npmjs.org/`, `public`) of `droidxray-mcp-stdio-bridge-<ver>.tgz` built in `verify-and-build` (never rebuilds or runs lifecycle scripts during publication), publishes with `--provenance --access public` to the matching npm dist-tag (`latest`, `alpha`, `beta`, or `rc`), and verifies a real external consumer install (`npm install @droidxray/mcp-stdio-bridge@<ver>`) on **Node.js 22** in `/tmp`.
+   - Verifies the exact SHA-256 and packed `publishConfig` (`https://registry.npmjs.org/`, `public`) of `droidxray-mcp-stdio-bridge-<ver>.tgz` built in `verify-and-build` (never rebuilds or runs lifecycle scripts during publication), publishes with `--provenance --access public` when the GitHub repository is public (automatically falling back to `--no-provenance` if the repository is still private, since public npm provenance attestations require a public source repo) to the matching npm dist-tag (`latest`, `alpha`, `beta`, or `rc`), and verifies a real external consumer install (`npm install @droidxray/mcp-stdio-bridge@<ver>`) on **Node.js 22** in `/tmp`.
 
 ---
 
@@ -140,7 +140,7 @@ Pushing `vX.Y.Z` on the canonical repository (`!github.event.repository.fork` an
 
 1. **First-time package creation on npm**: Ensure the `@droidxray` npm organization exists. If `@droidxray/mcp-stdio-bridge` has never been published, publish the initial verified tarball once locally with npm 2FA (`npm publish ./droidxray-mcp-stdio-bridge-0.1.0.tgz --access public`).
 2. **Configure [npm Trusted Publishing (OIDC)](https://docs.npmjs.com/trusted-publishers/)** in npm package settings:
-   - **Repository**: `XueHua-s/DroidMCP` (update if the repository is renamed)
+   - **Repository**: `XueHua-s/DroidXRay` (update if transferred to an organization)
    - **Workflow filename**: `release.yml`
    - **GitHub Variable**: set repository variable `ENABLE_NPM_PUBLISH=true` in GitHub Settings → Secrets and variables → Actions → Variables.
    - No `NPM_TOKEN` secret is required when Trusted Publishing is active.
@@ -160,7 +160,7 @@ Before tagging a Maven Central release, verify your Sonatype Central Portal name
 | **Secret** | `MAVEN_GPG_PASSPHRASE` | Passphrase unlocking the PGP secret key (`ORG_GRADLE_PROJECT_signingInMemoryKeyPassword`). |
 | **Secret** | `MAVEN_GPG_KEY_ID` | *(Optional)* PGP key ID (`ORG_GRADLE_PROJECT_signingInMemoryKeyId`). Accepts 8-char short IDs, `0x`-prefixed IDs, 16-char long IDs, or 40-char V4 fingerprints (`DroidXRayMavenPublishPlugin` automatically strips whitespace/`0x` and normalizes hex IDs > 8 chars to their trailing 8-char short ID). |
 | **Variable** | `REQUIRE_MAVEN_SIGNING` | *(Optional, defaults to `true`)* Enforces `MAVEN_GPG_PRIVATE_KEY` on non-dry-run `v*` tag pushes. Only set to `false` if intentionally cutting a GitHub/npm-only preview without Central Portal upload. |
-| **Variable** | `CANONICAL_REPOSITORY` | *(Optional, defaults to `XueHua-s/DroidMCP`)* Canonical `owner/repo` slug allowed to execute `github-release` and `publish-npm`. |
+| **Variable** | `CANONICAL_REPOSITORY` | *(Optional, defaults to `XueHua-s/DroidXRay`)* Canonical `owner/repo` slug allowed to execute `github-release` and `publish-npm`. |
 
 When `MAVEN_GPG_PRIVATE_KEY` is configured (`maven_signed=true`), `maven-central-staging-<ver>.zip` contains all 10 detached `.asc` PGP signatures alongside `.md5`, `.sha1`, `.sha256`, and `.sha512` checksums for every `.aar`, `.pom`, `-sources.jar`, `-javadoc.jar`, and `.module` file, with `maven-metadata.xml*` and `.asc.{md5,sha1,sha256,sha512}` excluded for clean Central Portal validation.
 

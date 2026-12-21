@@ -34,5 +34,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Auto-Reconnecting MCP Stdio Bridge CLI (`@droidxray/mcp-stdio-bridge`)**:
   - Zero-dependency Node.js 22.12+ ESM CLI (`droidxray-bridge.mjs`) bridging `stdio`-only MCP hosts to `/mcp` with automatic `adb forward` refresh, LAN Bearer token forwarding (`--token` / `DROIDXRAY_TOKEN`), and transparent MCP session re-handshake across Android app restarts and crashes.
 
-[Unreleased]: https://github.com/XueHua-s/DroidMCP/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/XueHua-s/DroidMCP/releases/tag/v0.1.0
+[Unreleased]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/XueHua-s/DroidXRay/releases/tag/v0.1.0

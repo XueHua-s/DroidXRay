@@ -8,7 +8,7 @@ Because `:droidxray` exposes live process diagnostics, SQLite/KV mutation, sandb
 
 ## Supported Versions
 
-Security reports are evaluated against the `main` branch and the latest `0.1.x` release across Maven artifacts (`io.github.droidxray:droidxray`, `io.github.droidxray:droidxray-noop`) and the npm stdio bridge (`@droidxray/mcp-stdio-bridge`).
+Security reports are evaluated against the `main` branch and the latest non-prerelease `0.1.x` version across Maven artifacts (`io.github.droidxray:droidxray`, `io.github.droidxray:droidxray-noop`) and the npm stdio bridge (`@droidxray/mcp-stdio-bridge`). There is no fixed support period or backport schedule for older versions.
 
 | Version | Supported |
 | :--- | :---: |
@@ -55,9 +55,9 @@ We treat all of the following as security-sensitive reports:
 ### Private Disclosure Channels
 
 1. **Preferred — GitHub Security Advisories**:
-   Open a private advisory via **[Report a vulnerability](https://github.com/XueHua-s/DroidMCP/security/advisories/new)** (or navigate to the repository's **Security** tab -> **Report a vulnerability**).
+   Open a private advisory via **[Report a vulnerability](https://github.com/XueHua-s/DroidXRay/security/advisories/new)** (or navigate to the repository's **Security** tab -> **Report a vulnerability**), if private vulnerability reporting is enabled on the repository.
 2. **Fallback — Direct Email**:
-   If GitHub private vulnerability reporting is unavailable, email **`xuehualjx@gmail.com`** with the subject `[SECURITY] DroidXRay: <short summary>`.
+   If GitHub private vulnerability reporting is unavailable, email **`xuehualjx@gmail.com`** with the subject `[SECURITY] DroidXRay: <short summary>` (do not send confidential vulnerability details to the public issue tracker).
 
 ### What to Include
 
@@ -69,4 +69,4 @@ When safe to share privately, please include:
 
 ### Response & Coordinated Disclosure
 
-Maintainers make a best-effort commitment to acknowledge private reports promptly, reproduce and validate the boundary impact, and prepare a tested fix + regression test (`G-SEC-*`) before public disclosure. Please coordinate public disclosure timing with maintainers after a patched version or mitigation is published, and avoid submitting sensitive exploit details in public PRs beforehand.
+Maintainers make a best-effort commitment to acknowledge and investigate private reports, validate the boundary impact, and prepare a tested fix + regression test (`G-SEC-*`) before public disclosure, though no fixed response or resolution deadline is guaranteed. Please coordinate public disclosure timing with maintainers after a patched version or mitigation is available, and avoid submitting sensitive exploit details in public PRs beforehand. For non-security bugs and triage, follow [CONTRIBUTING.md](CONTRIBUTING.md#issue-routing--triage-policy).
