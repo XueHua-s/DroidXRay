@@ -9,6 +9,7 @@ import {
   IconUpload,
 } from "../../components/Icons";
 import { EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { useI18n } from "../../i18n";
 import {
   type DroidMcpRpcClient,
   type FileEntry,
@@ -34,6 +35,7 @@ export function FilesPanel({
   rpc: DroidMcpRpcClient;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {
+  const { t } = useI18n();
   const [root, setRoot] = useState<SandboxRoot>("files");
   const [currentPath, setCurrentPath] = useState("");
   const [entries, setEntries] = useState<FileEntry[]>([]);
@@ -61,13 +63,13 @@ export function FilesPanel({
         setEntries(res.entries ?? []);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to list directory");
+        setError(err instanceof Error ? err.message : t("files.listFailed"));
         setEntries([]);
       } finally {
         setLoading(false);
       }
     },
-    [rpc],
+    [rpc, t],
   );
 
   useEffect(() => {
@@ -91,7 +93,7 @@ export function FilesPanel({
       setOpenContent(res.content ?? "");
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Failed to open ${entry.name}`);
+      setError(err instanceof Error ? err.message : t("files.openFailed", { name: entry.name }));
     } finally {
       setLoading(false);
     }
@@ -112,7 +114,7 @@ export function FilesPanel({
       setOpenFile(next);
       setOpenContent((prev) => prev + (next.content ?? ""));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to read next file chunk");
+      setError(err instanceof Error ? err.message : t("files.chunkFailed"));
     } finally {
       setLoadingMore(false);
     }
@@ -131,17 +133,17 @@ export function FilesPanel({
         content: newText,
       });
       setOpenContent(newText);
-      onToast("success", `Saved ${openFile.relativePath}`);
+      onToast("success", t("files.savedToast", { path: openFile.relativePath }));
       await loadDirectory(root, currentPath);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save file");
+      setError(err instanceof Error ? err.message : t("files.saveFailed"));
     } finally {
       setSavingFile(false);
     }
   };
 
   const handleDeleteEntry = async (entry: FileEntry) => {
-    if (!window.confirm(`Delete "${entry.relativePath}" from ${root}?`)) {
+    if (!window.confirm(t("files.confirmDelete", { path: entry.relativePath, root }))) {
       return;
     }
     try {
@@ -153,19 +155,19 @@ export function FilesPanel({
       if (openFile?.relativePath === entry.relativePath) {
         setOpenFile(null);
       }
-      onToast("info", `Deleted ${entry.name}`);
+      onToast("info", t("files.deletedToast", { name: entry.name }));
       await loadDirectory(root, currentPath);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete entry");
+      setError(err instanceof Error ? err.message : t("files.deleteFailed"));
     }
   };
 
   const handleDownloadEntry = async (relPath: string, name: string) => {
     try {
       await rpc.downloadFile(root, relPath, name);
-      onToast("success", `Downloaded ${name}`);
+      onToast("success", t("files.downloadedToast", { name }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "File download failed");
+      setError(err instanceof Error ? err.message : t("files.downloadFailed"));
     }
   };
 
@@ -182,11 +184,11 @@ export function FilesPanel({
         });
         onToast(
           "success",
-          `Uploaded ${file.name}`,
+          t("files.uploadedToast", { name: file.name }),
           `${formatBytes(file.size)} -> ${root}/${targetPath}`,
         );
       } catch (err) {
-        setError(err instanceof Error ? err.message : `Upload failed for ${file.name}`);
+        setError(err instanceof Error ? err.message : t("files.uploadFailed", { name: file.name }));
       } finally {
         setUploadProgress(null);
       }
@@ -205,10 +207,10 @@ export function FilesPanel({
         content,
       });
       setNewFileOpen(false);
-      onToast("success", `Created ${targetPath}`);
+      onToast("success", t("files.createdToast", { path: targetPath }));
       await loadDirectory(root, currentPath);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create file");
+      setError(err instanceof Error ? err.message : t("files.createFailed"));
     } finally {
       setSavingFile(false);
     }
@@ -217,10 +219,10 @@ export function FilesPanel({
   const pathSegments = currentPath ? currentPath.split("/").filter(Boolean) : [];
 
   return (
-    <div class="flex h-full flex-col overflow-hidden">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1e2633] bg-[#0e131b] px-3.5 py-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1">
+    <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-bg)]">
+      <div class="dm-toolbar flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="dm-segmented">
             {ROOTS.map((r) => (
               <button
                 key={r.id}
@@ -230,34 +232,30 @@ export function FilesPanel({
                   setCurrentPath("");
                   setOpenFile(null);
                 }}
-                class={`rounded px-2.5 py-1 font-mono-tabular text-xs font-medium ${
-                  root === r.id
-                    ? "border border-cyan-500/40 bg-cyan-500/15 text-cyan-200"
-                    : "text-zinc-400 hover:bg-[#161d29]"
-                }`}
+                class={`dm-tab font-mono-tabular ${root === r.id ? "dm-tab-active" : ""}`}
               >
                 {r.label}
               </button>
             ))}
           </div>
 
-          <div class="flex items-center gap-1 font-mono-tabular text-xs text-zinc-400">
+          <div class="flex items-center gap-0.5 font-mono-tabular text-xs dm-text-secondary">
             <button
               type="button"
               onClick={() => setCurrentPath("")}
-              class="rounded px-1.5 py-0.5 hover:bg-[#161d29] hover:text-zinc-100"
+              class="rounded-md px-1.5 py-0.5 transition hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
             >
               /
             </button>
             {pathSegments.map((seg, idx) => {
               const segPath = pathSegments.slice(0, idx + 1).join("/");
               return (
-                <span key={segPath} class="flex items-center gap-1">
-                  <span class="text-zinc-600">/</span>
+                <span key={segPath} class="flex items-center gap-0.5">
+                  <span class="dm-text-muted">/</span>
                   <button
                     type="button"
                     onClick={() => setCurrentPath(segPath)}
-                    class="rounded px-1.5 py-0.5 hover:bg-[#161d29] hover:text-zinc-100"
+                    class="rounded-md px-1.5 py-0.5 transition hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
                   >
                     {seg}
                   </button>
@@ -271,19 +269,19 @@ export function FilesPanel({
           <button
             type="button"
             onClick={() => setNewFileOpen(true)}
-            class="inline-flex items-center gap-1 rounded border border-[#253042] bg-[#151b26] px-2.5 py-1 text-xs text-zinc-200 hover:border-zinc-500"
+            class="dm-btn px-2.5 py-1 text-xs"
           >
             <IconPlus size={12} />
-            New File
+            <span>{t("files.newFile")}</span>
           </button>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            class="inline-flex items-center gap-1 rounded border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
+            class="dm-btn-primary px-2.5 py-1 text-xs"
           >
             <IconUpload size={12} />
-            Upload Binary
+            <span>{t("files.uploadBinary")}</span>
           </button>
           <input
             ref={fileInputRef}
@@ -300,10 +298,11 @@ export function FilesPanel({
           <button
             type="button"
             onClick={() => void loadDirectory(root, currentPath)}
-            class="rounded border border-[#253042] bg-[#151b26] p-1 text-zinc-300 hover:border-zinc-500"
-            title="Refresh directory"
+            class="dm-btn p-1.5"
+            title={t("files.refreshTitle")}
+            aria-label={t("files.refreshTitle")}
           >
-            <IconRefresh size={13} class={loading ? "animate-spin" : ""} />
+            <IconRefresh size={13} class={loading ? "animate-spin text-[var(--dm-accent)]" : ""} />
           </button>
         </div>
       </div>
@@ -316,7 +315,7 @@ export function FilesPanel({
 
       <div class="grid flex-1 overflow-hidden lg:grid-cols-12">
         <div
-          class={`flex flex-col overflow-hidden border-r border-[#1e2633] ${
+          class={`flex flex-col overflow-hidden border-r dm-border bg-[var(--dm-surface)] ${
             openFile ? "lg:col-span-6" : "lg:col-span-12"
           }`}
         >
@@ -331,47 +330,42 @@ export function FilesPanel({
 
           <div class="flex-1 overflow-y-auto p-3">
             {entries.length === 0 ? (
-              <EmptyState
-                title="Directory is empty"
-                description="Drag and drop test assets above or create a new text/JSON config file."
-              />
+              <EmptyState title={t("files.emptyDirTitle")} description={t("files.emptyDirDesc")} />
             ) : (
-              <table class="w-full border-collapse text-left font-mono-tabular text-[11px]">
-                <thead class="sticky top-0 border-b border-[#1e2633] bg-[#0e131b] text-[10px] uppercase tracking-wider text-zinc-500">
+              <table class="dm-table font-mono-tabular text-[11px]">
+                <thead>
                   <tr>
-                    <th class="px-2.5 py-2">Name</th>
-                    <th class="w-24 px-2 py-2 text-right">Size</th>
-                    <th class="w-40 px-2 py-2">Modified</th>
-                    <th class="w-24 px-2.5 py-2 text-right">Actions</th>
+                    <th class="px-2.5 py-2 font-semibold">{t("files.colName")}</th>
+                    <th class="w-24 px-2 py-2 text-right font-semibold">{t("files.colSize")}</th>
+                    <th class="w-40 px-2 py-2 font-semibold">{t("files.colModified")}</th>
+                    <th class="w-24 px-2.5 py-2 text-right font-semibold">
+                      {t("files.colActions")}
+                    </th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-[#171d28]">
+                <tbody>
                   {entries.map((entry) => {
                     const selected = openFile?.relativePath === entry.relativePath;
                     return (
                       <tr
                         key={entry.relativePath}
                         onClick={() => void handleOpenEntry(entry)}
-                        class={`cursor-pointer transition ${
-                          selected
-                            ? "bg-cyan-500/12 text-zinc-100"
-                            : "hover:bg-[#131924] text-zinc-200"
-                        }`}
+                        class={`cursor-pointer ${selected ? "dm-row-selected" : ""}`}
                       >
                         <td class="px-2.5 py-1.5">
-                          <div class="flex items-center gap-2">
+                          <div class="flex items-center gap-2 min-w-0">
                             {entry.isDirectory ? (
-                              <IconFolder size={13} class="text-amber-300" />
+                              <IconFolder size={13} class="shrink-0 text-[var(--dm-warning-dot)]" />
                             ) : (
-                              <IconFile size={13} class="text-cyan-300" />
+                              <IconFile size={13} class="shrink-0 text-[var(--dm-info-dot)]" />
                             )}
-                            <span class="truncate">{entry.name}</span>
+                            <span class="truncate font-medium dm-text">{entry.name}</span>
                           </div>
                         </td>
-                        <td class="px-2 py-1.5 text-right text-zinc-400">
+                        <td class="px-2 py-1.5 text-right dm-text-secondary">
                           {entry.isDirectory ? "—" : formatBytes(entry.sizeBytes)}
                         </td>
-                        <td class="px-2 py-1.5 text-zinc-500">
+                        <td class="px-2 py-1.5 dm-text-muted">
                           {formatShortDateTime(entry.lastModifiedMs)}
                         </td>
                         <td class="px-2.5 py-1.5 text-right">
@@ -383,8 +377,9 @@ export function FilesPanel({
                                   e.stopPropagation();
                                   void handleDownloadEntry(entry.relativePath, entry.name);
                                 }}
-                                title="Download raw file"
-                                class="rounded border border-[#2a3444] bg-[#151b26] p-1 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-200"
+                                title={t("files.downloadRaw")}
+                                aria-label={t("files.downloadRaw")}
+                                class="dm-btn p-1"
                               >
                                 <IconDownload size={12} />
                               </button>
@@ -395,8 +390,9 @@ export function FilesPanel({
                                 e.stopPropagation();
                                 void handleDeleteEntry(entry);
                               }}
-                              title="Delete"
-                              class="rounded border border-rose-500/30 bg-rose-500/10 p-1 text-rose-300 hover:bg-rose-500/20"
+                              title={t("common.delete")}
+                              aria-label={t("common.delete")}
+                              class="dm-btn-danger p-1"
                             >
                               <IconTrash size={12} />
                             </button>

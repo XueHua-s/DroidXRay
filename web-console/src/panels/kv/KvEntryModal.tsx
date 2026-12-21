@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { ErrorBanner, Modal } from "../../components/ShellPrimitives";
+import { useI18n } from "../../i18n";
 import type { KvEngine, KvEntry, KvValueType } from "../../transport";
 
 const ALL_VALUE_TYPES: KvValueType[] = [
@@ -72,6 +73,7 @@ export function KvEntryModal({
   onSave: (key: string, valueType: KvValueType, value: unknown) => Promise<void>;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [keyName, setKeyName] = useState("");
   const [valueType, setValueType] = useState<KvValueType>("STRING");
   const [rawValue, setRawValue] = useState("");
@@ -93,11 +95,11 @@ export function KvEntryModal({
     e.preventDefault();
     const trimmedKey = keyName.trim();
     if (!trimmedKey) {
-      setValidationError("Key name is required.");
+      setValidationError(t("kv.keyRequired"));
       return;
     }
     if (engine === "SP" && valueType === "DOUBLE") {
-      setValidationError("SharedPreferences does not natively support DOUBLE.");
+      setValidationError(t("kv.spDoubleError"));
       return;
     }
 
@@ -107,14 +109,14 @@ export function KvEntryModal({
     } else if (valueType === "INT" || valueType === "LONG") {
       const n = Number(rawValue.trim());
       if (!rawValue.trim() || !Number.isInteger(n)) {
-        setValidationError(`Value must be a valid integer for ${valueType}.`);
+        setValidationError(t("kv.invalidInt", { type: valueType }));
         return;
       }
       coerced = n;
     } else if (valueType === "FLOAT" || valueType === "DOUBLE") {
       const n = Number(rawValue.trim());
       if (!rawValue.trim() || Number.isNaN(n)) {
-        setValidationError(`Value must be a valid number for ${valueType}.`);
+        setValidationError(t("kv.invalidNumber", { type: valueType }));
         return;
       }
       coerced = n;
@@ -133,8 +135,8 @@ export function KvEntryModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={entry ? `Edit KV Entry (${engine})` : `Add KV Entry (${engine})`}
-      subtitle={`Target store: ${storeName}`}
+      title={entry ? t("kv.editModalTitle", { engine }) : t("kv.addModalTitle", { engine })}
+      subtitle={t("kv.targetStore", { storeName })}
       maxWidth="max-w-md"
     >
       <form onSubmit={(e) => void handleSubmit(e)} class="space-y-3.5">
@@ -143,8 +145,8 @@ export function KvEntryModal({
         )}
 
         <div>
-          <label for="kv-entry-key" class="block text-xs font-medium text-zinc-300">
-            Key
+          <label for="kv-entry-key" class="block text-xs font-medium dm-text">
+            {t("kv.colKey")}
           </label>
           <input
             id="kv-entry-key"
@@ -152,13 +154,13 @@ export function KvEntryModal({
             value={keyName}
             disabled={entry !== null}
             onInput={(e) => setKeyName((e.currentTarget as HTMLInputElement).value)}
-            placeholder="e.g. refresh_token or feature_flag_v2"
-            class="mt-1 w-full rounded border border-[#253042] bg-[#0a0c10] px-2.5 py-1.5 font-mono-tabular text-xs text-zinc-100 disabled:opacity-60 focus:border-emerald-500 focus:outline-none"
+            placeholder={t("kv.keyPlaceholder")}
+            class="dm-input mt-1 w-full px-2.5 py-1.5 font-mono-tabular text-xs"
           />
         </div>
 
         <div>
-          <div class="block text-xs font-medium text-zinc-300">Value Type</div>
+          <div class="block text-xs font-medium dm-text">{t("kv.valueType")}</div>
           <div class="mt-1.5 grid grid-cols-4 gap-1.5">
             {ALL_VALUE_TYPES.map((vt) => {
               const disabled = engine === "SP" && vt === "DOUBLE";
@@ -168,47 +170,37 @@ export function KvEntryModal({
                   key={vt}
                   type="button"
                   disabled={disabled}
-                  title={
-                    disabled
-                      ? "SharedPreferences does not natively support DOUBLE (use FLOAT/STRING or DataStore/MMKV)"
-                      : undefined
-                  }
+                  title={disabled ? t("kv.spDoubleDisabled") : undefined}
                   onClick={() => setValueType(vt)}
-                  class={`rounded border px-2 py-1 font-mono-tabular text-[10px] font-medium transition ${
+                  class={
                     disabled
-                      ? "cursor-not-allowed border-[#1a202c] bg-[#0c0f15] text-zinc-600 line-through"
-                      : active
-                        ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-200"
-                        : "border-[#253042] bg-[#131924] text-zinc-300 hover:border-zinc-500"
-                  }`}
+                      ? "cursor-not-allowed rounded-md border dm-border bg-[var(--dm-subtle)] px-2 py-1 font-mono-tabular text-[10px] font-medium dm-text-muted line-through opacity-55"
+                      : `dm-chip justify-center px-2 py-1 font-mono-tabular text-[10px] font-medium ${
+                          active ? "dm-chip-active font-semibold" : ""
+                        }`
+                  }
                 >
                   {vt}
                 </button>
               );
             })}
           </div>
-          {engine === "SP" && (
-            <p class="mt-1 text-[10px] text-zinc-500">
-              Note: <code class="font-mono-tabular">DOUBLE</code> is disabled on SharedPreferences.
-            </p>
-          )}
+          {engine === "SP" && <p class="mt-1 text-[10px] dm-text-muted">{t("kv.spDoubleNote")}</p>}
         </div>
 
         <div>
-          <label for="kv-entry-value" class="block text-xs font-medium text-zinc-300">
-            {valueType === "STRING_SET" ? "Items (one string per line)" : "Value"}
+          <label for="kv-entry-value" class="block text-xs font-medium dm-text">
+            {valueType === "STRING_SET" ? t("kv.itemsPerLine") : t("kv.value")}
           </label>
           {valueType === "BOOLEAN" ? (
-            <div id="kv-entry-value" class="mt-1.5 flex items-center gap-3">
+            <div id="kv-entry-value" class="mt-1.5 flex items-center gap-2">
               {[true, false].map((val) => (
                 <button
                   key={String(val)}
                   type="button"
                   onClick={() => setBoolValue(val)}
-                  class={`rounded border px-3 py-1.5 font-mono-tabular text-xs font-medium ${
-                    boolValue === val
-                      ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-200"
-                      : "border-[#253042] bg-[#131924] text-zinc-400"
+                  class={`dm-chip px-3 py-1.5 font-mono-tabular text-xs font-medium ${
+                    boolValue === val ? "dm-chip-active font-semibold" : ""
                   }`}
                 >
                   {String(val)}
@@ -221,7 +213,7 @@ export function KvEntryModal({
               rows={4}
               value={rawValue}
               onInput={(e) => setRawValue((e.currentTarget as HTMLTextAreaElement).value)}
-              class="mt-1 w-full rounded border border-[#253042] bg-[#0a0c10] p-2.5 font-mono-tabular text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+              class="dm-input mt-1 w-full bg-[var(--dm-code-bg)] p-2.5 font-mono-tabular text-xs"
             />
           ) : (
             <input
@@ -229,25 +221,17 @@ export function KvEntryModal({
               type="text"
               value={rawValue}
               onInput={(e) => setRawValue((e.currentTarget as HTMLInputElement).value)}
-              class="mt-1 w-full rounded border border-[#253042] bg-[#0a0c10] px-2.5 py-1.5 font-mono-tabular text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+              class="dm-input mt-1 w-full px-2.5 py-1.5 font-mono-tabular text-xs"
             />
           )}
         </div>
 
         <div class="flex justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            class="rounded border border-[#2a3444] bg-[#151b26] px-3 py-1.5 text-xs text-zinc-300"
-          >
-            Cancel
+          <button type="button" onClick={onClose} class="dm-btn px-3 py-1.5 text-xs">
+            {t("common.cancel")}
           </button>
-          <button
-            type="submit"
-            disabled={saving}
-            class="rounded border border-emerald-500/45 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-50"
-          >
-            {saving ? "Saving..." : "Commit SET"}
+          <button type="submit" disabled={saving} class="dm-btn-primary px-3.5 py-1.5 text-xs">
+            {saving ? t("common.saving") : t("kv.commitSet")}
           </button>
         </div>
       </form>

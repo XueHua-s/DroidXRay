@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import { IconPlay } from "../../components/Icons";
 import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { useI18n } from "../../i18n";
 import type {
   DroidMcpRpcClient,
   SqliteDatabaseInfo,
@@ -24,6 +25,7 @@ export function SqlitePanel({
   initialDb?: string | null;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {
+  const { t } = useI18n();
   const [databases, setDatabases] = useState<SqliteDatabaseInfo[]>([]);
   const [selectedDb, setSelectedDb] = useState<string | null>(initialDb ?? null);
   const [schema, setSchema] = useState<SqliteSchemaResponse | null>(null);
@@ -52,11 +54,11 @@ export function SqlitePanel({
         setSelectedDb(list[0].name);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to inspect SQLite databases");
+      setError(err instanceof Error ? err.message : t("sqlite.inspectFailed"));
     } finally {
       setLoading(false);
     }
-  }, [rpc, initialDb, selectedDb]);
+  }, [rpc, initialDb, selectedDb, t]);
 
   useEffect(() => {
     void loadDatabases();
@@ -76,13 +78,13 @@ export function SqlitePanel({
         setSchema(res);
         setError(null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : `Failed to load schema for ${dbName}`);
+        setError(err instanceof Error ? err.message : t("sqlite.schemaFailed", { dbName }));
         setSchema(null);
       } finally {
         setLoading(false);
       }
     },
-    [rpc],
+    [rpc, t],
   );
 
   useEffect(() => {
@@ -108,12 +110,12 @@ export function SqlitePanel({
         });
         setQueryResult(res);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Query execution failed");
+        setError(err instanceof Error ? err.message : t("sqlite.queryFailed"));
       } finally {
         setLoading(false);
       }
     },
-    [rpc],
+    [rpc, t],
   );
 
   const handleSelectTable = (table: SqliteTableSchema) => {
@@ -145,16 +147,16 @@ export function SqlitePanel({
         allowFullTableMutation,
       });
       setMutationResult(res);
-      onToast("success", `Mutation committed (${res.affectedRows} rows affected)`);
+      onToast("success", t("sqlite.mutationCommitted", { rows: res.affectedRows }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Mutation failed");
+      setError(err instanceof Error ? err.message : t("sqlite.mutationFailed"));
     } finally {
       setMutating(false);
     }
   };
 
   const activeTableSchema = useMemo(
-    () => schema?.tables.find((t) => t.name === activeTable) ?? null,
+    () => schema?.tables.find((tbl) => tbl.name === activeTable) ?? null,
     [schema, activeTable],
   );
 
@@ -181,8 +183,8 @@ export function SqlitePanel({
       setMutationResult(res);
       onToast(
         "success",
-        `Updated ${activeTableSchema.name}.${colName}`,
-        `affectedRows = ${res.affectedRows}`,
+        t("sqlite.updatedCell", { table: activeTableSchema.name, column: colName }),
+        t("sqlite.affectedRows", { rows: res.affectedRows }),
       );
       await runQuery(
         selectedDb,
@@ -191,7 +193,7 @@ export function SqlitePanel({
         queryResult?.limit ?? 50,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Inline row UPDATE failed");
+      setError(err instanceof Error ? err.message : t("sqlite.inlineUpdateFailed"));
     } finally {
       setMutating(false);
     }
@@ -215,8 +217,8 @@ export function SqlitePanel({
       setMutationResult(res);
       onToast(
         "info",
-        `Deleted row from ${activeTableSchema.name}`,
-        `affectedRows = ${res.affectedRows}`,
+        t("sqlite.deletedRow", { table: activeTableSchema.name }),
+        t("sqlite.affectedRows", { rows: res.affectedRows }),
       );
       await runQuery(
         selectedDb,
@@ -225,7 +227,7 @@ export function SqlitePanel({
         queryResult?.limit ?? 50,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Row DELETE failed");
+      setError(err instanceof Error ? err.message : t("sqlite.rowDeleteFailed"));
     } finally {
       setMutating(false);
     }
@@ -237,7 +239,7 @@ export function SqlitePanel({
     }
     const cols = Object.keys(values);
     if (cols.length === 0) {
-      setError("Provide at least one column value to insert.");
+      setError(t("sqlite.needOneColumn"));
       return;
     }
     setMutating(true);
@@ -254,8 +256,8 @@ export function SqlitePanel({
       setMutationResult(res);
       onToast(
         "success",
-        `Inserted row into ${activeTableSchema.name}`,
-        `affectedRows = ${res.affectedRows}`,
+        t("sqlite.insertedRow", { table: activeTableSchema.name }),
+        t("sqlite.affectedRows", { rows: res.affectedRows }),
       );
       await runQuery(
         selectedDb,
@@ -264,11 +266,13 @@ export function SqlitePanel({
         queryResult?.limit ?? 50,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Row INSERT failed");
+      setError(err instanceof Error ? err.message : t("sqlite.rowInsertFailed"));
     } finally {
       setMutating(false);
     }
   };
+
+  const runShortcut = `${navigator.platform?.includes("Mac") ? "⌘" : "Ctrl"}+Enter`;
 
   return (
     <div class="flex h-full overflow-hidden">
@@ -283,48 +287,44 @@ export function SqlitePanel({
         onRefresh={() => void loadDatabases()}
       />
 
-      <div class="flex flex-1 flex-col overflow-hidden">
+      <div class="flex flex-1 flex-col overflow-hidden bg-[var(--dm-bg)]">
         {/* SQL Editor Bar */}
-        <div class="border-b border-[#1e2633] bg-[#0e131b] p-3 space-y-2">
+        <div class="dm-toolbar p-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setMode("query")}
-                class={`rounded px-2.5 py-1 text-xs font-medium ${
-                  mode === "query"
-                    ? "border border-cyan-500/40 bg-cyan-500/15 text-cyan-200"
-                    : "text-zinc-400 hover:bg-[#161d29]"
-                }`}
-              >
-                Read-Only Query
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("mutation")}
-                class={`rounded px-2.5 py-1 text-xs font-medium ${
-                  mode === "mutation"
-                    ? "border border-amber-500/45 bg-amber-500/15 text-amber-200"
-                    : "text-zinc-400 hover:bg-[#161d29]"
-                }`}
-              >
-                Mutation (INSERT / UPDATE / DELETE)
-              </button>
-              {selectedDb && <Badge tone="zinc">{selectedDb}</Badge>}
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="dm-segmented">
+                <button
+                  type="button"
+                  onClick={() => setMode("query")}
+                  class={`dm-tab ${mode === "query" ? "dm-tab-active" : ""}`}
+                >
+                  {t("sqlite.readOnlyQuery")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("mutation")}
+                  class={`dm-tab ${
+                    mode === "mutation" ? "dm-tab-active text-[var(--dm-warning-text)]" : ""
+                  }`}
+                >
+                  {t("sqlite.mutation")}
+                </button>
+              </div>
+              {selectedDb && <Badge tone="neutral">{selectedDb}</Badge>}
             </div>
 
             <div class="flex items-center gap-2.5">
               {mode === "mutation" && (
-                <label class="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-amber-300">
+                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium dm-badge-warning">
                   <input
                     type="checkbox"
                     checked={allowFullTableMutation}
                     onChange={(e) =>
                       setAllowFullTableMutation((e.currentTarget as HTMLInputElement).checked)
                     }
-                    class="accent-amber-500"
+                    class="accent-[var(--dm-warning-dot)]"
                   />
-                  allowFullTableMutation
+                  {t("sqlite.allowFullTable")}
                 </label>
               )}
 
@@ -332,10 +332,10 @@ export function SqlitePanel({
                 type="button"
                 disabled={!selectedDb || loading || mutating}
                 onClick={() => void handleExecuteEditor()}
-                class="inline-flex items-center gap-1.5 rounded border border-emerald-500/45 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-40"
+                class="dm-btn-primary px-3 py-1.5 text-xs"
               >
                 <IconPlay size={12} />
-                Run ({navigator.platform?.includes("Mac") ? "⌘" : "Ctrl"}+Enter)
+                <span>{t("sqlite.run", { shortcut: runShortcut })}</span>
               </button>
             </div>
           </div>
@@ -351,19 +351,19 @@ export function SqlitePanel({
               }
             }}
             placeholder='SELECT * FROM "users" LIMIT 50 OFFSET 0'
-            class="w-full rounded border border-[#253042] bg-[#0a0c10] p-2.5 font-mono-tabular text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
+            class="dm-input w-full bg-[var(--dm-code-bg)] p-2.5 font-mono-tabular text-xs leading-relaxed"
           />
 
           {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
           {mutationResult && (
-            <div class="flex items-center justify-between rounded border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 font-mono-tabular text-xs text-emerald-200">
+            <div class="dm-callout-success flex items-center justify-between px-3 py-1.5 font-mono-tabular text-xs">
               <span>
-                Mutation OK — affectedRows: <strong>{mutationResult.affectedRows}</strong>
+                {t("sqlite.mutationOk", { rows: mutationResult.affectedRows })}
                 {mutationResult.lastInsertRowId !== undefined && mutationResult.lastInsertRowId > 0
-                  ? ` · lastInsertRowId: ${mutationResult.lastInsertRowId}`
+                  ? ` · ${t("sqlite.lastInsertId", { id: mutationResult.lastInsertRowId })}`
                   : ""}
               </span>
-              <span class="text-emerald-300/80">{mutationResult.durationMs} ms</span>
+              <span class="opacity-80">{mutationResult.durationMs} ms</span>
             </div>
           )}
         </div>
@@ -391,10 +391,7 @@ export function SqlitePanel({
             />
           ) : (
             <div class="p-6">
-              <EmptyState
-                title="Select a table or execute a SQL query"
-                description="Click any table in the left sidebar to browse rows with inline PK cell editing, or write custom SQL above."
-              />
+              <EmptyState title={t("sqlite.emptyTitle")} description={t("sqlite.emptyDesc")} />
             </div>
           )}
         </div>
