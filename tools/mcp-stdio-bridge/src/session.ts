@@ -35,7 +35,9 @@ export class McpSessionTransport {
   private readonly logError: (message: string) => void;
 
   private sessionId: string | null = null;
+  // Cached client `initialize` params replayed silently on `hadTransportDrop` or HTTP 404/invalid-session.
   private cachedInitialize: CachedInitialize | null = null;
+  // Latched on fetch/stream drop or session rejection so the next non-initialize call re-handshakes first.
   private hadTransportDrop = false;
   private reinitSeq = 0;
   private closed = false;
@@ -60,10 +62,17 @@ export class McpSessionTransport {
     this.adbForwarder.warmStartup();
   }
 
+  /** Caches client `initialize` params for silent re-handshake after app restart or 404 eviction. */
   cacheInitialize(cached: CachedInitialize): void {
     this.cachedInitialize = cached;
   }
 
+  /**
+   * Sends one JSON-RPC payload with retry and transparent session recovery.
+   * Invariants: client `initialize` bypasses session headers/re-handshake; HTTP session-rejection
+   * re-handshake runs at most once per call (`rehandshakedOnHttpRejection`); partial SSE delivery
+   * (`emittedCount > 0`) returns `stream_interrupted` rather than replaying duplicate frames.
+   */
   async sendWithResilience(options: {
     body: string;
     isInitialize: boolean;
@@ -162,6 +171,7 @@ export class McpSessionTransport {
 
       this.hadTransportDrop = true;
       if (delivered.emittedCount > 0) {
+        // Partial output already reached stdout; retrying the POST would duplicate JSON-RPC messages.
         const msg = `HTTP stream interrupted from ${this.config.url}: ${formatError(delivered.error)}`;
         this.logError(msg);
         return { kind: "stream_interrupted", message: msg };
@@ -218,6 +228,7 @@ export class McpSessionTransport {
     }
   }
 
+  // Replays cached `initialize` (synthetic id) + `notifications/initialized`, draining output off stdout.
   private async performRehandshake(): Promise<RehandshakeResult> {
     if (this.cachedInitialize === null) {
       return { kind: "ok" };
@@ -338,6 +349,8 @@ export class McpSessionTransport {
   }
 }
 
+// MCP Streamable HTTP uses 404 for unknown sessions; 400/410 require session-error text so
+// normal JSON-RPC validation errors do not trigger spurious re-handshakes.
 function isInvalidSessionResponse(status: number, bodyText: string): boolean {
   if (status === 404) {
     return true;

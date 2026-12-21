@@ -9,6 +9,10 @@ interface JsonRpcEnvelope {
   params?: unknown;
 }
 
+/**
+ * Bridges newline-delimited MCP JSON-RPC over stdio (`stdin`/`stdout`) to a DroidXRay Streamable
+ * HTTP endpoint via [McpSessionTransport], keeping protocol diagnostics on `stderr`.
+ */
 export class McpStdioBridge {
   private readonly transport: McpSessionTransport;
 
@@ -61,6 +65,7 @@ export class McpStdioBridge {
     const requestId = extractRequestId(parsed);
     const isInitialize = extractMethod(parsed) === "initialize";
     if (isInitialize) {
+      // Cache params so McpSessionTransport can silently re-handshake across Android app restarts.
       this.transport.cacheInitialize(extractInitializeParams(parsed));
     }
 
