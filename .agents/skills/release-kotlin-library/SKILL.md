@@ -1,18 +1,18 @@
 ---
 name: release-kotlin-library
 description: >-
-  Prepare, verify, and publish DroidMCP Kotlin/Android Maven releases
-  (:droidmcp and :droidmcp-noop) with Binary Compatibility Validator checks,
+  Prepare, verify, and publish DroidXRay Kotlin/Android Maven releases
+  (:droidxray and :droidxray-noop) with Binary Compatibility Validator checks,
   Release zero-footprint verification, explicit user approval before publishing,
   and post-publish artifact readback. Use when checking release readiness,
   preparing a release commit/tag, publishing artifacts, or recovering a partial
   release.
 metadata:
   upstream: chrisbanes/skills@release-kotlin-library
-  optimized-for: DroidMCP & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
 ---
 
-# Release Kotlin Library (DroidMCP)
+# Release Kotlin Library (DroidXRay)
 
 ## Core Principle
 
@@ -20,11 +20,11 @@ Never publish artifacts, push release tags, or trigger release CI without passin
 
 ## Pre-Release Verification Gates
 
-Before preparing a release commit for `io.github.droidmcp:droidmcp` and `io.github.droidmcp:droidmcp-noop`:
+Before preparing a release commit for `io.github.droidxray:droidxray` and `io.github.droidxray:droidxray-noop`:
 
 1. **Publishing plugin & clean state**: Confirm both published modules apply `com.vanniktech.maven.publish` (directly or via convention plugin) and verify a clean Git worktree and expected branch/remote. Keep readiness reviews strictly read-only.
-2. **Binary API parity & compatibility**: Run `./gradlew apiCheck verifyNoopApiParity` (Kotlin Binary Compatibility Validator `.api` dumps for `:droidmcp` and `:droidmcp-noop` must match byte-for-byte).
-3. **Full verification & volume gates**: Run `./gradlew check` covering unit tests (`G-*` golden fixtures), `verifyWebConsoleSize` (`index.html.gz <= 180 KB`), Debug AAR size (`<= 350 KB`), and Release APK zero-footprint assertions (`0` `io.droidmcp.internal.*` classes, clean Manifest, `< 2 KB` DEX delta).
+2. **Binary API parity & compatibility**: Run `./gradlew apiCheck verifyNoopApiParity` (Kotlin Binary Compatibility Validator `.api` dumps for `:droidxray` and `:droidxray-noop` must match byte-for-byte).
+3. **Full verification & volume gates**: Run `./gradlew check` covering unit tests (`G-*` golden fixtures), `verifyWebConsoleSize` (`index.html.gz <= 180 KB`), Debug AAR size (`<= 350 KB`), and Release APK zero-footprint assertions (`0` `io.droidxray.internal.*` classes, clean Manifest, `< 2 KB` DEX delta).
 4. **Credentials safety**: Never print, log, or shell-source secret files. For local publication, parse credential env files as data only; for tag-triggered CI, rely on CI-managed secrets.
 
 ## Release Procedure

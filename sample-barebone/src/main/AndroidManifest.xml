@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application android:label="DroidMCP Barebone">
+    <application android:label="DroidXRay Barebone">
         <activity
             android:name=".BareboneActivity"
             android:exported="true">

@@ -4,7 +4,7 @@ import { Badge, type BadgeTone, ErrorBanner } from "../../components/ShellPrimit
 import { type TranslationKey, useI18n } from "../../i18n";
 import {
   type AppOverview,
-  type DroidMcpRpcClient,
+  type DroidXRayRpcClient,
   formatBytes,
   formatShortDateTime,
   type KvEngine,
@@ -61,7 +61,7 @@ export function OverviewPanel({
   onJumpToKv,
   onNavigatePanel,
 }: {
-  rpc: DroidMcpRpcClient;
+  rpc: DroidXRayRpcClient;
   overview: AppOverview | null;
   errorMessage: string | null;
   onJumpToCrash: () => void;

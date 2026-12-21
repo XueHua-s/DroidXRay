@@ -23,7 +23,7 @@ type RehandshakeResult =
   | { kind: "http_error"; status: number; statusText: string; bodyText: string };
 
 /**
- * Owns Streamable HTTP transport resilience for DroidMCP:
+ * Owns Streamable HTTP transport resilience for DroidXRay:
  * - Proactive + reactive `adb forward` healing for loopback targets
  * - Exponential backoff across Android app restart/reinstall windows
  * - Transparent `Mcp-Session-Id` re-handshake on transport drops or HTTP 404/invalid-session
@@ -226,7 +226,7 @@ export class McpSessionTransport {
     this.reinitSeq++;
     const initPayload: Record<string, unknown> = {
       jsonrpc: "2.0",
-      id: `__droidmcp_reinit_${this.reinitSeq}`,
+      id: `__droidxray_reinit_${this.reinitSeq}`,
       method: "initialize",
     };
     if (this.cachedInitialize.hasParams) {

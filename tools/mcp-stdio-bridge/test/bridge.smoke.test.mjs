@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 
-const distPath = resolve(import.meta.dirname, "../dist/droidmcp-bridge.mjs");
+const distPath = resolve(import.meta.dirname, "../dist/droidxray-bridge.mjs");
 
 function startFakeMcpServer() {
   const seen = {
@@ -61,7 +61,7 @@ function startFakeMcpServer() {
             id: payload.id,
             result: {
               protocolVersion: "2025-03-26",
-              serverInfo: { name: "droidmcp-fake", version: "0.1.0" },
+              serverInfo: { name: "droidxray-fake", version: "0.1.0" },
               capabilities: { tools: {} },
             },
           }),
@@ -149,7 +149,7 @@ function runBridge(args, messages, envOverrides = {}) {
 }
 
 function createFakeAdb() {
-  const dir = mkdtempSync(join(tmpdir(), "droidmcp-bridge-adb-"));
+  const dir = mkdtempSync(join(tmpdir(), "droidxray-bridge-adb-"));
   const logPath = join(dir, "adb.log");
   const binPath = join(dir, "fake-adb.sh");
   writeFileSync(binPath, '#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$FAKE_ADB_LOG"\nexit 0\n', "utf8");
@@ -286,7 +286,7 @@ test("forwards JSON-RPC, persists Mcp-Session-Id, handles 202 and SSE responses"
 
     assert.equal(responseLines.length, 2, "202 notification should not emit a stdout line");
     assert.equal(responseLines[0].id, 1);
-    assert.equal(responseLines[0].result.serverInfo.name, "droidmcp-fake");
+    assert.equal(responseLines[0].result.serverInfo.name, "droidxray-fake");
     assert.equal(responseLines[1].id, 2);
     assert.equal(responseLines[1].result.tools[0].name, "app_get_overview");
 
@@ -303,18 +303,18 @@ test("forwards JSON-RPC, persists Mcp-Session-Id, handles 202 and SSE responses"
   }
 });
 
-test("supports DROIDMCP_URL/DROIDMCP_TOKEN env vars and routes HTTP errors to stderr + JSON-RPC error", async () => {
+test("supports DROIDXRAY_URL/DROIDXRAY_TOKEN env vars and routes HTTP errors to stderr + JSON-RPC error", async () => {
   const { server, url, seen } = await startFakeMcpServer();
 
   try {
     const { exitCode, stdout, stderr } = await runBridge(
       [],
       [{ jsonrpc: "2.0", id: 9, method: "fail/500" }],
-      { DROIDMCP_URL: url, DROIDMCP_TOKEN: "env-token" },
+      { DROIDXRAY_URL: url, DROIDXRAY_TOKEN: "env-token" },
     );
 
     assert.equal(exitCode, 0);
-    assert.match(stderr, /\[droidmcp-bridge\] HTTP 500/);
+    assert.match(stderr, /\[droidxray-bridge\] HTTP 500/);
 
     const lines = stdout
       .trim()
@@ -384,7 +384,7 @@ test("survives app crash-restart mid-session via auto adb forward and transparen
               id: payload.id,
               result: {
                 protocolVersion: "2025-03-26",
-                serverInfo: { name: "droidmcp-v2", version: "2.0.0" },
+                serverInfo: { name: "droidxray-v2", version: "2.0.0" },
                 capabilities: { tools: {} },
               },
             }),
@@ -447,7 +447,7 @@ test("survives app crash-restart mid-session via auto adb forward and transparen
             id: payload.id,
             result: {
               protocolVersion: "2025-03-26",
-              serverInfo: { name: "droidmcp-v1", version: "1.0.0" },
+              serverInfo: { name: "droidxray-v1", version: "1.0.0" },
               capabilities: { tools: {} },
             },
           }),
@@ -507,7 +507,7 @@ test("survives app crash-restart mid-session via auto adb forward and transparen
     bridge.send({ jsonrpc: "2.0", id: 1, method: "initialize", params: clientInitParams });
     const initResp = await bridge.nextJsonResponse();
     assert.equal(initResp.id, 1);
-    assert.equal(initResp.result.serverInfo.name, "droidmcp-v1");
+    assert.equal(initResp.result.serverInfo.name, "droidxray-v1");
 
     bridge.send({ jsonrpc: "2.0", method: "notifications/initialized" });
 
@@ -604,17 +604,17 @@ test("parses --no-adb, --serial, --retry-window-ms, --adb-bin flags and prints c
     encoding: "utf8",
   });
   for (const token of [
-    "droidmcp-bridge",
+    "droidxray-bridge",
     "--url",
     "--token",
     "--no-adb",
     "--serial",
     "--retry-window-ms",
     "--adb-bin",
-    "DROIDMCP_NO_ADB",
+    "DROIDXRAY_NO_ADB",
     "ANDROID_SERIAL",
-    "DROIDMCP_RETRY_WINDOW_MS",
-    "DROIDMCP_ADB_BIN",
+    "DROIDXRAY_RETRY_WINDOW_MS",
+    "DROIDXRAY_ADB_BIN",
   ]) {
     assert.ok(helpOutput.includes(token), `expected --help to include ${token}`);
   }
@@ -632,7 +632,7 @@ test("parses --no-adb, --serial, --retry-window-ms, --adb-bin flags and prints c
     assert.equal(serialRun.exitCode, 0, `stderr=${serialRun.stderr}`);
     assert.deepEqual(fakeAdb.readCalls(), [`-s emulator-5554 forward tcp:${port} tcp:${port}`]);
 
-    // 2. --no-adb and DROIDMCP_NO_ADB=1 prevent invoking adb even on loopback targets.
+    // 2. --no-adb and DROIDXRAY_NO_ADB=1 prevent invoking adb even on loopback targets.
     const noAdbLogPath = `${fakeAdb.logPath}.noadb`;
     const noAdbRun = await runBridge(
       ["--url", url, "--no-adb", "--adb-bin", fakeAdb.binPath],
@@ -648,12 +648,12 @@ test("parses --no-adb, --serial, --retry-window-ms, --adb-bin flags and prints c
     const noAdbEnvRun = await runBridge(
       ["--url", url, "--adb-bin", fakeAdb.binPath],
       [{ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }],
-      { DROIDMCP_NO_ADB: "1", FAKE_ADB_LOG: noAdbLogPath },
+      { DROIDXRAY_NO_ADB: "1", FAKE_ADB_LOG: noAdbLogPath },
     );
     assert.equal(noAdbEnvRun.exitCode, 0, `stderr=${noAdbEnvRun.stderr}`);
     assert.throws(
       () => readFileSync(noAdbLogPath, "utf8"),
-      "adb must not run when DROIDMCP_NO_ADB=1 is set",
+      "adb must not run when DROIDXRAY_NO_ADB=1 is set",
     );
   } finally {
     await new Promise((resolveClose) => server.close(resolveClose));
@@ -675,7 +675,7 @@ test("parses --no-adb, --serial, --retry-window-ms, --adb-bin flags and prints c
       "--url",
       closedUrl,
       "--adb-bin",
-      "/nonexistent/droidmcp-missing-adb",
+      "/nonexistent/droidxray-missing-adb",
       "--retry-window-ms",
       "0",
     ],

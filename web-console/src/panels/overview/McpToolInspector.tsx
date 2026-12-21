@@ -9,7 +9,7 @@ import {
 } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import type {
-  DroidMcpRpcClient,
+  DroidXRayRpcClient,
   McpToolDescriptor,
   McpTruncatedEnvelope,
   PanelId,
@@ -32,7 +32,7 @@ export function McpToolInspector({
   tools,
   onNavigatePanel,
 }: {
-  rpc: DroidMcpRpcClient;
+  rpc: DroidXRayRpcClient;
   labels: TopologyLabels;
   nodeTitle: string;
   nodeStatus?: string;

@@ -4,7 +4,7 @@ import { useCallback, useContext, useEffect, useMemo, useState } from "preact/ho
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
-const STORAGE_KEY = "droidmcp.theme";
+const STORAGE_KEY = "droidxray.theme";
 
 interface ThemeContextValue {
   mode: ThemeMode;

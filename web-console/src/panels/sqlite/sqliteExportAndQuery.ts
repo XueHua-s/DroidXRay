@@ -1,6 +1,6 @@
 import type { SqliteColumnInfo, SqliteTableSchema } from "../../transport";
 
-export const INTERNAL_ROWID_COL = "__dm_rowid__";
+export const INTERNAL_ROWID_COL = "__dx_rowid__";
 export const PAGE_SIZE_OPTIONS = [25, 50, 100, 200] as const;
 
 export type SortDirection = "asc" | "desc";

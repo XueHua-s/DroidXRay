@@ -69,7 +69,7 @@ function parseToolError(rawText: string, toolName: string): RpcClientError {
   }
 }
 
-export class DroidMcpRpcClient {
+export class DroidXRayRpcClient {
   private readonly baseUrl: string;
   private readonly endpoint: string;
   private readonly getToken: () => string | null;

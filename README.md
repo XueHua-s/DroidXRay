@@ -1,6 +1,6 @@
 <div align="center">
 
-# DroidMCP
+# DroidXRay
 
 **Chrome DevTools MCP & Local Web Inspector, embedded right inside your Android Debug app.**
 
@@ -15,7 +15,7 @@
 
 ---
 
-## Why DroidMCP?
+## Why DroidXRay?
 
 When writing web apps with Claude Code or Cursor, your AI coding agent has **Chrome DevTools MCP** — it can inspect failing HTTP responses, read local storage, and walk the DOM directly.
 
@@ -23,7 +23,7 @@ When writing Android apps, AI agents are still **half-blind**:
 - **External `adb` MCP servers** can only take slow screenshots, dump noisy global Logcat, or tap coordinates through Accessibility XML. They cannot see your in-process OkHttp payloads, Room/SQLite tables, DataStore/MMKV keys, or Compose semantics.
 - **Legacy local debuggers fall short**: `Android-Debug-Database` (8.6k stars) has been unmaintained for years and lacks Jetpack DataStore, Tencent MMKV, sandbox file upload, and live HTTP mocking. Flipper requires a heavy desktop app and frequently introduces native C++ dependency conflicts.
 
-**DroidMCP** solves both in one line of `debugImplementation` (with a zero-footprint `droidmcp-noop` stub for Release): once your app launches, a zero-dependency embedded server binds to `127.0.0.1:18080` (no root required) and serves **both** a standard **MCP Streamable HTTP** endpoint (`/mcp`) for AI agents **and** a single-file **Local Web Inspector** (`/`) for human developers.
+**DroidXRay** solves both in one line of `debugImplementation` (with a zero-footprint `droidxray-noop` stub for Release): once your app launches, a zero-dependency embedded server binds to `127.0.0.1:18080` (no root required) and serves **both** a standard **MCP Streamable HTTP** endpoint (`/mcp`) for AI agents **and** a single-file **Local Web Inspector** (`/`) for human developers.
 
 ---
 
@@ -58,8 +58,8 @@ Zero extra code is needed to enable **SQLite / Room**, **SharedPreferences**, **
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.droidmcp:droidmcp:0.1.0")
-    releaseImplementation("io.github.droidmcp:droidmcp-noop:0.1.0")
+    debugImplementation("io.github.droidxray:droidxray:0.1.0")
+    releaseImplementation("io.github.droidxray:droidxray-noop:0.1.0")
 }
 ```
 
@@ -67,34 +67,34 @@ Launch your Debug app — Logcat prints a ready-to-copy connection card:
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ 🚀 DroidMCP Server started on 127.0.0.1:18080 (PID: 24918)               │
+│ 🚀 DroidXRay Server started on 127.0.0.1:18080 (PID: 24918)               │
 │                                                                          │
 │ 1. Forward port via ADB:                                                 │
 │    adb forward tcp:18080 tcp:18080                                       │
 │ 2. Open Web Console:                                                     │
 │    http://localhost:18080                                                │
 │ 3. Connect Claude Code (MCP):                                            │
-│    claude mcp add --transport http droidmcp http://localhost:18080/mcp   │
+│    claude mcp add --transport http droidxray http://localhost:18080/mcp   │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 2. Optional 1-Liners (OkHttp, DataStore, Encrypted SQLite & Custom AI Tools)
 
-All optional ecosystem bridges live in physically isolated facades (`compileOnly`) so hosts without OkHttp, DataStore, or SQLite never hit `NoClassDefFoundError`. In Release builds (`droidmcp-noop`), every call compiles down to a stateless no-op:
+All optional ecosystem bridges live in physically isolated facades (`compileOnly`) so hosts without OkHttp, DataStore, or SQLite never hit `NoClassDefFoundError`. In Release builds (`droidxray-noop`), every call compiles down to a stateless no-op:
 
 ```kotlin
 // 1. Capture OkHttp traffic + enable live runtime HTTP mocking
 val okHttpClient = OkHttpClient.Builder()
-    .addInterceptor(DroidMcpOkHttp.interceptor())
+    .addInterceptor(DroidXRayOkHttp.interceptor())
     .build()
 
 // 2. Register Jetpack Preferences DataStore or encrypted/in-memory Room/SQLite DBs
 //    (Standard unencrypted Room/SQLite DBs in context.databaseList() are auto-discovered!)
-DroidMcpDataStore.register("user_prefs", context.userPreferencesDataStore)
-DroidMcpSqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase)
+DroidXRayDataStore.register("user_prefs", context.userPreferencesDataStore)
+DroidXRaySqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase)
 
 // 3. Customize port, redaction rules, or LAN access in Application.onCreate()
-DroidMcp.configure {
+DroidXRay.configure {
     port = 18080
     allowLanAccess = false
     maxNetworkRecords = 300
@@ -103,7 +103,7 @@ DroidMcp.configure {
 }
 
 // 4. Expose domain-specific debug actions directly to your AI agent & Web Console
-DroidMcp.registerCustomTool(
+DroidXRay.registerCustomTool(
     name = "app_switch_env",
     description = "Switch API environment (staging / prod) and clear auth cache",
     inputJsonSchema = """{"type":"object","properties":{"env":{"type":"string"}},"required":["env"]}""",
@@ -124,7 +124,7 @@ adb forward tcp:18080 tcp:18080
 **Claude Code (Streamable HTTP):**
 
 ```bash
-claude mcp add --transport http droidmcp http://localhost:18080/mcp
+claude mcp add --transport http droidxray http://localhost:18080/mcp
 ```
 
 **Cursor / Windsurf (`mcp.json`):**
@@ -132,7 +132,7 @@ claude mcp add --transport http droidmcp http://localhost:18080/mcp
 ```json
 {
   "mcpServers": {
-    "droidmcp": {
+    "droidxray": {
       "url": "http://localhost:18080/mcp"
     }
   }
@@ -141,15 +141,15 @@ claude mcp add --transport http droidmcp http://localhost:18080/mcp
 
 **Stdio Bridge Fallback (with Auto-Reconnect & `adb forward`):**
 
-Build the zero-dependency Node.js bridge (`pnpm --filter @droidmcp/mcp-stdio-bridge build`) and point your stdio-only MCP client at `tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs`. When your app restarts or crashes, `droidmcp-bridge` automatically refreshes `adb forward` and reconnects to `/mcp` so your AI session stays unbroken:
+Build the zero-dependency Node.js bridge (`pnpm --filter @droidxray/mcp-stdio-bridge build`) and point your stdio-only MCP client at `tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs`. When your app restarts or crashes, `droidxray-bridge` automatically refreshes `adb forward` and reconnects to `/mcp` so your AI session stays unbroken:
 
 ```json
 {
   "mcpServers": {
-    "droidmcp": {
+    "droidxray": {
       "command": "node",
       "args": [
-        "/absolute/path/to/DroidMCP/tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs",
+        "/absolute/path/to/DroidXRay/tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs",
         "--url",
         "http://127.0.0.1:18080/mcp"
       ]
@@ -158,7 +158,7 @@ Build the zero-dependency Node.js bridge (`pnpm --filter @droidmcp/mcp-stdio-bri
 }
 ```
 
-*(Pass `--token <bearer-token>` or set `DROIDMCP_TOKEN` when connecting over LAN with `allowLanAccess = true`.)*
+*(Pass `--token <bearer-token>` or set `DROIDXRAY_TOKEN` when connecting over LAN with `allowLanAccess = true`.)*
 
 ### 4. Open the Local Web Inspector
 
@@ -178,31 +178,31 @@ Open **`http://localhost:18080`** in your browser — served directly from an em
 
 > *"If the Android app crashes and the process dies, how can my AI agent pull the crash stack trace and the failing HTTP request that triggered it?"*
 
-DroidMCP persists a bounded forensic trail inside `cacheDir` before the process exits so the moment the app relaunches (and `droidmcp-bridge` auto-reconnects), your AI agent immediately recovers the full story:
+DroidXRay persists a bounded forensic trail inside `cacheDir` before the process exits so the moment the app relaunches (and `droidxray-bridge` auto-reconnects), your AI agent immediately recovers the full story:
 
-- **Fatal Stack Trace + Final 20 PID Logs (`droidmcp_last_crash.json`)**: `CrashSnapshotStore` chains `Thread.UncaughtExceptionHandler` (always delegating to the system / Crashlytics handler) and synchronously writes the uncaught exception stack trace together with the **final 20 single-PID log entries** leading up to the crash. `logs_query_recent(includeLastCrash = true)` returns both in one call.
-- **Last 12 Failed Masked OkHttp Requests (`droidmcp_last_failed_network.json`)**: Every failed HTTP transaction (`status >= 400` or I/O error, already redacted by `NetworkMasker` and body-capped at `8 KB` on disk) is persisted via debounced background I/O and **synchronously flushed inside the crash hook** (`< 3 ms`) so even a fatal `500`/`401` response 1 ms before a main-thread crash survives process death. On next launch, `network_list_recent(onlyErrors = true)` and `network_get_detail` automatically surface these records tagged with `fromPreviousProcess: true` and `previousPid`.
+- **Fatal Stack Trace + Final 20 PID Logs (`droidxray_last_crash.json`)**: `CrashSnapshotStore` chains `Thread.UncaughtExceptionHandler` (always delegating to the system / Crashlytics handler) and synchronously writes the uncaught exception stack trace together with the **final 20 single-PID log entries** leading up to the crash. `logs_query_recent(includeLastCrash = true)` returns both in one call.
+- **Last 12 Failed Masked OkHttp Requests (`droidxray_last_failed_network.json`)**: Every failed HTTP transaction (`status >= 400` or I/O error, already redacted by `NetworkMasker` and body-capped at `8 KB` on disk) is persisted via debounced background I/O and **synchronously flushed inside the crash hook** (`< 3 ms`) so even a fatal `500`/`401` response 1 ms before a main-thread crash survives process death. On next launch, `network_list_recent(onlyErrors = true)` and `network_get_detail` automatically surface these records tagged with `fromPreviousProcess: true` and `previousPid`.
 
 ---
 
-## FAQ: Why DroidMCP vs. Existing Tools?
+## FAQ: Why DroidXRay vs. Existing Tools?
 
-| Capability | **DroidMCP** | Android Studio App Inspection | Android-Debug-Database | External ADB MCPs |
+| Capability | **DroidXRay** | Android Studio App Inspection | Android-Debug-Database | External ADB MCPs |
 | :--- | :--- | :--- | :--- | :--- |
-| **Native AI Agent MCP (`/mcp`)** | Built-in Streamable HTTP + auto-reconnecting `droidmcp-bridge` | No (GUI-only inside Android Studio) | No | Partial (external `adb` shell / screenshots only) |
+| **Native AI Agent MCP (`/mcp`)** | Built-in Streamable HTTP + auto-reconnecting `droidxray-bridge` | No (GUI-only inside Android Studio) | No | Partial (external `adb` shell / screenshots only) |
 | **In-Process OkHttp Bodies & Live Runtime Mock** | Full redacted payloads + live status/body/delay mocks without recompile | Network Inspector (read-only, no AI MCP, no live mocks) | No | Blind to in-process HTTP bodies |
 | **SQLite / Room + 1-Click `.db` Export** | Auto-discovery + encrypted/in-memory DBs + SQL runner + `/api/v1/db/download` | Database Inspector (IDE-only) | Yes (unmaintained 6+ yrs) | Requires root / `run-as` shell hacks |
 | **Modern KV (`SP` + DataStore + MMKV)** | Unified read/write across all 3 engines | Not unified (no MMKV) | SharedPreferences only | No |
 | **View + Jetpack Compose Semantics Tree** | Merged in-process tree (`testTag`, bounds, text) in `< 8 ms` | Layout Inspector (heavy IDE connection) | No | Slow `uiautomator` XML / screenshots |
 | **Crash-Surviving Forensics** | Last crash + final 20 PID logs + last 12 failed OkHttp calls reloaded on relaunch | Lost when process dies (must dig Logcat) | No | Global noisy `adb logcat` only |
 | **Browser Web Console & Zero IDE Lock-in** | Single-file `<= 180 KB` gzipped UI on `localhost:18080` | Requires Android Studio open | Browser UI (legacy) | No UI |
-| **Release Footprint** | `< 2 KB` R8 DEX delta (`droidmcp-noop`, zero transitive deps) | IDE-side | Debug-only (older AGP issues) | External |
+| **Release Footprint** | `< 2 KB` R8 DEX delta (`droidxray-noop`, zero transitive deps) | IDE-side | Debug-only (older AGP issues) | External |
 
 ---
 
 ## Built-in MCP Tools Reference (14 Tools Across 6 Domains)
 
-In addition to any dynamic tools registered via `DroidMcp.registerCustomTool(...)`, DroidMCP V1.0 ships **14 built-in MCP tools** (see [docs/06-Domain-Contracts-Spec.md](docs/06-Domain-Contracts-Spec.md) for full JSON Schemas):
+In addition to any dynamic tools registered via `DroidXRay.registerCustomTool(...)`, DroidXRay V1.0 ships **14 built-in MCP tools** (see [docs/06-Domain-Contracts-Spec.md](docs/06-Domain-Contracts-Spec.md) for full JSON Schemas):
 
 | Domain | Tool Name | Description |
 | :--- | :--- | :--- |
@@ -227,9 +227,9 @@ In addition to any dynamic tools registered via `DroidMcp.registerCustomTool(...
 
 | Guarantee | Enforcement Mechanism |
 | :--- | :--- |
-| **Byte-Identical Public API Parity** | Kotlin Binary Compatibility Validator `.api` files for `:droidmcp` and `:droidmcp-noop` are verified 100% byte-identical (`./gradlew verifyNoopApiParity`). |
-| **`< 2 KB` R8 Release DEX Delta** | `:droidmcp-noop` contains zero sockets, reflection, disk I/O, threads, Manifest permissions/providers, or transitive runtime dependencies beyond `kotlin-stdlib`. Verified by `./gradlew verifyReleaseZeroFootprint`. |
-| **Zero Dependency Bloat** | `:droidmcp` depends only on `kotlin-stdlib` and `androidx.startup:startup-runtime` (custom `ServerSocket` HTTP/SSE micro-server + native `org.json`). All optional libraries (`okhttp`, `datastore`, `sqlite`, `mmkv`, `compose`) are strictly `compileOnly` and never leak into published POMs. |
+| **Byte-Identical Public API Parity** | Kotlin Binary Compatibility Validator `.api` files for `:droidxray` and `:droidxray-noop` are verified 100% byte-identical (`./gradlew verifyNoopApiParity`). |
+| **`< 2 KB` R8 Release DEX Delta** | `:droidxray-noop` contains zero sockets, reflection, disk I/O, threads, Manifest permissions/providers, or transitive runtime dependencies beyond `kotlin-stdlib`. Verified by `./gradlew verifyReleaseZeroFootprint`. |
+| **Zero Dependency Bloat** | `:droidxray` depends only on `kotlin-stdlib` and `androidx.startup:startup-runtime` (custom `ServerSocket` HTTP/SSE micro-server + native `org.json`). All optional libraries (`okhttp`, `datastore`, `sqlite`, `mmkv`, `compose`) are strictly `compileOnly` and never leak into published POMs. |
 | **Loopback & DNS-Rebinding Shield** | Binds strictly to `127.0.0.1` by default (auto-fallback `18080..18099`). Validates both `Host` and `Origin` headers to block cross-site browser attacks (`403 Forbidden`). |
 | **Optional LAN Bearer Auth** | When `allowLanAccess = true`, binds `0.0.0.0` and enforces a random `Authorization: Bearer <token>` on all non-loopback requests (`401 Unauthorized`). |
 | **Automatic Credential Redaction** | Built-in + configurable header and JSON key redaction (`Authorization`, `Cookie`, `password`, `access_token`, `refresh_token`, etc.) before data leaves the device. |

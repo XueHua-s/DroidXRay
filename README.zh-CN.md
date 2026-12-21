@@ -1,6 +1,6 @@
 <div align="center">
 
-# DroidMCP
+# DroidXRay
 
 **嵌入 Android Debug 应用进程内部的 Chrome DevTools MCP 与现代本地 Web 调试台。**
 
@@ -15,7 +15,7 @@
 
 ---
 
-## 为什么需要 DroidMCP？
+## 为什么需要 DroidXRay？
 
 写前端时，Claude Code / Cursor 拥有 **Chrome DevTools MCP**，能直接看网络报错、查本地存储、审视 DOM。
 
@@ -23,7 +23,7 @@
 - **外部 `adb` 类 MCP** 只能慢吞吞截屏、拉取混杂全系统噪音的 Logcat，或靠无障碍 XML 盲点坐标——完全看不见应用进程内部真实的 OkHttp 请求/响应体、Room/SQLite 表数据、DataStore/MMKV 键值与 Compose 语义状态。
 - **传统本地调试工具已经断代**：曾获 8.6k Star 的 `Android-Debug-Database` 已停更逾 6 年，不支持 Jetpack DataStore、腾讯 MMKV、沙盒文件上传与在线 Mock；Flipper 依赖臃肿的桌面端且频繁引发原生 C++ 依赖冲突。
 
-**DroidMCP** 仅需一行 `debugImplementation`（Release 包搭配零残留空壳 `droidmcp-noop`），应用启动后免 Root 在本地回环端口 `127.0.0.1:18080` 同时提供：
+**DroidXRay** 仅需一行 `debugImplementation`（Release 包搭配零残留空壳 `droidxray-noop`），应用启动后免 Root 在本地回环端口 `127.0.0.1:18080` 同时提供：
 - **给 AI 编程助手的进程内“透视眼”**：标准 **MCP Streamable HTTP** 服务端点（`/mcp`）。
 - **给人类开发者的现代本地调试工作台**：单文件内联 **Web Inspector**（`/`），浏览器即开即用。
 
@@ -60,8 +60,8 @@
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.droidmcp:droidmcp:0.1.0")
-    releaseImplementation("io.github.droidmcp:droidmcp-noop:0.1.0")
+    debugImplementation("io.github.droidxray:droidxray:0.1.0")
+    releaseImplementation("io.github.droidxray:droidxray-noop:0.1.0")
 }
 ```
 
@@ -69,34 +69,34 @@ dependencies {
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ 🚀 DroidMCP Server started on 127.0.0.1:18080 (PID: 24918)               │
+│ 🚀 DroidXRay Server started on 127.0.0.1:18080 (PID: 24918)               │
 │                                                                          │
 │ 1. Forward port via ADB:                                                 │
 │    adb forward tcp:18080 tcp:18080                                       │
 │ 2. Open Web Console:                                                     │
 │    http://localhost:18080                                                │
 │ 3. Connect Claude Code (MCP):                                            │
-│    claude mcp add --transport http droidmcp http://localhost:18080/mcp   │
+│    claude mcp add --transport http droidxray http://localhost:18080/mcp   │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### 2. 可选一行增强接入（OkHttp、DataStore、加密库与自定义 AI 工具）
 
-所有可选三方生态桥接均按 `compileOnly` 物理拆分至独立门面类，未引入对应库的宿主绝不会触发 `NoClassDefFoundError`；在 Release 包（`droidmcp-noop`）下全部为空操作直通：
+所有可选三方生态桥接均按 `compileOnly` 物理拆分至独立门面类，未引入对应库的宿主绝不会触发 `NoClassDefFoundError`；在 Release 包（`droidxray-noop`）下全部为空操作直通：
 
 ```kotlin
 // 1. 挂载 OkHttp 抓包与运行时在线 Mock 拦截器
 val okHttpClient = OkHttpClient.Builder()
-    .addInterceptor(DroidMcpOkHttp.interceptor())
+    .addInterceptor(DroidXRayOkHttp.interceptor())
     .build()
 
 // 2. 注册 Jetpack Preferences DataStore 或加密/内存 Room/SQLite 数据库
 //    （注：默认目录下的非加密 Room/SQLite 数据库会自动发现，无需手动注册）
-DroidMcpDataStore.register("user_prefs", context.userPreferencesDataStore)
-DroidMcpSqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase)
+DroidXRayDataStore.register("user_prefs", context.userPreferencesDataStore)
+DroidXRaySqlite.register("cipher_db", encryptedRoomDb.openHelper.writableDatabase)
 
 // 3. 在 Application.onCreate() 中定制端口、脱敏规则或局域网访问
-DroidMcp.configure {
+DroidXRay.configure {
     port = 18080
     allowLanAccess = false
     maxNetworkRecords = 300
@@ -105,7 +105,7 @@ DroidMcp.configure {
 }
 
 // 4. 向 AI 助手与 Web 调试台暴露业务专属调试指令
-DroidMcp.registerCustomTool(
+DroidXRay.registerCustomTool(
     name = "app_switch_env",
     description = "切换测试/预发环境并清理本地鉴权缓存",
     inputJsonSchema = """{"type":"object","properties":{"env":{"type":"string"}},"required":["env"]}""",
@@ -126,7 +126,7 @@ adb forward tcp:18080 tcp:18080
 **Claude Code（原生 Streamable HTTP）：**
 
 ```bash
-claude mcp add --transport http droidmcp http://localhost:18080/mcp
+claude mcp add --transport http droidxray http://localhost:18080/mcp
 ```
 
 **Cursor / Windsurf（`mcp.json`）：**
@@ -134,7 +134,7 @@ claude mcp add --transport http droidmcp http://localhost:18080/mcp
 ```json
 {
   "mcpServers": {
-    "droidmcp": {
+    "droidxray": {
       "url": "http://localhost:18080/mcp"
     }
   }
@@ -143,15 +143,15 @@ claude mcp add --transport http droidmcp http://localhost:18080/mcp
 
 **Stdio 桥接回退方案（内置自动重连与 `adb forward` 保活）：**
 
-构建零依赖 Node.js 桥接脚本（`pnpm --filter @droidmcp/mcp-stdio-bridge build`），在仅支持 stdio 的 MCP 客户端中指向 `tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs`。当 App 崩溃重启或端口重绑时，`droidmcp-bridge` 会自动刷新 `adb forward` 并重连 `/mcp`，让 AI 调试会话不断线：
+构建零依赖 Node.js 桥接脚本（`pnpm --filter @droidxray/mcp-stdio-bridge build`），在仅支持 stdio 的 MCP 客户端中指向 `tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs`。当 App 崩溃重启或端口重绑时，`droidxray-bridge` 会自动刷新 `adb forward` 并重连 `/mcp`，让 AI 调试会话不断线：
 
 ```json
 {
   "mcpServers": {
-    "droidmcp": {
+    "droidxray": {
       "command": "node",
       "args": [
-        "/absolute/path/to/DroidMCP/tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs",
+        "/absolute/path/to/DroidXRay/tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs",
         "--url",
         "http://127.0.0.1:18080/mcp"
       ]
@@ -160,7 +160,7 @@ claude mcp add --transport http droidmcp http://localhost:18080/mcp
 }
 ```
 
-*（若开启了 `allowLanAccess = true` 跨局域网连接，可追加 `--token <bearer-token>` 或设置环境变量 `DROIDMCP_TOKEN`。）*
+*（若开启了 `allowLanAccess = true` 跨局域网连接，可追加 `--token <bearer-token>` 或设置环境变量 `DROIDXRAY_TOKEN`。）*
 
 ### 4. 打开本地 Web 调试工作台
 
@@ -180,31 +180,31 @@ claude mcp add --transport http droidmcp http://localhost:18080/mcp
 
 > *“App 崩溃退出后进程都没了，AI 怎么拉取刚刚崩溃那一刻的报错和最近一次失败的 OkHttp 请求？”*
 
-DroidMCP 在进程彻底退出前将关键排障现场落盘至 `cacheDir`；App 下次拉起（配合 `droidmcp-bridge` 自动重连）后，AI 助手可瞬间还原完整崩溃链路：
+DroidXRay 在进程彻底退出前将关键排障现场落盘至 `cacheDir`；App 下次拉起（配合 `droidxray-bridge` 自动重连）后，AI 助手可瞬间还原完整崩溃链路：
 
-- **崩溃堆栈 + 崩溃前最后 20 条 PID 日志（`droidmcp_last_crash.json`）**：`CrashSnapshotStore` 链式挂载 `Thread.UncaughtExceptionHandler`（无条件透传给系统 / Crashlytics 处理器），同步持久化异常堆栈及崩溃前的**最后 20 条单进程日志**。调用 `logs_query_recent(includeLastCrash = true)` 即可一次拿到堆栈与上下文日志。
-- **最近 12 条脱敏失败 OkHttp 请求（`droidmcp_last_failed_network.json`）**：所有失败请求（HTTP `>= 400` 或网络 I/O 异常，已完成 `NetworkMasker` 脱敏且单条报文磁盘上限 `8 KB`）通过后台防抖落盘，并在**未捕获异常钩子内同步刷盘**（`< 3 ms`）——哪怕接口返回 `500`/`401` 后 1 ms 主线程立刻崩溃，请求现场也不会丢失。应用重启后，`network_list_recent(onlyErrors = true)` 与 `network_get_detail` 会自动回载这些记录并标注 `fromPreviousProcess: true` 与 `previousPid`。
+- **崩溃堆栈 + 崩溃前最后 20 条 PID 日志（`droidxray_last_crash.json`）**：`CrashSnapshotStore` 链式挂载 `Thread.UncaughtExceptionHandler`（无条件透传给系统 / Crashlytics 处理器），同步持久化异常堆栈及崩溃前的**最后 20 条单进程日志**。调用 `logs_query_recent(includeLastCrash = true)` 即可一次拿到堆栈与上下文日志。
+- **最近 12 条脱敏失败 OkHttp 请求（`droidxray_last_failed_network.json`）**：所有失败请求（HTTP `>= 400` 或网络 I/O 异常，已完成 `NetworkMasker` 脱敏且单条报文磁盘上限 `8 KB`）通过后台防抖落盘，并在**未捕获异常钩子内同步刷盘**（`< 3 ms`）——哪怕接口返回 `500`/`401` 后 1 ms 主线程立刻崩溃，请求现场也不会丢失。应用重启后，`network_list_recent(onlyErrors = true)` 与 `network_get_detail` 会自动回载这些记录并标注 `fromPreviousProcess: true` 与 `previousPid`。
 
 ---
 
-## 常见问题（FAQ）：DroidMCP vs. 现有调试方案
+## 常见问题（FAQ）：DroidXRay vs. 现有调试方案
 
-| 能力维度 | **DroidMCP** | Android Studio App Inspection | Android-Debug-Database | 外部 ADB 类 MCP |
+| 能力维度 | **DroidXRay** | Android Studio App Inspection | Android-Debug-Database | 外部 ADB 类 MCP |
 | :--- | :--- | :--- | :--- | :--- |
-| **原生 AI 编程助手 MCP（`/mcp`）** | 原生 Streamable HTTP + 自动重连 `droidmcp-bridge` | 不支持（仅限 IDE 图形界面） | 不支持 | 仅支持外部 `adb` 命令与慢速截屏 |
+| **原生 AI 编程助手 MCP（`/mcp`）** | 原生 Streamable HTTP + 自动重连 `droidxray-bridge` | 不支持（仅限 IDE 图形界面） | 不支持 | 仅支持外部 `adb` 命令与慢速截屏 |
 | **进程内 OkHttp 报文与在线 Mock** | 完整脱敏请求/响应体 + 免重编实时注入 Mock 规则 | 仅只读查看，无 AI 接口与在线 Mock | 不支持 | 无法读取进程内 HTTP 报文 |
 | **SQLite / Room 与一键导出 `.db`** | 自动发现 + 加密/内存库 + 安全 SQL + `/api/v1/db/download` | Database Inspector（绑定 IDE） | 支持（但已停更 6 年+） | 依赖 Root 或 `run-as` Shell 拼接 |
 | **现代键值存储（SP / DataStore / MMKV）** | 三大引擎统一检索与原地读写 | 不支持 MMKV，视图割裂 | 仅 SharedPreferences | 不支持 |
 | **View + Compose 语义树** | 进程内 `< 8 ms` 融合抓取（`testTag`、坐标、文本） | Layout Inspector（连接较重） | 不支持 | 慢速 `uiautomator` XML / 截屏 |
 | **跨崩溃现场留存** | 重启后自动回载上次崩溃堆栈 + 前 20 条日志 + 最近 12 条失败请求 | 进程退出即断开，需人工翻 Logcat | 不支持 | 仅全系统噪音 Logcat |
 | **免 IDE 独立 Web 调试台** | 内嵌 `<= 180 KB` Gzip 单文件界面，浏览器直开 `localhost:18080` | 必须启动 Android Studio | 旧版浏览器页面 | 无 Web 界面 |
-| **Release 生产包体积开销** | `< 2 KB` R8 DEX 增量（`droidmcp-noop`，零三方传递依赖） | 仅 IDE 侧 | 仅 Debug（老旧 AGP 兼容差） | 外部工具 |
+| **Release 生产包体积开销** | `< 2 KB` R8 DEX 增量（`droidxray-noop`，零三方传递依赖） | 仅 IDE 侧 | 仅 Debug（老旧 AGP 兼容差） | 外部工具 |
 
 ---
 
 ## 全部 14 个内置标准 MCP 工具一览（6 大域）
 
-除宿主通过 `DroidMcp.registerCustomTool(...)` 动态注册的业务工具外，DroidMCP V1.0 内置冻结 **14 个标准 MCP 工具**（完整 JSON Schema 见 [docs/06-Domain-Contracts-Spec.md](docs/06-Domain-Contracts-Spec.md)）：
+除宿主通过 `DroidXRay.registerCustomTool(...)` 动态注册的业务工具外，DroidXRay V1.0 内置冻结 **14 个标准 MCP 工具**（完整 JSON Schema 见 [docs/06-Domain-Contracts-Spec.md](docs/06-Domain-Contracts-Spec.md)）：
 
 | 调试域 | 工具名称 | 功能说明 |
 | :--- | :--- | :--- |
@@ -229,9 +229,9 @@ DroidMCP 在进程彻底退出前将关键排障现场落盘至 `cacheDir`；App
 
 | 保障维度 | 工程实现机制 |
 | :--- | :--- |
-| **双包 `.api` 字节级镜像一致** | 通过 Kotlin Binary Compatibility Validator 强制校验 `:droidmcp` 与 `:droidmcp-noop` 的 `.api` 签名 100% 字节级一致（`./gradlew verifyNoopApiParity`）。 |
-| **Release R8 增量 `< 2 KB`** | `:droidmcp-noop` 零 Socket、零反射、零磁盘 I/O、零线程、零 Manifest 权限/组件声明，且无任何第三方传递依赖（仅 `kotlin-stdlib`），由 `./gradlew verifyReleaseZeroFootprint` 自动验收。 |
-| **零强制第三方传递依赖** | `:droidmcp` 仅依赖 `kotlin-stdlib` 与 `androidx.startup:startup-runtime`（自研 `ServerSocket` HTTP/SSE 微内核 + 原生 `org.json`）；可选生态库全部为 `compileOnly`，绝不泄漏进发布 POM。 |
+| **双包 `.api` 字节级镜像一致** | 通过 Kotlin Binary Compatibility Validator 强制校验 `:droidxray` 与 `:droidxray-noop` 的 `.api` 签名 100% 字节级一致（`./gradlew verifyNoopApiParity`）。 |
+| **Release R8 增量 `< 2 KB`** | `:droidxray-noop` 零 Socket、零反射、零磁盘 I/O、零线程、零 Manifest 权限/组件声明，且无任何第三方传递依赖（仅 `kotlin-stdlib`），由 `./gradlew verifyReleaseZeroFootprint` 自动验收。 |
+| **零强制第三方传递依赖** | `:droidxray` 仅依赖 `kotlin-stdlib` 与 `androidx.startup:startup-runtime`（自研 `ServerSocket` HTTP/SSE 微内核 + 原生 `org.json`）；可选生态库全部为 `compileOnly`，绝不泄漏进发布 POM。 |
 | **回环绑定与防 DNS Rebinding** | 默认仅绑定 `127.0.0.1`（冲突时 `18080..18099` 自动顺延），每次请求严格校验 `Host` 与 `Origin` 阻断跨站浏览器攻击（`403 Forbidden`）。 |
 | **局域网随机 Bearer 鉴权** | 仅在显式开启 `allowLanAccess = true` 时监听 `0.0.0.0`，并对所有非回环请求强制校验随机 `Authorization: Bearer <token>`（`401 Unauthorized`）。 |
 | **敏感凭据自动脱敏** | 内置并支持扩展 Header 与 JSON 键名脱敏（`Authorization`、`Cookie`、`password`、`access_token`、`refresh_token` 等），数据离开设备前即完成遮罩。 |

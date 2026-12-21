@@ -1,6 +1,6 @@
-# DroidMCP 文档中心（Spec-Driven Docs）
+# DroidXRay 文档中心（Spec-Driven Docs）
 
-本目录沉淀了 **DroidMCP** 在进入工程编码前的全部规格驱动文档（`01` ~ `08`），并与根目录的 [AGENTS.md](../AGENTS.md) 共同构成整个仓库的**唯一事实来源（Single Source of Truth）**。
+本目录沉淀了 **DroidXRay** 在进入工程编码前的全部规格驱动文档（`01` ~ `08`），并与根目录的 [AGENTS.md](../AGENTS.md) 共同构成整个仓库的**唯一事实来源（Single Source of Truth）**。
 
 所有代码实现、接口变更、测试用例与 CI 门禁均须严格对齐本目录规范；若确需调整已锁定架构决策，须先补充或修订对应文档与 ADR 记录。
 
@@ -12,11 +12,11 @@
 | :---: | :--- | :--- | :--- | :--- |
 | **宪章** | [AGENTS.md](../AGENTS.md) | 全局工程红线、模块体积/依赖约束与并发代码纪律（`CLAUDE.md` 软链接指向此文件） | 全套 `01` ~ `08` 规范提炼 | 所有人类开发者与 AI 编码代理 |
 | **01** | [01-PRD-and-Scope.md](01-PRD-and-Scope.md) | 痛点定义、产品愿景、MVP V1.0 P0/P1 范围、反目标清单（Non-Goals）与硬性 SLO 指标 | 无（项目顶层输入） | `02`、`05`、`06`、`07`、`08` |
-| **02** | [02-Public-API-and-DX.md](02-Public-API-and-DX.md) | 冻结的 5 个公开 Kotlin 类型签名、可选依赖门面物理拆分原则、接入体验与错误分级 | `01` | `03`、`04`、`05`、`06`、`08`、`:droidmcp` & `:droidmcp-noop` |
+| **02** | [02-Public-API-and-DX.md](02-Public-API-and-DX.md) | 冻结的 5 个公开 Kotlin 类型签名、可选依赖门面物理拆分原则、接入体验与错误分级 | `01` | `03`、`04`、`05`、`06`、`08`、`:droidxray` & `:droidxray-noop` |
 | **03** | [03-Monorepo-Topology.md](03-Monorepo-Topology.md) | Gradle + pnpm 混合单仓目录拓扑、`compileOnly` 版本基线、构建缓存与体积/API 一致性任务 | `01`、`02` | `04`、`08`、根目录构建与 CI 流水线 |
-| **04** | [04-Technical-Architecture.md](04-Technical-Architecture.md) | 运行时三层架构、`ServerSocket` HTTP/SSE 微内核、主进程与首帧延迟启动、线程池与内存水位治理 | `01`、`02`、`03` | `06`、`07`、`:droidmcp` 运行时核心实现 |
+| **04** | [04-Technical-Architecture.md](04-Technical-Architecture.md) | 运行时三层架构、`ServerSocket` HTTP/SSE 微内核、主进程与首帧延迟启动、线程池与内存水位治理 | `01`、`02`、`03` | `06`、`07`、`:droidxray` 运行时核心实现 |
 | **05** | [05-ADR-Log.md](05-ADR-Log.md) | 已锁定的 6 项不可轻易推翻的关键架构决策（ADR-001 ~ ADR-006）及取舍理由 | `01`、`02`、`03`、`04` | 所有架构评审与后续迭代方案 |
-| **06** | [06-Domain-Contracts-Spec.md](06-Domain-Contracts-Spec.md) | 全部 HTTP/SSE 路由、安全中间件顺序、14 个内置 MCP 工具精确入参 Schema 与探针防坑实施细则 | `01`、`02`、`04`、`05` | `07`、`:droidmcp` 探针/协议层、`web-console/` |
+| **06** | [06-Domain-Contracts-Spec.md](06-Domain-Contracts-Spec.md) | 全部 HTTP/SSE 路由、安全中间件顺序、14 个内置 MCP 工具精确入参 Schema 与探针防坑实施细则 | `01`、`02`、`04`、`05` | `07`、`:droidxray` 探针/协议层、`web-console/` |
 | **07** | [07-Golden-Verification.md](07-Golden-Verification.md) | JVM 黄金测试夹具（`G-MCP`/`G-SEC`/`G-SQL`/`G-MASK`）、`:sample-barebone` 与压测 E2E、Release 零残留清单 | `01`、`02`、`04`、`06` | `08`、自动化单元测试/集成测试与发版检查脚本 |
 | **08** | [08-Engineering-Guardrails.md](08-Engineering-Guardrails.md) | Explicit API、API 镜像锁、R8 Consumer 规则、Detekt 静态门禁与 5 个垂直切片里程碑（Milestone 1–5） | `02`、`03`、`06`、`07` | 全部研发排期、CI 门禁配置与交付验收 |
 

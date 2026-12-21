@@ -1,6 +1,6 @@
-import type { ConnectionState, DroidMcpEvent, DroidMcpEventTopic } from "./types";
+import type { ConnectionState, DroidXRayEvent, DroidXRayEventTopic } from "./types";
 
-const KNOWN_TOPICS: readonly DroidMcpEventTopic[] = [
+const KNOWN_TOPICS: readonly DroidXRayEventTopic[] = [
   "network_recorded",
   "log_error",
   "mock_matched",
@@ -12,7 +12,7 @@ export interface EventStreamOptions {
   initialRetryMs?: number;
   maxRetryMs?: number;
   onStateChange?: (state: ConnectionState) => void;
-  onEvent?: (event: DroidMcpEvent) => void;
+  onEvent?: (event: DroidXRayEvent) => void;
   onUnauthorized?: () => void;
 }
 
@@ -28,13 +28,13 @@ function parseEventData(raw: string): unknown {
   }
 }
 
-export class DroidMcpEventStream {
+export class DroidXRayEventStream {
   private readonly endpoint: string;
   private readonly getToken: () => string | null;
   private readonly initialRetryMs: number;
   private readonly maxRetryMs: number;
   private readonly onStateChange?: (state: ConnectionState) => void;
-  private readonly onEvent?: (event: DroidMcpEvent) => void;
+  private readonly onEvent?: (event: DroidXRayEvent) => void;
   private readonly onUnauthorized?: () => void;
 
   private active = false;
@@ -135,7 +135,7 @@ export class DroidMcpEventStream {
     const reader = body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
-    let currentTopic: DroidMcpEvent["topic"] = "message";
+    let currentTopic: DroidXRayEvent["topic"] = "message";
     let dataLines: string[] = [];
 
     const flush = () => {
@@ -166,8 +166,8 @@ export class DroidMcpEventStream {
         }
         if (line.startsWith("event:")) {
           const rawTopic = line.slice(6).trim();
-          currentTopic = KNOWN_TOPICS.includes(rawTopic as DroidMcpEventTopic)
-            ? (rawTopic as DroidMcpEventTopic)
+          currentTopic = KNOWN_TOPICS.includes(rawTopic as DroidXRayEventTopic)
+            ? (rawTopic as DroidXRayEventTopic)
             : "message";
         } else if (line.startsWith("data:")) {
           dataLines.push(line.slice(5).trimStart());
@@ -176,7 +176,7 @@ export class DroidMcpEventStream {
     }
   }
 
-  private emit(topic: DroidMcpEvent["topic"], rawData: string): void {
+  private emit(topic: DroidXRayEvent["topic"], rawData: string): void {
     this.onEvent?.({
       topic,
       data: parseEventData(rawData),

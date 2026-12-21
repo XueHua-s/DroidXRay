@@ -18,7 +18,7 @@ export {
   type TranslationParams,
 } from "./types";
 
-const STORAGE_KEY = "droidmcp.locale";
+const STORAGE_KEY = "droidxray.locale";
 const SUPPORTED_IDS = new Set<string>(LOCALE_OPTIONS.map((o) => o.id));
 
 interface I18nContextValue {

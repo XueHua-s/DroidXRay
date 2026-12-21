@@ -103,9 +103,9 @@ export function TopBar({
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="flex items-center gap-2 shrink-0">
           <div class="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--dm-primary-bg)] font-mono-tabular text-[11px] font-bold tracking-tight text-[var(--dm-primary-text)]">
-            DM
+            DX
           </div>
-          <span class="text-sm font-semibold tracking-tight dm-text">DroidMCP</span>
+          <span class="text-sm font-semibold tracking-tight dm-text">DroidXRay</span>
         </div>
 
         <div class="hidden h-4 w-px bg-[var(--dm-border)] sm:block" />

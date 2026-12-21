@@ -3,7 +3,7 @@ import { IconEdit, IconPlus, IconRefresh, IconSearch, IconTrash } from "../../co
 import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
 import { type TranslationKey, useI18n } from "../../i18n";
 import type {
-  DroidMcpRpcClient,
+  DroidXRayRpcClient,
   KvEngine,
   KvEntriesResponse,
   KvEntry,
@@ -66,7 +66,7 @@ export function KvPanel({
   initialTarget,
   onToast,
 }: {
-  rpc: DroidMcpRpcClient;
+  rpc: DroidXRayRpcClient;
   initialTarget?: { engine: KvEngine; storeName: string } | null;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {

@@ -8,7 +8,7 @@ import {
 } from "../../components/Icons";
 import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import type { DroidMcpRpcClient, UiDumpResponse, UiNode } from "../../transport";
+import type { DroidXRayRpcClient, UiDumpResponse, UiNode } from "../../transport";
 import { flattenUiNodes, UiWireframeCanvas } from "./UiWireframeCanvas";
 
 function nodeLabel(node: UiNode): string {
@@ -148,7 +148,7 @@ function UiTreeItem({
   );
 }
 
-export function UiInspectorPanel({ rpc }: { rpc: DroidMcpRpcClient }) {
+export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
   const { t } = useI18n();
   const [onlyVisible, setOnlyVisible] = useState(true);
   const [includeComposeUnmerged, setIncludeComposeUnmerged] = useState(false);

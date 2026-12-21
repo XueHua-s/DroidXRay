@@ -19,7 +19,7 @@
 ## 2. 宿主极端环境与兼容性验收（Android Instrumentation Test）
 
 1. **零三方库纯净宿主测试（`:sample-barebone` E2E Test）**：
-   * 在完全未引入 OkHttp、Room、DataStore、MMKV、Compose 的 `:sample-barebone` APK 中集成 `debugImplementation(project(":droidmcp"))`。
+   * 在完全未引入 OkHttp、Room、DataStore、MMKV、Compose 的 `:sample-barebone` APK 中集成 `debugImplementation(project(":droidxray"))`。
    * **验收标准**：冷启动零崩溃、零异常堆栈；通过 HTTP 客户端自动遍历调用 `tools/list` 及全部 **14 个内置工具**：
      * `network_*`、`MMKV`、`DataStore`、`Compose` 分支平滑返回清晰的不可用状态说明；
      * `app_get_overview`、`logs_query_recent`、原生 `SQLite`、原生 `SharedPreferences`、`fs_*`、传统 `View` 树快照 100% 正常读写返回。
@@ -28,12 +28,12 @@
    * **验收标准**：零崩溃、零 ANR、宿主业务请求成功率 100%、`NetworkBuffer` 总字节水位始终 `<= 4 MB`、进程 Java Heap 净增长 `<= 8 MB`。
 3. **同机双 App 端口自动避让测试**：
    * 同时在同一模拟器拉起 `:sample-app` 与 `:sample-barebone`（均默认配置 `18080`）。
-   * **验收标准**：前者监听 `18080`，后者自动顺延监听 `18081` 且 `DroidMcp.activePort == 18081`。
+   * **验收标准**：前者监听 `18080`，后者自动顺延监听 `18081` 且 `DroidXRay.activePort == 18081`。
 
 ## 3. Release 生产包“绝对零残留”发版核对清单（CI 自动化脚本）
 
 每次构建 `:sample-app:assembleRelease`（开启 R8 `isMinifyEnabled = true`）后，CI 自动执行以下三条硬性断言：
 
-1. **内部类彻底清零**：扫描 `app-release.apk` 全量 DEX 类表，包名前缀 `io.droidmcp.internal` 的类数量必须严格等于 **`0`**。
-2. **Manifest 零污染**：反编译合并后的 Release `AndroidManifest.xml`，断言不存在 `DroidMcpInitializer`；在 `:sample-barebone:assembleRelease`（宿主本身未声明网络权限）中，断言合并后的 Release Manifest **不包含 `android.permission.INTERNET`**！
-3. **体积增量达标**：对比接入 `releaseImplementation(project(":droidmcp-noop"))` 与完全移除依赖编出的两个 Release APK，DEX 字节差值必须 `< 2048 Bytes`。
+1. **内部类彻底清零**：扫描 `app-release.apk` 全量 DEX 类表，包名前缀 `io.droidxray.internal` 的类数量必须严格等于 **`0`**。
+2. **Manifest 零污染**：反编译合并后的 Release `AndroidManifest.xml`，断言不存在 `DroidXRayInitializer`；在 `:sample-barebone:assembleRelease`（宿主本身未声明网络权限）中，断言合并后的 Release Manifest **不包含 `android.permission.INTERNET`**！
+3. **体积增量达标**：对比接入 `releaseImplementation(project(":droidxray-noop"))` 与完全移除依赖编出的两个 Release APK，DEX 字节差值必须 `< 2048 Bytes`。

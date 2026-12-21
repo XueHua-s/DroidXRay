@@ -17,7 +17,7 @@ type ExecOutcome = { ok: true } | { ok: false; detail: string };
 
 /**
  * Manages proactive and reactive `adb forward tcp:<port> tcp:<port>` healing
- * for loopback DroidMCP endpoints without blocking or crashing when adb is
+ * for loopback DroidXRay endpoints without blocking or crashing when adb is
  * unavailable or no Android device is attached.
  */
 export class AdbForwarder {

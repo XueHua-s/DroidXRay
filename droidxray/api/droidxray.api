@@ -1,0 +1,56 @@
+public final class io/droidxray/DroidXRay {
+	public static final field INSTANCE Lio/droidxray/DroidXRay;
+	public final fun configure (Lkotlin/jvm/functions/Function1;)V
+	public final fun getActivePort ()I
+	public final fun isRunning ()Z
+	public final fun registerCustomTool (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun registerCustomTool$default (Lio/droidxray/DroidXRay;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public final fun start (Landroid/content/Context;)V
+	public final fun stop ()V
+}
+
+public final class io/droidxray/DroidXRayConfig {
+	public synthetic fun <init> (IZIIILjava/util/Set;Ljava/util/Set;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAllowLanAccess ()Z
+	public final fun getMaxBodyCaptureBytes ()I
+	public final fun getMaxMcpResponseBytes ()I
+	public final fun getMaxNetworkRecords ()I
+	public final fun getPort ()I
+	public final fun getRedactedHeaders ()Ljava/util/Set;
+	public final fun getRedactedJsonKeys ()Ljava/util/Set;
+}
+
+public final class io/droidxray/DroidXRayConfig$Builder {
+	public fun <init> ()V
+	public final fun build ()Lio/droidxray/DroidXRayConfig;
+	public final fun getAllowLanAccess ()Z
+	public final fun getMaxBodyCaptureBytes ()I
+	public final fun getMaxMcpResponseBytes ()I
+	public final fun getMaxNetworkRecords ()I
+	public final fun getPort ()I
+	public final fun redactHeaders ([Ljava/lang/String;)Lio/droidxray/DroidXRayConfig$Builder;
+	public final fun redactJsonKeys ([Ljava/lang/String;)Lio/droidxray/DroidXRayConfig$Builder;
+	public final fun setAllowLanAccess (Z)V
+	public final fun setMaxBodyCaptureBytes (I)V
+	public final fun setMaxMcpResponseBytes (I)V
+	public final fun setMaxNetworkRecords (I)V
+	public final fun setPort (I)V
+}
+
+public final class io/droidxray/DroidXRayDataStore {
+	public static final field INSTANCE Lio/droidxray/DroidXRayDataStore;
+	public final fun register (Ljava/lang/String;Landroidx/datastore/core/DataStore;)V
+	public final fun unregister (Ljava/lang/String;)V
+}
+
+public final class io/droidxray/DroidXRayOkHttp {
+	public static final field INSTANCE Lio/droidxray/DroidXRayOkHttp;
+	public final fun interceptor ()Lokhttp3/Interceptor;
+}
+
+public final class io/droidxray/DroidXRaySqlite {
+	public static final field INSTANCE Lio/droidxray/DroidXRaySqlite;
+	public final fun register (Ljava/lang/String;Landroidx/sqlite/db/SupportSQLiteDatabase;)V
+	public final fun unregister (Ljava/lang/String;)V
+}
+

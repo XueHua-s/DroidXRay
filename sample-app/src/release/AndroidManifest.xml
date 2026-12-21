@@ -2,7 +2,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application>
-        <!-- Release builds use droidmcp-noop; remove transitive androidx.startup InitializationProvider
+        <!-- Release builds use droidxray-noop; remove transitive androidx.startup InitializationProvider
              pulled by Compose/Lifecycle so Release manifests remain strictly free of Startup providers. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

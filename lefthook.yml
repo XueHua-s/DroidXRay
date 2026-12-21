@@ -17,12 +17,12 @@ pre-commit:
         fi
         java_bin="${JAVA_HOME:+$JAVA_HOME/bin/}java"
         if ! command -v "$java_bin" >/dev/null 2>&1; then
-          echo "[droidmcp-hook] No usable JDK found (JAVA_HOME='${JAVA_HOME:-}'). Set JAVA_HOME to JDK 17-21 (or .java-version) and retry." >&2
+          echo "[droidxray-hook] No usable JDK found (JAVA_HOME='${JAVA_HOME:-}'). Set JAVA_HOME to JDK 17-21 (or .java-version) and retry." >&2
           exit 1
         fi
         java_major="$("$java_bin" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)"
         if [ -n "$java_major" ] && { [ "$java_major" -lt 17 ] || [ "$java_major" -gt 21 ]; }; then
-          echo "[droidmcp-hook] Gradle requires JDK 17-21 (found JDK $java_major). Set JAVA_HOME to JDK 21 and retry." >&2
+          echo "[droidxray-hook] Gradle requires JDK 17-21 (found JDK $java_major). Set JAVA_HOME to JDK 21 and retry." >&2
           exit 1
         fi
         if [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && [ ! -f local.properties ]; then
@@ -31,7 +31,7 @@ pre-commit:
           done
         fi
         if [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && [ ! -f local.properties ]; then
-          echo "[droidmcp-hook] ANDROID_HOME is not set and local.properties is missing. Export ANDROID_HOME and retry." >&2
+          echo "[droidxray-hook] ANDROID_HOME is not set and local.properties is missing. Export ANDROID_HOME and retry." >&2
           exit 1
         fi
         ./gradlew spotlessCheck
@@ -60,12 +60,12 @@ pre-push:
         fi
         java_bin="${JAVA_HOME:+$JAVA_HOME/bin/}java"
         if ! command -v "$java_bin" >/dev/null 2>&1; then
-          echo "[droidmcp-hook] No usable JDK found (JAVA_HOME='${JAVA_HOME:-}'). Set JAVA_HOME to JDK 17-21 (or .java-version) and retry." >&2
+          echo "[droidxray-hook] No usable JDK found (JAVA_HOME='${JAVA_HOME:-}'). Set JAVA_HOME to JDK 17-21 (or .java-version) and retry." >&2
           exit 1
         fi
         java_major="$("$java_bin" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)"
         if [ -n "$java_major" ] && { [ "$java_major" -lt 17 ] || [ "$java_major" -gt 21 ]; }; then
-          echo "[droidmcp-hook] Gradle requires JDK 17-21 (found JDK $java_major). Set JAVA_HOME to JDK 21 and retry." >&2
+          echo "[droidxray-hook] Gradle requires JDK 17-21 (found JDK $java_major). Set JAVA_HOME to JDK 21 and retry." >&2
           exit 1
         fi
         if [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && [ ! -f local.properties ]; then
@@ -74,7 +74,7 @@ pre-push:
           done
         fi
         if [ -z "${ANDROID_HOME:-}" ] && [ -z "${ANDROID_SDK_ROOT:-}" ] && [ ! -f local.properties ]; then
-          echo "[droidmcp-hook] ANDROID_HOME is not set and local.properties is missing. Export ANDROID_HOME and retry." >&2
+          echo "[droidxray-hook] ANDROID_HOME is not set and local.properties is missing. Export ANDROID_HOME and retry." >&2
           exit 1
         fi
         ./gradlew verifyNoopApiParity

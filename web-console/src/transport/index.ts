@@ -1,6 +1,6 @@
-export { DroidMcpEventStream, type EventStreamOptions } from "./events";
+export { DroidXRayEventStream, type EventStreamOptions } from "./events";
 export {
-  DroidMcpRpcClient,
+  DroidXRayRpcClient,
   RpcClientError,
   type RpcClientOptions,
   type ToolCallOutcome,
@@ -21,8 +21,8 @@ export type {
   ConnectionState,
   CrashSnapshot,
   CrashSummary,
-  DroidMcpEvent,
-  DroidMcpEventTopic,
+  DroidXRayEvent,
+  DroidXRayEventTopic,
   FileEntry,
   FsDirectoryResponse,
   FsFileResponse,

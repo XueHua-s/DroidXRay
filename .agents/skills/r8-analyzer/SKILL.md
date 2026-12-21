@@ -1,29 +1,29 @@
 ---
 name: r8-analyzer
 description: >-
-  Audit Android build configs, R8 keep rules, and DroidMCP consumer ProGuard
+  Audit Android build configs, R8 keep rules, and DroidXRay consumer ProGuard
   rules to guarantee Release zero-footprint (< 2 KB DEX delta, zero internal
   classes) and prevent redundant or overly broad keep rules. Use when auditing
   or fixing consumer-rules.pro, R8 shrinking, or Release APK size regressions.
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  optimized-for: DroidMCP & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
   last-updated: '2026-12-20'
 ---
 
 # R8 & Release Zero-Footprint Analyzer
 
-## DroidMCP R8 Invariants (Check First)
+## DroidXRay R8 Invariants (Check First)
 
-Before general R8 analysis, verify DroidMCP's hard Release guarantees ([docs/07-Golden-Verification.md](../../../docs/07-Golden-Verification.md) §3 & [docs/08-Engineering-Guardrails.md](../../../docs/08-Engineering-Guardrails.md) §1):
+Before general R8 analysis, verify DroidXRay's hard Release guarantees ([docs/07-Golden-Verification.md](../../../docs/07-Golden-Verification.md) §3 & [docs/08-Engineering-Guardrails.md](../../../docs/08-Engineering-Guardrails.md) §1):
 
-1. **`droidmcp-noop/consumer-rules.pro`**: Apply `-assumenosideeffects` **only** to `Unit` (`void`)-returning methods (`configure`, `start`, `stop`, `registerCustomTool`, `DroidMcpDataStore.register/unregister`, `DroidMcpSqlite.register/unregister`). Never apply `-assumenosideeffects` to value-returning methods (`interceptor()`, `isRunning`, `activePort`); let R8 inline their trivial constant returns.
-2. **`droidmcp/consumer-rules.pro`**: Keep `io.droidmcp.internal.startup.DroidMcpInitializer` and declare `-dontwarn` for all `compileOnly` packages (`okhttp3.**`, `androidx.datastore.**`, `androidx.sqlite.**`, `androidx.compose.ui.**`, `com.tencent.mmkv.**`) so debug builds with R8 enabled never fail on absent optional libraries.
+1. **`droidxray-noop/consumer-rules.pro`**: Apply `-assumenosideeffects` **only** to `Unit` (`void`)-returning methods (`configure`, `start`, `stop`, `registerCustomTool`, `DroidXRayDataStore.register/unregister`, `DroidXRaySqlite.register/unregister`). Never apply `-assumenosideeffects` to value-returning methods (`interceptor()`, `isRunning`, `activePort`); let R8 inline their trivial constant returns.
+2. **`droidxray/consumer-rules.pro`**: Keep `io.droidxray.internal.startup.DroidXRayInitializer` and declare `-dontwarn` for all `compileOnly` packages (`okhttp3.**`, `androidx.datastore.**`, `androidx.sqlite.**`, `androidx.compose.ui.**`, `com.tencent.mmkv.**`) so debug builds with R8 enabled never fail on absent optional libraries.
 3. **Release APK assertions (`:sample-app` & `:sample-barebone`)**:
-   - `io.droidmcp.internal.*` classes in Release DEX == `0`
-   - Merged Release `AndroidManifest.xml` has no `DroidMcpInitializer` and (in `:sample-barebone`) no injected `INTERNET` permission
-   - DEX size delta vs removing `droidmcp-noop` is `< 2048 Bytes`
+   - `io.droidxray.internal.*` classes in Release DEX == `0`
+   - Merged Release `AndroidManifest.xml` has no `DroidXRayInitializer` and (in `:sample-barebone`) no injected `INTERNET` permission
+   - DEX size delta vs removing `droidxray-noop` is `< 2048 Bytes`
 
 ## Quantitative R8 Keep-Rule Audit Workflow
 
@@ -40,4 +40,4 @@ Before general R8 analysis, verify DroidMCP's hard Release guarantees ([docs/07-
 ## Output & Edit Mode
 
 - **Audit-only requests**: Stay read-only (only write scratch output under `tmp/`), report real measured metrics (no placeholder `N/A%` scores), omit empty sections, and follow [references/REPORT_FORMAT.md](references/REPORT_FORMAT.md) when producing a formal audit report.
-- **Remediation requests**: Propose or apply targeted rule fixes directly, then re-run Release minification and DroidMCP's zero-footprint assertions to verify.
+- **Remediation requests**: Propose or apply targeted rule fixes directly, then re-run Release minification and DroidXRay's zero-footprint assertions to verify.

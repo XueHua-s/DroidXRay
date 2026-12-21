@@ -127,7 +127,7 @@ export class McpStdioBridge {
   }
 
   private logError(message: string): void {
-    process.stderr.write(`[droidmcp-bridge] ${message}\n`);
+    process.stderr.write(`[droidxray-bridge] ${message}\n`);
   }
 }
 

@@ -2,24 +2,24 @@
 name: anr-audit-and-fix
 description: >-
   Audit Android codebases for main-thread blocking and ANR risks, verify
-  DroidMCP's strict startup/UI-capture latency budgets, and diagnose ANR stack
+  DroidXRay's strict startup/UI-capture latency budgets, and diagnose ANR stack
   dumps. Use when auditing thread safety, reviewing main-thread execution, or
   triaging ANR traces. Don't use for non-ANR crashes or general CPU profiling.
 license: Complete terms in LICENSE.txt
 metadata:
   author: Google LLC
-  optimized-for: DroidMCP & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
   last-updated: '2026-12-20'
 ---
 
 # Android ANR & Main-Thread Discipline
 
-## DroidMCP Latency & Threading Budgets
+## DroidXRay Latency & Threading Budgets
 
-Every change in `:droidmcp` must satisfy these non-negotiable responsiveness boundaries ([docs/04-Technical-Architecture.md](../../../docs/04-Technical-Architecture.md)):
+Every change in `:droidxray` must satisfy these non-negotiable responsiveness boundaries ([docs/04-Technical-Architecture.md](../../../docs/04-Technical-Architecture.md)):
 
-- **Cold start (`< 3 ms` main thread)**: `DroidMcpInitializer.create()` only captures `applicationContext` and posts server startup via `Handler(Looper.getMainLooper()).post { ... }` onto `DroidMcpDispatchers.io`—zero socket, disk, or DB I/O synchronously during startup.
-- **Background I/O isolation**: All sockets, file I/O, Logcat reading, and SQLite/KV queries run on `DroidMcpDispatchers.io` (fixed 4-thread daemon pool at `THREAD_PRIORITY_BACKGROUND`); SSE streaming uses a dedicated writer thread.
+- **Cold start (`< 3 ms` main thread)**: `DroidXRayInitializer.create()` only captures `applicationContext` and posts server startup via `Handler(Looper.getMainLooper()).post { ... }` onto `DroidXRayDispatchers.io`—zero socket, disk, or DB I/O synchronously during startup.
+- **Background I/O isolation**: All sockets, file I/O, Logcat reading, and SQLite/KV queries run on `DroidXRayDispatchers.io` (fixed 4-thread daemon pool at `THREAD_PRIORITY_BACKGROUND`); SSE streaming uses a dedicated writer thread.
 - **Bounded UI capture (`< 8 ms` target / `1500 ms` hard timeout)**: Only `ui_dump_hierarchy` hops briefly to the main thread to snapshot `DecorView` / `SemanticsOwner`; never run JSON serialization on the main thread, and never touch attached Views from a background thread (Sync Barrier Leak ANR risk).
 - **Lock-contention timeouts**: Fail fast with `ERR_OPERATION_TIMEOUT` if SQLite lock contention exceeds `2500 ms` or UI snapshot exceeds `1500 ms`.
 

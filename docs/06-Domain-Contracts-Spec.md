@@ -1,6 +1,6 @@
 # 06 - 产品专属契约规范：MCP 协议 Schema、Web 接口与探针细则
 
-本文件是 `:droidmcp` 服务端与 `web-console` 前端编码的**唯一字段级事实来源（Single Source of Truth）**。所有路径、工具名、入参字段与安全校验规则在实现时严禁私自篡改。
+本文件是 `:droidxray` 服务端与 `web-console` 前端编码的**唯一字段级事实来源（Single Source of Truth）**。所有路径、工具名、入参字段与安全校验规则在实现时严禁私自篡改。
 
 ---
 
@@ -66,7 +66,7 @@
 
 #### 3. `network_list_recent`
 
-* **描述**：按时间倒序列出最近的 HTTP 请求摘要（不含正文以节省上下文）。需宿主已挂载 `DroidMcpOkHttp.interceptor()`。
+* **描述**：按时间倒序列出最近的 HTTP 请求摘要（不含正文以节省上下文）。需宿主已挂载 `DroidXRayOkHttp.interceptor()`。
 * **入参 Schema**：
   * `urlContains`: `string`（可选）
   * `method`: `"GET" | "POST" | "PUT" | "DELETE" | "PATCH"`（可选）
@@ -190,7 +190,7 @@
   * `onlyVisible`: `boolean`（默认 `true`）
   * `includeComposeUnmerged`: `boolean`（默认 `false`；默认导出符合用户感知的 Merged Semantics 树以减小体积，设为 `true` 则导出细粒度 Unmerged 树）
 
-*(外加动态扩展槽：宿主通过 `DroidMcp.registerCustomTool` 注册的任意业务工具将自动追加在 `tools/list` 末尾，并当注册表发生变更时向活跃 SSE 会话广播 `notifications/tools/list_changed`)*。
+*(外加动态扩展槽：宿主通过 `DroidXRay.registerCustomTool` 注册的任意业务工具将自动追加在 `tools/list` 末尾，并当注册表发生变更时向活跃 SSE 会话广播 `notifications/tools/list_changed`)*。
 
 ---
 

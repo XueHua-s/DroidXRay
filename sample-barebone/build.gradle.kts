@@ -1,13 +1,13 @@
 plugins {
-    alias(libs.plugins.droidmcp.android.application)
-    alias(libs.plugins.droidmcp.quality)
+    alias(libs.plugins.droidxray.android.application)
+    alias(libs.plugins.droidxray.quality)
 }
 
 android {
-    namespace = "io.droidmcp.sample.barebone"
+    namespace = "io.droidxray.sample.barebone"
 
     defaultConfig {
-        applicationId = "io.droidmcp.sample.barebone"
+        applicationId = "io.droidxray.sample.barebone"
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -41,6 +41,6 @@ val integratedReleaseImplementation by configurations.creating
 
 dependencies {
     // Strictly zero third-party dependencies.
-    integratedDebugImplementation(project(":droidmcp"))
-    integratedReleaseImplementation(project(":droidmcp-noop"))
+    integratedDebugImplementation(project(":droidxray"))
+    integratedReleaseImplementation(project(":droidxray-noop"))
 }

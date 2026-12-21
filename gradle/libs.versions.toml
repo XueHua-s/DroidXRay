@@ -6,7 +6,7 @@ spotless = "8.12.0"
 ktlint = "1.5.0"
 binaryCompatibilityValidator = "0.18.2"
 
-# Runtime dependency (:droidmcp only)
+# Runtime dependency (:droidxray only)
 androidxStartup = "1.2.0"
 
 # compileOnly baselines (docs/03 §2 — lowest stable binary-compatible signatures)
@@ -33,7 +33,7 @@ detekt-gradlePlugin = { module = "io.gitlab.arturbosch.detekt:detekt-gradle-plug
 spotless-gradlePlugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 binaryCompatibilityValidator-gradlePlugin = { module = "org.jetbrains.kotlinx:binary-compatibility-validator", version.ref = "binaryCompatibilityValidator" }
 
-# Runtime (:droidmcp)
+# Runtime (:droidxray)
 androidx-startup-runtime = { module = "androidx.startup:startup-runtime", version.ref = "androidxStartup" }
 
 # Optional host ecosystem libraries (compileOnly ONLY — never implementation!)
@@ -64,7 +64,7 @@ spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 binary-compatibility-validator = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version.ref = "binaryCompatibilityValidator" }
 
 # Local convention plugins (build-logic)
-droidmcp-android-library = { id = "droidmcp.android.library" }
-droidmcp-android-application = { id = "droidmcp.android.application" }
-droidmcp-quality = { id = "droidmcp.quality" }
-droidmcp-api-validation = { id = "droidmcp.api.validation" }
+droidxray-android-library = { id = "droidxray.android.library" }
+droidxray-android-application = { id = "droidxray.android.application" }
+droidxray-quality = { id = "droidxray.quality" }
+droidxray-api-validation = { id = "droidxray.api.validation" }

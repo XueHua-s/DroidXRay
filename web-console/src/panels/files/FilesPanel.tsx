@@ -11,7 +11,7 @@ import {
 import { EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import {
-  type DroidMcpRpcClient,
+  type DroidXRayRpcClient,
   type FileEntry,
   type FsDirectoryResponse,
   type FsFileResponse,
@@ -32,7 +32,7 @@ export function FilesPanel({
   rpc,
   onToast,
 }: {
-  rpc: DroidMcpRpcClient;
+  rpc: DroidXRayRpcClient;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {
   const { t } = useI18n();

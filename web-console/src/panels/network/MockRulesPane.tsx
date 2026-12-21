@@ -23,7 +23,7 @@ const DEFAULT_DRAFT: MockRuleDraft = {
   delayMs: 0,
   times: -1,
   headersText: JSON.stringify({ "Content-Type": "application/json" }, null, 2),
-  responseBody: JSON.stringify({ ok: true, mockedBy: "DroidMCP" }, null, 2),
+  responseBody: JSON.stringify({ ok: true, mockedBy: "DroidXRay" }, null, 2),
 };
 
 export function MockRulesPane({

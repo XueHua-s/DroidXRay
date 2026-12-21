@@ -1,27 +1,27 @@
 ---
 name: kotlin-api-design
 description: >-
-  Design and review Kotlin public APIs for DroidMCP with explicitApi(),
-  dual-package binary parity (:droidmcp == :droidmcp-noop), compileOnly
+  Design and review Kotlin public APIs for DroidXRay with explicitApi(),
+  dual-package binary parity (:droidxray == :droidxray-noop), compileOnly
   physical facade isolation, clean function ownership, and minimal value types.
   Use when designing or changing public Kotlin signatures, facades, or internal
   module boundaries.
 metadata:
   upstream: chrisbanes/skills@kotlin-api-design
-  optimized-for: DroidMCP & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
 ---
 
-# Kotlin API Design (DroidMCP)
+# Kotlin API Design (DroidXRay)
 
 ## Core Principle
 
-Expose the smallest public surface that expresses domain intent clearly, keeps `compileOnly` types physically isolated from the core entry point, and guarantees 100% binary parity between `:droidmcp` and `:droidmcp-noop`.
+Expose the smallest public surface that expresses domain intent clearly, keeps `compileOnly` types physically isolated from the core entry point, and guarantees 100% binary parity between `:droidxray` and `:droidxray-noop`.
 
-## DroidMCP API Rules
+## DroidXRay API Rules
 
-1. **Frozen package & strict mode**: Keep all public APIs in `package io.droidmcp` with `kotlin { explicitApi() }` enabled; put all implementation details in `io.droidmcp.internal` marked `internal`.
-2. **Zero `compileOnly` types on `DroidMcp` / `DroidMcpConfig`**: Any public API referencing optional host dependencies (`okhttp3.Interceptor`, `DataStore<Preferences>`, `SupportSQLiteDatabase`) must live in its own dedicated facade (`DroidMcpOkHttp`, `DroidMcpDataStore`, `DroidMcpSqlite`) so hosts missing a library never hit `NoClassDefFoundError` or `VerifyError`.
-3. **100% dual-artifact `.api` parity**: Mirror every public class, property, and function change identically in `:droidmcp` and `:droidmcp-noop`, then verify with `./gradlew verifyNoopApiParity`.
+1. **Frozen package & strict mode**: Keep all public APIs in `package io.droidxray` with `kotlin { explicitApi() }` enabled; put all implementation details in `io.droidxray.internal` marked `internal`.
+2. **Zero `compileOnly` types on `DroidXRay` / `DroidXRayConfig`**: Any public API referencing optional host dependencies (`okhttp3.Interceptor`, `DataStore<Preferences>`, `SupportSQLiteDatabase`) must live in its own dedicated facade (`DroidXRayOkHttp`, `DroidXRayDataStore`, `DroidXRaySqlite`) so hosts missing a library never hit `NoClassDefFoundError` or `VerifyError`.
+3. **100% dual-artifact `.api` parity**: Mirror every public class, property, and function change identically in `:droidxray` and `:droidxray-noop`, then verify with `./gradlew verifyNoopApiParity`.
 4. **Clear ownership & exhaustive contracts**: Choose member vs extension vs factory ownership intentionally; avoid catch-all `else` branches when mapping internal sealed result types so new outcomes stay compiler-checked.
 5. **Minimal domain types**: Use the smallest type that preserves semantic clarity and Java/Android interop without unnecessary wrapper allocations.
 

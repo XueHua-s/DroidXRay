@@ -73,7 +73,7 @@ export const ja: TranslationDictionary = {
   "connectAi.lanWarningPrefix":
     "このランタイムでは LAN アクセスが有効です。非ループバックの MCP クライアントは",
   "connectAi.lanWarningMid": "を送信（または",
-  "connectAi.lanWarningSuffix": "を droidmcp-bridge.mjs に渡す）する必要があります。",
+  "connectAi.lanWarningSuffix": "を droidxray-bridge.mjs に渡す）する必要があります。",
   "connectAi.adbTitle": "1. USB ポートフォワード (adb)",
   "connectAi.adbBadge": "USB 接続時に必須",
   "connectAi.claudeTitle": "2. Claude Code (Streamable HTTP)",
@@ -81,7 +81,7 @@ export const ja: TranslationDictionary = {
   "connectAi.cursorHttpTitle": "3. Cursor / Windsurf (.cursor/mcp.json — Streamable HTTP)",
   "connectAi.cursorHttpBadge": "推奨",
   "connectAi.cursorStdioTitle":
-    "4. Stdio ブリッジフォールバック (.cursor/mcp.json — droidmcp-bridge.mjs)",
+    "4. Stdio ブリッジフォールバック (.cursor/mcp.json — droidxray-bridge.mjs)",
   "connectAi.cursorStdioBadge": "旧 stdio",
 
   // LAN Auth Modal
@@ -91,7 +91,7 @@ export const ja: TranslationDictionary = {
   "lanAuth.unauthorizedReason":
     "サーバーが HTTP 401 Unauthorized を返しました。LAN Bearer ペアリングトークンを入力してください。",
   "lanAuth.unauthorizedOverview": "LAN Bearer トークンが必要です (HTTP 401)。",
-  "lanAuth.unreachableOverview": "このホスト上の DroidMCP ランタイムに接続できません。",
+  "lanAuth.unreachableOverview": "このホスト上の DroidXRay ランタイムに接続できません。",
   "lanAuth.tokenLabel": "ペアリングトークン（Android Logcat バナーから取得）",
   "lanAuth.tokenPlaceholder": "トークンを貼り付け（例: A7K9-3M2P...）",
   "lanAuth.clearToken": "トークンをクリア",
@@ -155,10 +155,10 @@ export const ja: TranslationDictionary = {
   "network.clearView": "ローカル表示をクリア",
   "network.unavailableTitle": "OkHttp ネットワークプローブが利用できません",
   "network.unavailableDesc":
-    "OkHttpClient.Builder に .addInterceptor(DroidMcpOkHttp.interceptor()) を追加すると、通信の記録とライブ Mock 注入が可能になります。",
+    "OkHttpClient.Builder に .addInterceptor(DroidXRayOkHttp.interceptor()) を追加すると、通信の記録とライブ Mock 注入が可能になります。",
   "network.emptyTitle": "HTTP 通信はまだ記録されていません",
   "network.emptyDesc":
-    "Android アプリで通信を発生させるか、OkHttpClient に DroidMcpOkHttp.interceptor() が設定されているか確認してください。",
+    "Android アプリで通信を発生させるか、OkHttpClient に DroidXRayOkHttp.interceptor() が設定されているか確認してください。",
   "network.colStatus": "ステータス",
   "network.colMethod": "メソッド",
   "network.colUrl": "URL",
@@ -277,7 +277,7 @@ export const ja: TranslationDictionary = {
   "kv.refreshTitle": "KV ストアを更新",
   "kv.noStoresTitle": "利用可能な {engine} ストアがありません",
   "kv.datastoreHint":
-    'DroidMcpDataStore.register("name", dataStore) で Preferences DataStore インスタンスを登録してください。',
+    'DroidXRayDataStore.register("name", dataStore) で Preferences DataStore インスタンスを登録してください。',
   "kv.mmkvHint": "MMKV がクラスパスに含まれ、ホストアプリで初期化されているか確認してください。",
   "kv.spHint": "SharedPreferences の XML ファイルがまだ検出されていません。",
   "kv.storeUnavailableTitle": '{engine} ストア "{storeName}" は利用できません',

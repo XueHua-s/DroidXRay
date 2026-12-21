@@ -8,7 +8,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 function gzipSingleFilePlugin(): Plugin {
   let outDir = "dist";
   return {
-    name: "droidmcp-gzip-singlefile",
+    name: "droidxray-gzip-singlefile",
     apply: "build",
     enforce: "post",
     configResolved(config) {

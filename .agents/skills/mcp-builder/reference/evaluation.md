@@ -415,7 +415,7 @@ Evaluation files use XML format with `<qa_pair>` elements:
 </evaluation>
 ```
 
-## Running Evaluations Against DroidMCP
+## Running Evaluations Against DroidXRay
 
 1. **Deterministic protocol & security gates (CI / JVM)**: Encode deterministic protocol, truncation, masking, SQL guard, and path-traversal checks as JVM unit tests matching `docs/07-Golden-Verification.md` (`G-MCP-*`, `G-SEC-*`, `G-SQL-*`, `G-MASK-*`).
 2. **Live multi-tool agent evaluation (Emulator / Device)**:
@@ -423,12 +423,12 @@ Evaluation files use XML format with `<qa_pair>` elements:
      ```bash
      adb forward tcp:18080 tcp:18080
      ```
-   - Connect Claude Code or Cursor to `http://127.0.0.1:18080/mcp` (or via `tools/mcp-stdio-bridge/droidmcp-bridge.mjs`).
+   - Connect Claude Code or Cursor to `http://127.0.0.1:18080/mcp` (or via `tools/mcp-stdio-bridge/droidxray-bridge.mjs`).
    - Run realistic multi-step debugging tasks (starting with the 5-second Hero Demo: diagnosing a `401` login failure + empty/expired MMKV token, querying Room tables, and verifying fallback UI via `network_upsert_mock_rule`).
    - Evaluate accuracy, tool-call efficiency, `<= 32 KB` response truncation behavior, and self-recovery from `isError: true` hints.
 
 ## Troubleshooting
 
-- **Connection errors**: Verify `adb forward --list` includes the active port (`DroidMcp.activePort`), check `Host`/`Origin` headers (must be `localhost`/`127.0.0.1` in loopback mode), and check `Authorization: Bearer <token>` when `allowLanAccess = true`.
+- **Connection errors**: Verify `adb forward --list` includes the active port (`DroidXRay.activePort`), check `Host`/`Origin` headers (must be `localhost`/`127.0.0.1` in loopback mode), and check `Authorization: Bearer <token>` when `allowLanAccess = true`.
 - **Low accuracy or tool thrashing**: Tighten JSON Schema types/enums/bounds, verify `McpOutputGuard` pagination cursors, and make `isError: true` messages actionable.
 - **Timeouts**: Inspect main-thread UI capture (`< 8ms` target / `1500ms` cap) and SQLite lock timeout (`2500ms`) rather than raising client timeouts blindly.

@@ -72,14 +72,14 @@ export const ko: TranslationDictionary = {
   "connectAi.lanWarningPrefix":
     "이 런타임에서는 LAN 접근이 활성화되어 있습니다. 비루프백 MCP 클라이언트는",
   "connectAi.lanWarningMid": "를 전송하거나",
-  "connectAi.lanWarningSuffix": "를 droidmcp-bridge.mjs에 전달해야 합니다.",
+  "connectAi.lanWarningSuffix": "를 droidxray-bridge.mjs에 전달해야 합니다.",
   "connectAi.adbTitle": "1. USB 포트 포워딩 (adb)",
   "connectAi.adbBadge": "USB 연결 필수",
   "connectAi.claudeTitle": "2. Claude Code (Streamable HTTP)",
   "connectAi.claudeBadge": "CLI 한 줄 명령",
   "connectAi.cursorHttpTitle": "3. Cursor / Windsurf (.cursor/mcp.json — Streamable HTTP)",
   "connectAi.cursorHttpBadge": "권장",
-  "connectAi.cursorStdioTitle": "4. Stdio 브리지 폴백 (.cursor/mcp.json — droidmcp-bridge.mjs)",
+  "connectAi.cursorStdioTitle": "4. Stdio 브리지 폴백 (.cursor/mcp.json — droidxray-bridge.mjs)",
   "connectAi.cursorStdioBadge": "레거시 stdio",
 
   // LAN Auth Modal
@@ -89,7 +89,7 @@ export const ko: TranslationDictionary = {
   "lanAuth.unauthorizedReason":
     "서버가 HTTP 401 Unauthorized를 반환했습니다. LAN Bearer 페어링 토큰을 입력하세요.",
   "lanAuth.unauthorizedOverview": "LAN Bearer 토큰이 필요합니다 (HTTP 401).",
-  "lanAuth.unreachableOverview": "이 호스트의 DroidMCP 런타임에 연결할 수 없습니다.",
+  "lanAuth.unreachableOverview": "이 호스트의 DroidXRay 런타임에 연결할 수 없습니다.",
   "lanAuth.tokenLabel": "페어링 토큰 (Android Logcat 배너에서 확인)",
   "lanAuth.tokenPlaceholder": "토큰 붙여넣기 예: A7K9-3M2P...",
   "lanAuth.clearToken": "토큰 삭제",
@@ -153,10 +153,10 @@ export const ko: TranslationDictionary = {
   "network.clearView": "로컬 보기 지우기",
   "network.unavailableTitle": "OkHttp 네트워크 프로브를 사용할 수 없음",
   "network.unavailableDesc":
-    "OkHttpClient.Builder에 .addInterceptor(DroidMcpOkHttp.interceptor())를 추가하여 트래픽을 캡처하고 실시간 Mock을 주입하세요.",
+    "OkHttpClient.Builder에 .addInterceptor(DroidXRayOkHttp.interceptor())를 추가하여 트래픽을 캡처하고 실시간 Mock을 주입하세요.",
   "network.emptyTitle": "캡처된 HTTP 요청이 아직 없습니다",
   "network.emptyDesc":
-    "Android 앱에서 네트워크 요청을 발생시키거나 OkHttpClient에 DroidMcpOkHttp.interceptor()가 설치되었는지 확인하세요.",
+    "Android 앱에서 네트워크 요청을 발생시키거나 OkHttpClient에 DroidXRayOkHttp.interceptor()가 설치되었는지 확인하세요.",
   "network.colStatus": "상태",
   "network.colMethod": "메서드",
   "network.colUrl": "URL",
@@ -274,7 +274,7 @@ export const ko: TranslationDictionary = {
   "kv.refreshTitle": "KV 스토어 새로고침",
   "kv.noStoresTitle": "사용 가능한 {engine} 스토어가 없습니다",
   "kv.datastoreHint":
-    'DroidMcpDataStore.register("name", dataStore)로 Preferences DataStore 인스턴스를 등록하세요.',
+    'DroidXRayDataStore.register("name", dataStore)로 Preferences DataStore 인스턴스를 등록하세요.',
   "kv.mmkvHint": "MMKV가 클래스패스에 있고 호스트 앱에서 초기화되었는지 확인하세요.",
   "kv.spHint": "감지된 SharedPreferences XML 파일이 아직 없습니다.",
   "kv.storeUnavailableTitle": '{engine} 스토어 "{storeName}"을(를) 사용할 수 없습니다',

@@ -72,14 +72,15 @@ export const de: TranslationDictionary = {
   "connectAi.lanWarningPrefix":
     "LAN-Zugriff ist aktiv. Nicht-Loopback-MCP-Clients müssen Folgendes senden:",
   "connectAi.lanWarningMid": "(oder",
-  "connectAi.lanWarningSuffix": "an droidmcp-bridge.mjs übergeben).",
+  "connectAi.lanWarningSuffix": "an droidxray-bridge.mjs übergeben).",
   "connectAi.adbTitle": "1. USB-Port weiterleiten (adb)",
   "connectAi.adbBadge": "Über USB erforderlich",
   "connectAi.claudeTitle": "2. Claude Code (Streamable HTTP)",
   "connectAi.claudeBadge": "CLI-Einzeiler",
   "connectAi.cursorHttpTitle": "3. Cursor / Windsurf (.cursor/mcp.json — Streamable HTTP)",
   "connectAi.cursorHttpBadge": "Empfohlen",
-  "connectAi.cursorStdioTitle": "4. Stdio-Bridge-Fallback (.cursor/mcp.json — droidmcp-bridge.mjs)",
+  "connectAi.cursorStdioTitle":
+    "4. Stdio-Bridge-Fallback (.cursor/mcp.json — droidxray-bridge.mjs)",
   "connectAi.cursorStdioBadge": "Legacy-Stdio",
 
   // LAN Auth Modal
@@ -89,7 +90,7 @@ export const de: TranslationDictionary = {
   "lanAuth.unauthorizedReason":
     "Server meldete HTTP 401 Unauthorized. Bitte LAN-Bearer-Token eingeben.",
   "lanAuth.unauthorizedOverview": "LAN-Bearer-Token erforderlich (HTTP 401).",
-  "lanAuth.unreachableOverview": "DroidMCP-Runtime auf diesem Host nicht erreichbar.",
+  "lanAuth.unreachableOverview": "DroidXRay-Runtime auf diesem Host nicht erreichbar.",
   "lanAuth.tokenLabel": "Kopplungs-Token (aus dem Android-Logcat-Banner)",
   "lanAuth.tokenPlaceholder": "Token einfügen, z. B. A7K9-3M2P...",
   "lanAuth.clearToken": "Token löschen",
@@ -153,10 +154,10 @@ export const de: TranslationDictionary = {
   "network.clearView": "Lokale Ansicht leeren",
   "network.unavailableTitle": "OkHttp-Netzwerk-Probe nicht verfügbar",
   "network.unavailableDesc":
-    "Füge .addInterceptor(DroidMcpOkHttp.interceptor()) zu OkHttpClient.Builder hinzu, um Traffic zu erfassen und Mocks einzuschleusen.",
+    "Füge .addInterceptor(DroidXRayOkHttp.interceptor()) zu OkHttpClient.Builder hinzu, um Traffic zu erfassen und Mocks einzuschleusen.",
   "network.emptyTitle": "Noch keine HTTP-Transaktionen erfasst",
   "network.emptyDesc":
-    "Löse Netzwerkanfragen in der Android-App aus oder prüfe, ob DroidMcpOkHttp.interceptor() installiert ist.",
+    "Löse Netzwerkanfragen in der Android-App aus oder prüfe, ob DroidXRayOkHttp.interceptor() installiert ist.",
   "network.colStatus": "Status",
   "network.colMethod": "Methode",
   "network.colUrl": "URL",
@@ -275,7 +276,7 @@ export const de: TranslationDictionary = {
   "kv.refreshTitle": "KV-Store aktualisieren",
   "kv.noStoresTitle": "Keine {engine}-Stores verfügbar",
   "kv.datastoreHint":
-    'Registriere Preferences DataStore-Instanzen mit DroidMcpDataStore.register("name", dataStore).',
+    'Registriere Preferences DataStore-Instanzen mit DroidXRayDataStore.register("name", dataStore).',
   "kv.mmkvHint": "Stelle sicher, dass MMKV im Classpath liegt und von der App initialisiert wurde.",
   "kv.spHint": "Noch keine SharedPreferences-XML-Dateien gefunden.",
   "kv.storeUnavailableTitle": "{engine}-Store „{storeName}“ ist nicht verfügbar",

@@ -4,7 +4,7 @@ import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives
 import { useI18n } from "../../i18n";
 import { ml } from "../../i18n/microLabels";
 import {
-  type DroidMcpRpcClient,
+  type DroidXRayRpcClient,
   formatBytes,
   formatDuration,
   formatTime,
@@ -49,7 +49,7 @@ export function NetworkPanel({
   onMockCountChange,
   onToast,
 }: {
-  rpc: DroidMcpRpcClient;
+  rpc: DroidXRayRpcClient;
   networkTick: number;
   onMockCountChange: (count: number) => void;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;

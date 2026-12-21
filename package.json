@@ -1,5 +1,5 @@
 {
-  "name": "droidmcp-monorepo",
+  "name": "droidxray-monorepo",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.34.10",

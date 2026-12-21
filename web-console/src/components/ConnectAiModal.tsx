@@ -15,11 +15,11 @@ export function ConnectAiModal({
   const { t } = useI18n();
   const adbCmd = `adb forward tcp:${port} tcp:${port}`;
   const mcpUrl = `http://localhost:${port}/mcp`;
-  const claudeCmd = `claude mcp add --transport http droidmcp ${mcpUrl}`;
+  const claudeCmd = `claude mcp add --transport http droidxray ${mcpUrl}`;
   const cursorHttpJson = JSON.stringify(
     {
       mcpServers: {
-        droidmcp: {
+        droidxray: {
           url: mcpUrl,
         },
       },
@@ -30,9 +30,9 @@ export function ConnectAiModal({
   const cursorStdioJson = JSON.stringify(
     {
       mcpServers: {
-        droidmcp: {
+        droidxray: {
           command: "node",
-          args: ["./tools/mcp-stdio-bridge/dist/droidmcp-bridge.mjs", "--url", mcpUrl],
+          args: ["./tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs", "--url", mcpUrl],
         },
       },
     },

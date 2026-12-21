@@ -28,7 +28,7 @@ A line cap must never cause "classitis" (see `software-design-philosophy`). When
 
 - **Split by owned knowledge or protocol stage**, not by arbitrary line count or temporal sequence (`FooPart1.kt` / `FooPart2.kt` is an anti-pattern).
 - **Hide real decisions in each extracted module**: e.g., separate `HttpRequestParser`, `SecurityGuard`, and `SseEventHub` cleanly rather than creating 20-line pass-through wrappers.
-- **Honor DroidMCP classpath isolation**: when splitting optional probe logic, isolate every `compileOnly` library import (`okhttp3.*`, `androidx.datastore.*`, `androidx.sqlite.*`, `com.tencent.mmkv.*`, `androidx.compose.ui.*`) into its own bridge file loaded only behind `ClassPresenceGate` or its dedicated public facade.
+- **Honor DroidXRay classpath isolation**: when splitting optional probe logic, isolate every `compileOnly` library import (`okhttp3.*`, `androidx.datastore.*`, `androidx.sqlite.*`, `com.tencent.mmkv.*`, `androidx.compose.ui.*`) into its own bridge file loaded only behind `ClassPresenceGate` or its dedicated public facade.
 
 ## Atomic Vertical-Slice Workflow
 

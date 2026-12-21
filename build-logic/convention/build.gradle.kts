@@ -4,7 +4,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "io.droidmcp.buildlogic"
+group = "io.droidxray.buildlogic"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -27,25 +27,25 @@ dependencies {
 
 gradlePlugin {
     plugins {
-        register("droidmcpAndroidLibrary") {
-            id = "droidmcp.android.library"
-            implementationClass = "io.droidmcp.buildlogic.DroidMcpAndroidLibraryPlugin"
+        register("droidxrayAndroidLibrary") {
+            id = "droidxray.android.library"
+            implementationClass = "io.droidxray.buildlogic.DroidXRayAndroidLibraryPlugin"
         }
-        register("droidmcpAndroidApplication") {
-            id = "droidmcp.android.application"
-            implementationClass = "io.droidmcp.buildlogic.DroidMcpAndroidAppPlugin"
+        register("droidxrayAndroidApplication") {
+            id = "droidxray.android.application"
+            implementationClass = "io.droidxray.buildlogic.DroidXRayAndroidAppPlugin"
         }
-        register("droidmcpQuality") {
-            id = "droidmcp.quality"
-            implementationClass = "io.droidmcp.buildlogic.DroidMcpQualityPlugin"
+        register("droidxrayQuality") {
+            id = "droidxray.quality"
+            implementationClass = "io.droidxray.buildlogic.DroidXRayQualityPlugin"
         }
-        register("droidmcpApiValidation") {
-            id = "droidmcp.api.validation"
-            implementationClass = "io.droidmcp.buildlogic.DroidMcpApiValidationPlugin"
+        register("droidxrayApiValidation") {
+            id = "droidxray.api.validation"
+            implementationClass = "io.droidxray.buildlogic.DroidXRayApiValidationPlugin"
         }
-        register("droidmcpMavenPublish") {
-            id = "droidmcp.maven.publish"
-            implementationClass = "io.droidmcp.buildlogic.DroidMcpMavenPublishPlugin"
+        register("droidxrayMavenPublish") {
+            id = "droidxray.maven.publish"
+            implementationClass = "io.droidxray.buildlogic.DroidXRayMavenPublishPlugin"
         }
     }
 }

@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 
 const pkgRoot = resolve(import.meta.dirname, "..");
 const pkgJsonPath = resolve(pkgRoot, "package.json");
-const distPath = resolve(pkgRoot, "dist/droidmcp-bridge.mjs");
+const distPath = resolve(pkgRoot, "dist/droidxray-bridge.mjs");
 
 function fail(message) {
   console.error(`verify-bridge FAILED: ${message}`);
@@ -59,7 +59,7 @@ const helpOutput = execFileSync(process.execPath, [distPath, "--help"], {
   encoding: "utf8",
 });
 for (const flag of ["--url", "--no-adb", "--serial", "--retry-window-ms", "--adb-bin"]) {
-  if (!helpOutput.includes("droidmcp-bridge") || !helpOutput.includes(flag)) {
+  if (!helpOutput.includes("droidxray-bridge") || !helpOutput.includes(flag)) {
     fail(`Unexpected --help output (missing ${flag}):\n${helpOutput}`);
   }
 }

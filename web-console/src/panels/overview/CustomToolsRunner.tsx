@@ -7,7 +7,7 @@ import {
   TruncatedBanner,
 } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import type { DroidMcpRpcClient, McpToolDescriptor, McpTruncatedEnvelope } from "../../transport";
+import type { DroidXRayRpcClient, McpToolDescriptor, McpTruncatedEnvelope } from "../../transport";
 import { BUILTIN_TOOL_SET } from "./mcpTopologyData";
 
 function buildDefaultArgs(schema?: Record<string, unknown>): string {
@@ -33,7 +33,7 @@ function buildDefaultArgs(schema?: Record<string, unknown>): string {
   return JSON.stringify(template, null, 2);
 }
 
-export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
+export function CustomToolsRunner({ rpc }: { rpc: DroidXRayRpcClient }) {
   const { t } = useI18n();
   const [tools, setTools] = useState<McpToolDescriptor[]>([]);
   const [loadingList, setLoadingList] = useState(false);
@@ -139,7 +139,7 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidMcpRpcClient }) {
         <div class="px-3.5 py-5 text-xs dm-text-muted">
           {t("customTools.emptyPrefix")}{" "}
           <code class="rounded border border-[var(--dm-border)] bg-[var(--dm-subtle)] px-1.5 py-0.5 font-mono-tabular text-[11px] dm-text">
-            DroidMcp.registerCustomTool(...)
+            DroidXRay.registerCustomTool(...)
           </code>{" "}
           {t("customTools.emptySuffix")}
         </div>

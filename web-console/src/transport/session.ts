@@ -1,4 +1,4 @@
-const TOKEN_STORAGE_KEY = "droidmcp_lan_bearer_token";
+const TOKEN_STORAGE_KEY = "droidxray_lan_bearer_token";
 
 export function loadStoredToken(): string {
   try {

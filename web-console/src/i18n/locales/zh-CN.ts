@@ -71,14 +71,14 @@ export const zhCN: TranslationDictionary = {
     "将 Claude Code、Cursor 或 Windsurf 指向 {url}，实时透视 Android 进程状态。",
   "connectAi.lanWarningPrefix": "当前运行时已启用局域网访问。非本机 MCP 客户端必须附带",
   "connectAi.lanWarningMid": "（或通过",
-  "connectAi.lanWarningSuffix": "传入 droidmcp-bridge.mjs）。",
+  "connectAi.lanWarningSuffix": "传入 droidxray-bridge.mjs）。",
   "connectAi.adbTitle": "1. 转发 USB 端口 (adb)",
   "connectAi.adbBadge": "USB 调试必需",
   "connectAi.claudeTitle": "2. Claude Code (Streamable HTTP)",
   "connectAi.claudeBadge": "一行命令",
   "connectAi.cursorHttpTitle": "3. Cursor / Windsurf (.cursor/mcp.json — Streamable HTTP)",
   "connectAi.cursorHttpBadge": "推荐",
-  "connectAi.cursorStdioTitle": "4. Stdio 桥接回退 (.cursor/mcp.json — droidmcp-bridge.mjs)",
+  "connectAi.cursorStdioTitle": "4. Stdio 桥接回退 (.cursor/mcp.json — droidxray-bridge.mjs)",
   "connectAi.cursorStdioBadge": "旧版 stdio",
 
   // LAN Auth Modal
@@ -87,7 +87,7 @@ export const zhCN: TranslationDictionary = {
     "仅保存在当前会话的 sessionStorage 中，将作为 Authorization: Bearer 用于 RPC、SSE 与文件传输。",
   "lanAuth.unauthorizedReason": "服务端返回 HTTP 401 未授权，请输入局域网 Bearer 配对令牌。",
   "lanAuth.unauthorizedOverview": "需要局域网 Bearer 令牌 (HTTP 401)。",
-  "lanAuth.unreachableOverview": "无法连接到当前主机上的 DroidMCP 运行时。",
+  "lanAuth.unreachableOverview": "无法连接到当前主机上的 DroidXRay 运行时。",
   "lanAuth.tokenLabel": "配对令牌（来自 Android Logcat 启动横幅）",
   "lanAuth.tokenPlaceholder": "粘贴令牌，例如 A7K9-3M2P...",
   "lanAuth.clearToken": "清除令牌",
@@ -150,10 +150,10 @@ export const zhCN: TranslationDictionary = {
   "network.clearView": "清空当前视图",
   "network.unavailableTitle": "OkHttp 网络探针不可用",
   "network.unavailableDesc":
-    "请在 OkHttpClient.Builder 中挂载 .addInterceptor(DroidMcpOkHttp.interceptor()) 以捕获流量并注入实时 Mock。",
+    "请在 OkHttpClient.Builder 中挂载 .addInterceptor(DroidXRayOkHttp.interceptor()) 以捕获流量并注入实时 Mock。",
   "network.emptyTitle": "暂未捕获到 HTTP 请求",
   "network.emptyDesc":
-    "请在 Android 应用中触发网络请求，或确认 OkHttpClient 已安装 DroidMcpOkHttp.interceptor()。",
+    "请在 Android 应用中触发网络请求，或确认 OkHttpClient 已安装 DroidXRayOkHttp.interceptor()。",
   "network.colStatus": "状态",
   "network.colMethod": "方法",
   "network.colUrl": "URL",
@@ -269,7 +269,7 @@ export const zhCN: TranslationDictionary = {
   "kv.refreshTitle": "刷新键值存储",
   "kv.noStoresTitle": "暂无可用的 {engine} 存储",
   "kv.datastoreHint":
-    '请使用 DroidMcpDataStore.register("name", dataStore) 注册 Preferences DataStore 实例。',
+    '请使用 DroidXRayDataStore.register("name", dataStore) 注册 Preferences DataStore 实例。',
   "kv.mmkvHint": "请确认宿主应用已引入并初始化 MMKV。",
   "kv.spHint": "尚未发现 SharedPreferences XML 文件。",
   "kv.storeUnavailableTitle": "{engine} 存储「{storeName}」不可用",

@@ -71,14 +71,14 @@ export const zhTW: TranslationDictionary = {
     "將 Claude Code、Cursor 或 Windsurf 指向 {url}，即時檢視 Android 行程狀態。",
   "connectAi.lanWarningPrefix": "目前執行時期已啟用區網存取。非本機 MCP 用戶端必須附帶",
   "connectAi.lanWarningMid": "（或透過",
-  "connectAi.lanWarningSuffix": "傳入 droidmcp-bridge.mjs）。",
+  "connectAi.lanWarningSuffix": "傳入 droidxray-bridge.mjs）。",
   "connectAi.adbTitle": "1. 轉發 USB 連接埠 (adb)",
   "connectAi.adbBadge": "USB 除錯必備",
   "connectAi.claudeTitle": "2. Claude Code (Streamable HTTP)",
   "connectAi.claudeBadge": "單行指令",
   "connectAi.cursorHttpTitle": "3. Cursor / Windsurf (.cursor/mcp.json — Streamable HTTP)",
   "connectAi.cursorHttpBadge": "推薦",
-  "connectAi.cursorStdioTitle": "4. Stdio 橋接備援 (.cursor/mcp.json — droidmcp-bridge.mjs)",
+  "connectAi.cursorStdioTitle": "4. Stdio 橋接備援 (.cursor/mcp.json — droidxray-bridge.mjs)",
   "connectAi.cursorStdioBadge": "舊版 stdio",
 
   // LAN Auth Modal
@@ -87,7 +87,7 @@ export const zhTW: TranslationDictionary = {
     "僅儲存在 sessionStorage 中，並透過 Authorization: Bearer 用於 RPC、SSE 與檔案傳輸。",
   "lanAuth.unauthorizedReason": "伺服器回傳 HTTP 401 未授權，請輸入區網 Bearer 配對權杖。",
   "lanAuth.unauthorizedOverview": "需要區網 Bearer 權杖 (HTTP 401)。",
-  "lanAuth.unreachableOverview": "無法連線至目前主機上的 DroidMCP 執行時期。",
+  "lanAuth.unreachableOverview": "無法連線至目前主機上的 DroidXRay 執行時期。",
   "lanAuth.tokenLabel": "配對權杖（來自 Android Logcat 啟動橫幅）",
   "lanAuth.tokenPlaceholder": "貼上權杖，例如 A7K9-3M2P...",
   "lanAuth.clearToken": "清除權杖",
@@ -150,10 +150,10 @@ export const zhTW: TranslationDictionary = {
   "network.clearView": "清空目前檢視",
   "network.unavailableTitle": "OkHttp 網路探針無法使用",
   "network.unavailableDesc":
-    "請在 OkHttpClient.Builder 加入 .addInterceptor(DroidMcpOkHttp.interceptor()) 以擷取流量並注入即時 Mock。",
+    "請在 OkHttpClient.Builder 加入 .addInterceptor(DroidXRayOkHttp.interceptor()) 以擷取流量並注入即時 Mock。",
   "network.emptyTitle": "尚未擷取任何 HTTP 請求",
   "network.emptyDesc":
-    "請在 Android 應用程式中觸發網路請求，或確認 OkHttpClient 已安裝 DroidMcpOkHttp.interceptor()。",
+    "請在 Android 應用程式中觸發網路請求，或確認 OkHttpClient 已安裝 DroidXRayOkHttp.interceptor()。",
   "network.colStatus": "狀態",
   "network.colMethod": "方法",
   "network.colUrl": "URL",
@@ -268,7 +268,7 @@ export const zhTW: TranslationDictionary = {
   "kv.refreshTitle": "重新整理鍵值儲存",
   "kv.noStoresTitle": "沒有可用的 {engine} 儲存區",
   "kv.datastoreHint":
-    '請使用 DroidMcpDataStore.register("name", dataStore) 註冊 Preferences DataStore 執行個體。',
+    '請使用 DroidXRayDataStore.register("name", dataStore) 註冊 Preferences DataStore 執行個體。',
   "kv.mmkvHint": "請確認宿主應用程式已加入並初始化 MMKV。",
   "kv.spHint": "尚未偵測到 SharedPreferences XML 檔案。",
   "kv.storeUnavailableTitle": "{engine} 儲存區「{storeName}」無法使用",

@@ -15,11 +15,11 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "droidmcp"
+rootProject.name = "droidxray"
 
 include(
-    ":droidmcp",
-    ":droidmcp-noop",
+    ":droidxray",
+    ":droidxray-noop",
     ":sample-app",
     ":sample-barebone",
 )

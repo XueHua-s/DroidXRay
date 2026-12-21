@@ -70,14 +70,15 @@ export const en = {
   "connectAi.lanWarningPrefix":
     "LAN Access is enabled on this runtime. Non-loopback MCP clients must send",
   "connectAi.lanWarningMid": "(or pass",
-  "connectAi.lanWarningSuffix": "to droidmcp-bridge.mjs).",
+  "connectAi.lanWarningSuffix": "to droidxray-bridge.mjs).",
   "connectAi.adbTitle": "1. Forward USB Port (adb)",
   "connectAi.adbBadge": "Required over USB",
   "connectAi.claudeTitle": "2. Claude Code (Streamable HTTP)",
   "connectAi.claudeBadge": "CLI 1-liner",
   "connectAi.cursorHttpTitle": "3. Cursor / Windsurf (.cursor/mcp.json — Streamable HTTP)",
   "connectAi.cursorHttpBadge": "Recommended",
-  "connectAi.cursorStdioTitle": "4. Stdio Bridge Fallback (.cursor/mcp.json — droidmcp-bridge.mjs)",
+  "connectAi.cursorStdioTitle":
+    "4. Stdio Bridge Fallback (.cursor/mcp.json — droidxray-bridge.mjs)",
   "connectAi.cursorStdioBadge": "Legacy stdio",
 
   // LAN Auth Modal
@@ -87,7 +88,7 @@ export const en = {
   "lanAuth.unauthorizedReason":
     "Server returned HTTP 401 Unauthorized. Enter the LAN Bearer pairing token.",
   "lanAuth.unauthorizedOverview": "LAN Bearer token required (HTTP 401).",
-  "lanAuth.unreachableOverview": "Unable to reach DroidMCP runtime on this host.",
+  "lanAuth.unreachableOverview": "Unable to reach DroidXRay runtime on this host.",
   "lanAuth.tokenLabel": "Pairing Token (from Android Logcat banner)",
   "lanAuth.tokenPlaceholder": "Paste token e.g. A7K9-3M2P...",
   "lanAuth.clearToken": "Clear Token",
@@ -151,10 +152,10 @@ export const en = {
   "network.clearView": "Clear local view",
   "network.unavailableTitle": "OkHttp Network Probe Unavailable",
   "network.unavailableDesc":
-    "Attach .addInterceptor(DroidMcpOkHttp.interceptor()) to your OkHttpClient.Builder to capture traffic and inject live mocks.",
+    "Attach .addInterceptor(DroidXRayOkHttp.interceptor()) to your OkHttpClient.Builder to capture traffic and inject live mocks.",
   "network.emptyTitle": "No HTTP transactions captured yet",
   "network.emptyDesc":
-    "Trigger network requests in the Android app or verify DroidMcpOkHttp.interceptor() is installed on your OkHttpClient.",
+    "Trigger network requests in the Android app or verify DroidXRayOkHttp.interceptor() is installed on your OkHttpClient.",
   "network.colStatus": "Status",
   "network.colMethod": "Method",
   "network.colUrl": "URL",
@@ -273,7 +274,7 @@ export const en = {
   "kv.refreshTitle": "Refresh KV store",
   "kv.noStoresTitle": "No {engine} stores available",
   "kv.datastoreHint":
-    'Register Preferences DataStore instances with DroidMcpDataStore.register("name", dataStore).',
+    'Register Preferences DataStore instances with DroidXRayDataStore.register("name", dataStore).',
   "kv.mmkvHint": "Ensure MMKV is on the classpath and initialized by the host app.",
   "kv.spHint": "No SharedPreferences XML files discovered yet.",
   "kv.storeUnavailableTitle": '{engine} store "{storeName}" is unavailable',

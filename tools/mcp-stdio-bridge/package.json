@@ -1,10 +1,10 @@
 {
-  "name": "@droidmcp/mcp-stdio-bridge",
+  "name": "@droidxray/mcp-stdio-bridge",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
-    "droidmcp-bridge": "./dist/droidmcp-bridge.mjs"
+    "droidxray-bridge": "./dist/droidxray-bridge.mjs"
   },
   "scripts": {
     "build": "tsdown",

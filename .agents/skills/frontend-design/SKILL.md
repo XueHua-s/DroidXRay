@@ -1,7 +1,7 @@
 ---
 name: frontend-design
 description: >-
-  Craft and visually verify DroidMCP's single-file dark Web debugging console
+  Craft and visually verify DroidXRay's single-file dark Web debugging console
   (web-console/) with intentional developer-tool aesthetics, crisp information
   density, <= 180 KB gzip footprint, and screenshot-based self-verification.
   Use when designing, building, or polishing UI panels, layout, typography, or
@@ -9,7 +9,7 @@ description: >-
 license: Complete terms in LICENSE.txt
 metadata:
   upstream: anthropics/skills@frontend-design
-  optimized-for: DroidMCP & Gemini 4 Neon Context Engineering
+  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
 ---
 
 # Web Console UI Craft & Visual Verification
@@ -22,7 +22,7 @@ Build `web-console/` as a sharp, zero-bloat, dark developer workstation (Network
 - **High-density developer ergonomics**: Prioritize scanability, tabular numeric alignment (latency, status codes, byte sizes, SQL rows), keyboard shortcuts, resizable split panes, and instant search/filter over decorative SaaS cards or marketing hero fluff.
 - **Intentional dark palette**: Pick a cohesive 4–6 token palette (deep neutral canvas, subtle 1px hairline borders, crisp semantic status accents for HTTP 2xx/4xx/5xx, Mock-hit highlights, and Error logs) rather than neon clichés or identical shadowed cards.
 - **Restrained motion**: Animate only purposeful state feedback (panel expand, Mock-hit pulse, live SSE row arrival, copy-command confirmation); respect `prefers-reduced-motion`.
-- **Direct microcopy**: Use concrete active verbs ("Inject mock", "Run query", "Copy `claude mcp add`") and actionable empty/error states ("OkHttp interceptor not attached — add `DroidMcpOkHttp.interceptor()`") instead of vague apologies or filler labels.
+- **Direct microcopy**: Use concrete active verbs ("Inject mock", "Run query", "Copy `claude mcp add`") and actionable empty/error states ("OkHttp interceptor not attached — add `DroidXRayOkHttp.interceptor()`") instead of vague apologies or filler labels.
 
 ## Visual Reference & Mandatory Self-Verification
 

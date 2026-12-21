@@ -13,7 +13,7 @@ import {
 } from "../../components/Icons";
 import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
-import type { AppOverview, DroidMcpRpcClient, McpToolDescriptor, PanelId } from "../../transport";
+import type { AppOverview, DroidXRayRpcClient, McpToolDescriptor, PanelId } from "../../transport";
 import { McpToolInspector } from "./McpToolInspector";
 import {
   BUILTIN_TOOL_SET,
@@ -61,7 +61,7 @@ export function McpTopologyGraph({
   overview,
   onNavigatePanel,
 }: {
-  rpc: DroidMcpRpcClient;
+  rpc: DroidXRayRpcClient;
   overview: AppOverview | null;
   onNavigatePanel: (panel: PanelId) => void;
 }) {
@@ -387,7 +387,7 @@ export function McpTopologyGraph({
             <div class="flex items-center justify-between gap-2">
               <div class="flex min-w-0 items-center gap-2">
                 <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--dm-primary-bg)] font-mono-tabular text-[9px] font-bold text-[var(--dm-primary-text)]">
-                  DM
+                  DX
                 </span>
                 <span class="truncate text-xs font-semibold dm-text">{labels.kernelTitle}</span>
               </div>

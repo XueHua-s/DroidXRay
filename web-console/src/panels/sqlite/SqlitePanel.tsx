@@ -4,7 +4,7 @@ import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives
 import { useI18n } from "../../i18n";
 import { ml } from "../../i18n/microLabels";
 import type {
-  DroidMcpRpcClient,
+  DroidXRayRpcClient,
   SqliteDatabaseInfo,
   SqliteListDbsResponse,
   SqliteMutationResponse,
@@ -32,7 +32,7 @@ export function SqlitePanel({
   initialDb,
   onToast,
 }: {
-  rpc: DroidMcpRpcClient;
+  rpc: DroidXRayRpcClient;
   initialDb?: string | null;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {

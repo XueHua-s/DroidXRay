@@ -399,10 +399,10 @@ export interface LogsQueryResponse {
 }
 
 /* ---------- Events & Shell ---------- */
-export type DroidMcpEventTopic = "network_recorded" | "log_error" | "mock_matched";
+export type DroidXRayEventTopic = "network_recorded" | "log_error" | "mock_matched";
 
-export interface DroidMcpEvent {
-  topic: DroidMcpEventTopic | "message";
+export interface DroidXRayEvent {
+  topic: DroidXRayEventTopic | "message";
   data: unknown;
   receivedAt: number;
 }

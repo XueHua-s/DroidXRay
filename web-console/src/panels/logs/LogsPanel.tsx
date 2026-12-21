@@ -10,7 +10,7 @@ import { Badge, CopyButton, EmptyState, ErrorBanner } from "../../components/She
 import { useI18n } from "../../i18n";
 import { ml } from "../../i18n/microLabels";
 import {
-  type DroidMcpRpcClient,
+  type DroidXRayRpcClient,
   formatShortDateTime,
   type LogLevelCode,
   type LogsQueryResponse,
@@ -33,7 +33,7 @@ export function LogsPanel({
   expandCrashSignal,
   onClearLiveErrors,
 }: {
-  rpc: DroidMcpRpcClient;
+  rpc: DroidXRayRpcClient;
   liveErrorCount: number;
   expandCrashSignal: number;
   onClearLiveErrors: () => void;

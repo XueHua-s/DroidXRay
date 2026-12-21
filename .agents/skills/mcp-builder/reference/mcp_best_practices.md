@@ -1,9 +1,9 @@
-# MCP Server Best Practices (DroidMCP Reference)
+# MCP Server Best Practices (DroidXRay Reference)
 
 ## Naming Conventions
 
 - **Tool names**: Use `snake_case` with domain prefix `{domain}_{action}_{target}` (e.g., `network_list_recent`, `db_execute_query`, `kv_mutate_entry`, `fs_write_or_delete`, `ui_dump_hierarchy`).
-- **Frozen V1 surface**: Keep DroidMCP's 14 built-in tools aligned with `docs/06-Domain-Contracts-Spec.md`; custom host tools added via `DroidMcp.registerCustomTool` must match `^[a-z][a-z0-9_]{2,48}$`.
+- **Frozen V1 surface**: Keep DroidXRay's 14 built-in tools aligned with `docs/06-Domain-Contracts-Spec.md`; custom host tools added via `DroidXRay.registerCustomTool` must match `^[a-z][a-z0-9_]{2,48}$`.
 
 ## Schema & Output Discipline
 
@@ -17,7 +17,7 @@
   - Requests return `200 OK` (`application/json`); JSON-RPC notifications (no `id`) return `202 Accepted` with empty body.
   - `GET /mcp` serves `text/event-stream` keepalive pings (`15s`) and `notifications/tools/list_changed`, isolated from the 4-thread RPC worker pool.
   - `DELETE /mcp` tears down sessions by `Mcp-Session-Id` (`204 No Content`).
-- **Stdio bridge (`tools/mcp-stdio-bridge/droidmcp-bridge.mjs`)**: Zero-dependency Node.js forwarder for stdio-only clients; never log diagnostic messages to `stdout` (use `stderr`).
+- **Stdio bridge (`tools/mcp-stdio-bridge/droidxray-bridge.mjs`)**: Zero-dependency Node.js forwarder for stdio-only clients; never log diagnostic messages to `stdout` (use `stderr`).
 
 ## Security Essentials
 

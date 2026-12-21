@@ -16,22 +16,22 @@ export interface BridgeConfig {
   showVersion: boolean;
 }
 
-export const HELP_TEXT = `droidmcp-bridge v${BRIDGE_VERSION}
+export const HELP_TEXT = `droidxray-bridge v${BRIDGE_VERSION}
 
-Forward newline-delimited MCP JSON-RPC messages over stdio to a DroidMCP
+Forward newline-delimited MCP JSON-RPC messages over stdio to a DroidXRay
 Streamable HTTP endpoint (POST/DELETE /mcp) with automatic adb port-forwarding
 and transparent session recovery across Android process restarts.
 
 Usage:
-  droidmcp-bridge [options]
+  droidxray-bridge [options]
 
 Options:
-  --url <url>               DroidMCP HTTP endpoint (default: ${DEFAULT_MCP_URL}, env: DROIDMCP_URL)
-  --token <token>           Optional LAN Bearer token (env: DROIDMCP_TOKEN)
-  --no-adb                  Disable automatic adb forward on loopback targets (env: DROIDMCP_NO_ADB=1)
+  --url <url>               DroidXRay HTTP endpoint (default: ${DEFAULT_MCP_URL}, env: DROIDXRAY_URL)
+  --token <token>           Optional LAN Bearer token (env: DROIDXRAY_TOKEN)
+  --no-adb                  Disable automatic adb forward on loopback targets (env: DROIDXRAY_NO_ADB=1)
   --serial <serial>         Android device serial passed to adb -s (env: ANDROID_SERIAL)
-  --retry-window-ms <ms>    Reconnect retry window in ms, 0 disables retries (default: ${DEFAULT_RETRY_WINDOW_MS}, env: DROIDMCP_RETRY_WINDOW_MS)
-  --adb-bin <path>          Path to adb binary (default: ${DEFAULT_ADB_BIN}, env: DROIDMCP_ADB_BIN)
+  --retry-window-ms <ms>    Reconnect retry window in ms, 0 disables retries (default: ${DEFAULT_RETRY_WINDOW_MS}, env: DROIDXRAY_RETRY_WINDOW_MS)
+  --adb-bin <path>          Path to adb binary (default: ${DEFAULT_ADB_BIN}, env: DROIDXRAY_ADB_BIN)
   -h, --help                Show this help text and exit
   -v, --version             Show version and exit
 `;
@@ -78,14 +78,14 @@ export function parseCliArgs(
   argv: readonly string[],
   env: NodeJS.ProcessEnv = process.env,
 ): BridgeConfig {
-  let url = env.DROIDMCP_URL?.trim() || DEFAULT_MCP_URL;
-  let token = env.DROIDMCP_TOKEN?.trim() || undefined;
-  let noAdb = parseBoolEnv(env.DROIDMCP_NO_ADB);
+  let url = env.DROIDXRAY_URL?.trim() || DEFAULT_MCP_URL;
+  let token = env.DROIDXRAY_TOKEN?.trim() || undefined;
+  let noAdb = parseBoolEnv(env.DROIDXRAY_NO_ADB);
   let serial = env.ANDROID_SERIAL?.trim() || undefined;
-  let adbBin = env.DROIDMCP_ADB_BIN?.trim() || DEFAULT_ADB_BIN;
+  let adbBin = env.DROIDXRAY_ADB_BIN?.trim() || DEFAULT_ADB_BIN;
   let retryWindowMs =
-    env.DROIDMCP_RETRY_WINDOW_MS !== undefined && env.DROIDMCP_RETRY_WINDOW_MS.trim().length > 0
-      ? parseRetryWindowMs(env.DROIDMCP_RETRY_WINDOW_MS)
+    env.DROIDXRAY_RETRY_WINDOW_MS !== undefined && env.DROIDXRAY_RETRY_WINDOW_MS.trim().length > 0
+      ? parseRetryWindowMs(env.DROIDXRAY_RETRY_WINDOW_MS)
       : DEFAULT_RETRY_WINDOW_MS;
   let showHelp = false;
   let showVersion = false;

@@ -1,14 +1,14 @@
 plugins {
-    alias(libs.plugins.droidmcp.android.application)
+    alias(libs.plugins.droidxray.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.droidmcp.quality)
+    alias(libs.plugins.droidxray.quality)
 }
 
 android {
-    namespace = "io.droidmcp.sample"
+    namespace = "io.droidxray.sample"
 
     defaultConfig {
-        applicationId = "io.droidmcp.sample"
+        applicationId = "io.droidxray.sample"
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -55,6 +55,6 @@ dependencies {
     implementation(libs.sample.compose.foundation)
     implementation(libs.kotlinx.coroutines.android)
 
-    integratedDebugImplementation(project(":droidmcp"))
-    integratedReleaseImplementation(project(":droidmcp-noop"))
+    integratedDebugImplementation(project(":droidxray"))
+    integratedReleaseImplementation(project(":droidxray-noop"))
 }

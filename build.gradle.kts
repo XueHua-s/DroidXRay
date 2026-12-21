@@ -1,26 +1,26 @@
-import io.droidmcp.buildlogic.AndroidDefaults
-import io.droidmcp.buildlogic.VerifyNoopApiParityTask
-import io.droidmcp.buildlogic.VerifyReleaseZeroFootprintTask
-import io.droidmcp.buildlogic.VerifyWebConsoleSizeTask
+import io.droidxray.buildlogic.AndroidDefaults
+import io.droidxray.buildlogic.VerifyNoopApiParityTask
+import io.droidxray.buildlogic.VerifyReleaseZeroFootprintTask
+import io.droidxray.buildlogic.VerifyWebConsoleSizeTask
 
 plugins {
     base
-    alias(libs.plugins.droidmcp.quality)
+    alias(libs.plugins.droidxray.quality)
 }
 
 val verifyNoopApiParity =
     tasks.register<VerifyNoopApiParityTask>("verifyNoopApiParity") {
         group = "verification"
-        description = "Verifies 100% binary API parity between :droidmcp and :droidmcp-noop."
-        droidMcpApiFile.set(layout.projectDirectory.file("droidmcp/api/droidmcp.api"))
-        droidMcpNoopApiFile.set(layout.projectDirectory.file("droidmcp-noop/api/droidmcp-noop.api"))
-        mustRunAfter(":droidmcp:apiCheck", ":droidmcp-noop:apiCheck")
+        description = "Verifies 100% binary API parity between :droidxray and :droidxray-noop."
+        droidXRayApiFile.set(layout.projectDirectory.file("droidxray/api/droidxray.api"))
+        droidXRayNoopApiFile.set(layout.projectDirectory.file("droidxray-noop/api/droidxray-noop.api"))
+        mustRunAfter(":droidxray:apiCheck", ":droidxray-noop:apiCheck")
     }
 
 tasks.register<VerifyReleaseZeroFootprintTask>("verifyReleaseZeroFootprint") {
     group = "verification"
     description =
-        "Verifies Release R8 APKs have zero io.droidmcp.internal classes, clean manifests, " +
+        "Verifies Release R8 APKs have zero io.droidxray.internal classes, clean manifests, " +
         "DEX delta < 2048 B vs baseline, and published Release + Debug AARs <= 350 KB."
 
     dependsOn(
@@ -28,8 +28,8 @@ tasks.register<VerifyReleaseZeroFootprintTask>("verifyReleaseZeroFootprint") {
         ":sample-app:assembleBaselineRelease",
         ":sample-barebone:assembleIntegratedRelease",
         ":sample-barebone:assembleBaselineRelease",
-        ":droidmcp:assembleRelease",
-        ":droidmcp:assembleDebug",
+        ":droidxray:assembleRelease",
+        ":droidxray:assembleDebug",
     )
 
     sampleAppIntegratedApk.set(
@@ -54,11 +54,11 @@ tasks.register<VerifyReleaseZeroFootprintTask>("verifyReleaseZeroFootprint") {
     sampleBareboneMappingFile.set(
         layout.projectDirectory.file("sample-barebone/build/outputs/mapping/integratedRelease/mapping.txt"),
     )
-    droidMcpReleaseAar.set(
-        layout.projectDirectory.file("droidmcp/build/outputs/aar/droidmcp-release.aar"),
+    droidXRayReleaseAar.set(
+        layout.projectDirectory.file("droidxray/build/outputs/aar/droidxray-release.aar"),
     )
-    droidMcpDebugAar.set(
-        layout.projectDirectory.file("droidmcp/build/outputs/aar/droidmcp-debug.aar"),
+    droidXRayDebugAar.set(
+        layout.projectDirectory.file("droidxray/build/outputs/aar/droidxray-debug.aar"),
     )
     buildToolsDirPath.set(AndroidDefaults.resolveBuildToolsDirPath(project))
     maxDexDeltaBytes.set(VerifyReleaseZeroFootprintTask.MAX_DEX_DELTA_BYTES)

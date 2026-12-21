@@ -16,8 +16,8 @@ import { ThemeProvider } from "./theme";
 import {
   type AppOverview,
   type ConnectionState,
-  DroidMcpEventStream,
-  DroidMcpRpcClient,
+  DroidXRayEventStream,
+  DroidXRayRpcClient,
   type KvEngine,
   loadStoredToken,
   type MockMatchedEventPayload,
@@ -65,7 +65,7 @@ function ConsoleShell() {
   tokenRef.current = token;
   const tRef = useRef(t);
   tRef.current = t;
-  const streamRef = useRef<DroidMcpEventStream | null>(null);
+  const streamRef = useRef<DroidXRayEventStream | null>(null);
   const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const pushToast = useCallback((kind: ToastMessage["kind"], title: string, detail?: string) => {
@@ -84,7 +84,7 @@ function ConsoleShell() {
 
   const rpc = useMemo(
     () =>
-      new DroidMcpRpcClient({
+      new DroidXRayRpcClient({
         getToken: () => tokenRef.current.trim() || null,
         onUnauthorized: handleUnauthorized,
       }),
@@ -117,7 +117,7 @@ function ConsoleShell() {
   useEffect(() => {
     void fetchOverview();
 
-    const stream = new DroidMcpEventStream({
+    const stream = new DroidXRayEventStream({
       getToken: () => tokenRef.current.trim() || null,
       onStateChange: setSseState,
       onUnauthorized: handleUnauthorized,

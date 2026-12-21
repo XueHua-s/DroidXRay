@@ -9,8 +9,8 @@ description: >-
 license: MIT
 metadata:
   author: wondelai
-  optimized-for: DroidMCP & Gemini 4 Neon Context Engineering
-  version: "1.4.0-droidmcp"
+  optimized-for: DroidXRay & Gemini 4 Neon Context Engineering
+  version: "1.4.0-droidxray"
 ---
 
 # A Philosophy of Software Design
@@ -27,7 +27,7 @@ Evaluate every module and API change by one question: **does this reduce overall
 
 ## Harmonizing With Atomic File Limits (`<= 500 LOC`)
 
-In DroidMCP, `atomic-development` caps production business files at `500 LOC`. Never satisfy that cap by slicing one module into shallow pass-through helpers. Instead, split along genuine information-hiding seams (e.g., protocol framing vs security guard vs probe adapter, or isolated `compileOnly` bridge classes).
+In DroidXRay, `atomic-development` caps production business files at `500 LOC`. Never satisfy that cap by slicing one module into shallow pass-through helpers. Instead, split along genuine information-hiding seams (e.g., protocol framing vs security guard vs probe adapter, or isolated `compileOnly` bridge classes).
 
 ## Optional Design Audit
 
