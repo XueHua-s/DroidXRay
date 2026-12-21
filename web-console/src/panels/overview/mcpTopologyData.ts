@@ -51,16 +51,18 @@ export function cubicBezierPath(x1: number, y1: number, x2: number, y2: number):
 }
 
 export function computeTopologyLayout(canvasWidth: number, rightCount: number): TopologyLayout {
-  const padX = 20;
+  const padX = 18;
   const padY = 18;
   const rowHeight = 46;
   const rowGap = 10;
   const canvasHeight = Math.max(360, padY * 2 + rightCount * rowHeight + (rightCount - 1) * rowGap);
 
-  const colGap = Math.max(46, Math.round((canvasWidth - padX * 2) * 0.085));
-  const col1W = Math.round((canvasWidth - padX * 2 - colGap * 2) * 0.28);
-  const col2W = Math.round((canvasWidth - padX * 2 - colGap * 2) * 0.34);
-  const col3W = canvasWidth - padX * 2 - colGap * 2 - col1W - col2W;
+  const innerW = canvasWidth - padX * 2;
+  const colGap = Math.max(32, Math.round(innerW * 0.058));
+  const avail = innerW - colGap * 2;
+  const col1W = Math.round(avail * 0.24);
+  const col2W = Math.round(avail * 0.35);
+  const col3W = avail - col1W - col2W;
 
   const col1X = padX;
   const col2X = col1X + col1W + colGap;

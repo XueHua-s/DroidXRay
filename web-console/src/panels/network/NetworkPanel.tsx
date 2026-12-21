@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
-import { IconRefresh, IconSearch, IconTrash, IconZap } from "../../components/Icons";
-import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { IconRefresh, IconSearch, IconTrash, IconX, IconZap } from "../../components/Icons";
+import { EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { SplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
-import { ml } from "../../i18n/microLabels";
 import {
   type DroidXRayRpcClient,
   formatBytes,
-  formatDuration,
-  formatTime,
   type MockRule,
   type MockRulesListResponse,
   type MockRuleUpsertResponse,
@@ -18,30 +16,9 @@ import {
 } from "../../transport";
 import { type MockRuleDraft, MockRulesPane } from "./MockRulesPane";
 import { NetworkDetailPane } from "./NetworkDetailPane";
+import { NetworkTrafficTable, shortUrlPath } from "./NetworkTrafficTable";
 
 type SubView = "traffic" | "mocks";
-
-function statusClass(code: number | null): string {
-  if (code === null || code >= 500) {
-    return "text-[var(--dm-danger-text)]";
-  }
-  if (code >= 400) {
-    return "text-[var(--dm-warning-text)]";
-  }
-  if (code >= 200 && code < 300) {
-    return "text-[var(--dm-success-text)]";
-  }
-  return "text-[var(--dm-info-text)]";
-}
-
-function shortUrlPath(rawUrl: string): string {
-  try {
-    const parsed = new URL(rawUrl);
-    return `${parsed.pathname}${parsed.search}`;
-  } catch {
-    return rawUrl;
-  }
-}
 
 export function NetworkPanel({
   rpc,
@@ -54,7 +31,7 @@ export function NetworkPanel({
   onMockCountChange: (count: number) => void;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const [subView, setSubView] = useState<SubView>("traffic");
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [urlFilter, setUrlFilter] = useState("");
@@ -73,6 +50,7 @@ export function NetworkPanel({
   const [accumulatedBody, setAccumulatedBody] = useState("");
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const detailSeqRef = useRef(0);
 
   const [rules, setRules] = useState<MockRule[]>([]);
   const [mockDraft, setMockDraft] = useState<MockRuleDraft | null>(null);
@@ -130,25 +108,44 @@ export function NetworkPanel({
     }
   }, [networkTick, autoRefresh, fetchList, fetchMockRules]);
 
-  const selectRecord = async (reqId: string) => {
-    setSelectedId(reqId);
-    setLoadingDetail(true);
+  const selectRecord = useCallback(
+    async (reqId: string) => {
+      const seq = ++detailSeqRef.current;
+      setSelectedId(reqId);
+      setLoadingDetail(true);
+      setDetail(null);
+      setAccumulatedBody("");
+      try {
+        const res = await rpc.callTool<NetworkDetailResponse>("network_get_detail", {
+          requestId: reqId,
+          bodyOffset: 0,
+          maxBodyLength: 20480,
+        });
+        if (seq !== detailSeqRef.current) {
+          return;
+        }
+        setDetail(res);
+        setAccumulatedBody(res.responseBody ?? "");
+      } catch (err) {
+        if (seq === detailSeqRef.current) {
+          setError(err instanceof Error ? err.message : t("network.detailFailed"));
+        }
+      } finally {
+        if (seq === detailSeqRef.current) {
+          setLoadingDetail(false);
+        }
+      }
+    },
+    [rpc, t],
+  );
+
+  const closeDetail = useCallback(() => {
+    detailSeqRef.current++;
+    setSelectedId(null);
     setDetail(null);
     setAccumulatedBody("");
-    try {
-      const res = await rpc.callTool<NetworkDetailResponse>("network_get_detail", {
-        requestId: reqId,
-        bodyOffset: 0,
-        maxBodyLength: 20480,
-      });
-      setDetail(res);
-      setAccumulatedBody(res.responseBody ?? "");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("network.detailFailed"));
-    } finally {
-      setLoadingDetail(false);
-    }
-  };
+    setLoadingDetail(false);
+  }, []);
 
   const handleLoadNextChunk = async () => {
     if (!detail?.truncated || detail.nextBodyOffset === null) {
@@ -298,8 +295,18 @@ export function NetworkPanel({
                   value={urlFilter}
                   onInput={(e) => setUrlFilter((e.currentTarget as HTMLInputElement).value)}
                   placeholder={t("network.filterUrl")}
-                  class="dm-input w-44 py-1 pl-7 pr-2 font-mono-tabular text-xs"
+                  class="dm-input w-44 py-1 pl-7 pr-6 font-mono-tabular text-xs"
                 />
+                {urlFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setUrlFilter("")}
+                    aria-label={t("common.close")}
+                    class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 dm-text-muted hover:text-[var(--dm-text)]"
+                  >
+                    <IconX size={11} />
+                  </button>
+                )}
               </div>
 
               <select
@@ -355,8 +362,7 @@ export function NetworkPanel({
                 type="button"
                 onClick={() => {
                   setRecords([]);
-                  setSelectedId(null);
-                  setDetail(null);
+                  closeDetail();
                 }}
                 title={t("network.clearView")}
                 aria-label={t("network.clearView")}
@@ -395,7 +401,7 @@ export function NetworkPanel({
           />
         </div>
       ) : subView === "mocks" ? (
-        <div class="flex-1 overflow-hidden">
+        <div class="flex-1 min-h-0 overflow-hidden">
           <MockRulesPane
             rules={rules}
             initialDraft={mockDraft}
@@ -408,78 +414,33 @@ export function NetworkPanel({
           />
         </div>
       ) : (
-        <div class="grid flex-1 overflow-hidden lg:grid-cols-12">
-          {/* Waterfall Table */}
-          <div class="overflow-y-auto border-r border-[var(--dm-border)] bg-[var(--dm-surface)] lg:col-span-6">
-            {records.length === 0 ? (
-              <div class="p-6">
-                <EmptyState title={t("network.emptyTitle")} description={t("network.emptyDesc")} />
-              </div>
-            ) : (
-              <table class="dm-table font-mono-tabular text-[11px]">
-                <thead>
-                  <tr>
-                    <th class="px-2.5 py-2">{t("network.colStatus")}</th>
-                    <th class="px-2 py-2">{t("network.colMethod")}</th>
-                    <th class="px-2 py-2">{t("network.colUrl")}</th>
-                    <th class="px-2 py-2 text-right">{t("network.colTime")}</th>
-                    <th class="px-2.5 py-2 text-right">{t("network.colSize")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {records.map((rec) => {
-                    const selected = rec.requestId === selectedId;
-                    return (
-                      <tr
-                        key={rec.requestId}
-                        onClick={() => void selectRecord(rec.requestId)}
-                        class={`cursor-pointer ${selected ? "dm-row-selected dm-text" : "dm-text"}`}
-                      >
-                        <td class={`px-2.5 py-1.5 font-semibold ${statusClass(rec.statusCode)}`}>
-                          <div class="flex items-center gap-1">
-                            <span>{rec.statusCode ?? "ERR"}</span>
-                            {rec.mocked && <Badge tone="purple">M</Badge>}
-                          </div>
-                        </td>
-                        <td class="px-2 py-1.5 dm-text-secondary">{rec.method}</td>
-                        <td class="max-w-[260px] truncate px-2 py-1.5" title={rec.url}>
-                          <div class="truncate">{shortUrlPath(rec.url)}</div>
-                          <div class="flex items-center gap-1.5 text-[10px] dm-text-muted">
-                            <span>{formatTime(rec.timestampMs)}</span>
-                            {rec.fromPreviousProcess && (
-                              <Badge tone="warning" class="px-1.5 py-0 text-[9px]">
-                                {rec.previousPid != null
-                                  ? ml(locale, "prevProcess", { pid: rec.previousPid })
-                                  : ml(locale, "prevCrash")}
-                              </Badge>
-                            )}
-                          </div>
-                        </td>
-                        <td class="px-2 py-1.5 text-right dm-text-secondary">
-                          {formatDuration(rec.durationMs)}
-                        </td>
-                        <td class="px-2.5 py-1.5 text-right dm-text-secondary">
-                          {formatBytes(rec.responseBytes)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          {/* Detail Inspector */}
-          <div class="overflow-hidden lg:col-span-6">
-            <NetworkDetailPane
-              detail={detail}
-              loading={loadingDetail}
-              loadingMore={loadingMore}
-              accumulatedBody={accumulatedBody}
-              onLoadNextChunk={() => void handleLoadNextChunk()}
-              onCreateMockFromRequest={handleCreateMockFromRequest}
-            />
-          </div>
+        <div class="flex-1 min-h-0 overflow-hidden">
+          <SplitPane
+            storageKey="network-traffic"
+            defaultRatio={0.48}
+            minFirstPx={280}
+            minSecondPx={320}
+            secondHidden={!selectedId}
+            first={
+              <NetworkTrafficTable
+                records={records}
+                selectedId={selectedId}
+                onSelect={(id) => void selectRecord(id)}
+                onClose={closeDetail}
+              />
+            }
+            second={
+              <NetworkDetailPane
+                detail={detail}
+                loading={loadingDetail}
+                loadingMore={loadingMore}
+                accumulatedBody={accumulatedBody}
+                onLoadNextChunk={() => void handleLoadNextChunk()}
+                onCreateMockFromRequest={handleCreateMockFromRequest}
+                onClose={closeDetail}
+              />
+            }
+          />
         </div>
       )}
     </div>
