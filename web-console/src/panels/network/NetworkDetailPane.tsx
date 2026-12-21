@@ -1,9 +1,10 @@
-import { useState } from "preact/hooks";
-import { IconZap } from "../../components/Icons";
+import { useMemo, useState } from "preact/hooks";
+import { IconCheck, IconCode, IconX, IconZap } from "../../components/Icons";
 import { Badge, type BadgeTone, JsonCodeBlock } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
 import { ml } from "../../i18n/microLabels";
 import {
+  copyTextToClipboard,
   formatBytes,
   formatDuration,
   formatTime,
@@ -11,6 +12,29 @@ import {
 } from "../../transport";
 
 type DetailTab = "headers" | "request" | "response";
+
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+export function buildCurlCommand(detail: NetworkDetailResponse): string {
+  const method = (detail.method || "GET").toUpperCase();
+  const parts: string[] = [`curl -X ${method} ${shellQuote(detail.url)}`];
+  for (const [key, rawVal] of Object.entries(detail.requestHeaders ?? {})) {
+    const k = key.trim();
+    if (!k || k.startsWith(":")) {
+      continue;
+    }
+    const vals = Array.isArray(rawVal) ? rawVal : [rawVal];
+    for (const v of vals) {
+      parts.push(`-H ${shellQuote(`${k}: ${v}`)}`);
+    }
+  }
+  if (detail.requestBody && detail.requestBody.length > 0) {
+    parts.push(`--data-raw ${shellQuote(detail.requestBody)}`);
+  }
+  return parts.join(" \\\n  ");
+}
 
 function statusTone(code: number | null): BadgeTone {
   if (code === null || code >= 500) {
@@ -58,6 +82,7 @@ export function NetworkDetailPane({
   accumulatedBody,
   onLoadNextChunk,
   onCreateMockFromRequest,
+  onClose,
 }: {
   detail: NetworkDetailResponse | null;
   loading: boolean;
@@ -65,14 +90,44 @@ export function NetworkDetailPane({
   accumulatedBody: string;
   onLoadNextChunk: () => void;
   onCreateMockFromRequest: (detail: NetworkDetailResponse, body: string) => void;
+  onClose?: () => void;
 }) {
   const { locale, t } = useI18n();
   const [tab, setTab] = useState<DetailTab>("response");
+  const [curlCopied, setCurlCopied] = useState(false);
+
+  const curlSnippet = useMemo(() => (detail ? buildCurlCommand(detail) : ""), [detail]);
+
+  const handleCopyCurl = async () => {
+    if (!curlSnippet) {
+      return;
+    }
+    const ok = await copyTextToClipboard(curlSnippet);
+    if (ok) {
+      setCurlCopied(true);
+      setTimeout(() => setCurlCopied(false), 1500);
+    }
+  };
 
   if (loading && !detail) {
     return (
-      <div class="flex h-full items-center justify-center font-mono-tabular text-xs dm-text-muted">
-        {t("network.loadingDetail")}
+      <div class="dm-app flex h-full flex-col">
+        {onClose && (
+          <div class="dm-toolbar flex justify-end px-3 py-2">
+            <button
+              type="button"
+              onClick={onClose}
+              title={t("common.close")}
+              aria-label={t("common.close")}
+              class="dm-btn-ghost p-1"
+            >
+              <IconX size={14} />
+            </button>
+          </div>
+        )}
+        <div class="flex flex-1 items-center justify-center font-mono-tabular text-xs dm-text-muted">
+          {t("network.loadingDetail")}
+        </div>
       </div>
     );
   }
@@ -89,7 +144,7 @@ export function NetworkDetailPane({
     <div class="dm-app flex h-full flex-col overflow-hidden">
       <div class="dm-toolbar px-3.5 py-2.5">
         <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-1.5">
               <Badge tone="info">{detail.method}</Badge>
               <Badge tone={statusTone(detail.statusCode)}>
@@ -127,14 +182,40 @@ export function NetworkDetailPane({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onCreateMockFromRequest(detail, accumulatedBody)}
-            class="dm-btn shrink-0 px-2.5 py-1.5 text-[11px]"
-          >
-            <IconZap size={12} class="text-[var(--dm-purple-dot)]" />
-            {t("network.createMock")}
-          </button>
+          <div class="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleCopyCurl()}
+              title="Copy as cURL"
+              class="dm-btn px-2 py-1.5 text-[11px]"
+            >
+              {curlCopied ? (
+                <IconCheck size={12} class="text-[var(--dm-success-dot)]" />
+              ) : (
+                <IconCode size={12} class="dm-text-muted" />
+              )}
+              <span>{curlCopied ? t("common.copied") : "cURL"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onCreateMockFromRequest(detail, accumulatedBody)}
+              class="dm-btn px-2.5 py-1.5 text-[11px]"
+            >
+              <IconZap size={12} class="text-[var(--dm-purple-dot)]" />
+              {t("network.createMock")}
+            </button>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                title={`${t("common.close")} (Esc)`}
+                aria-label={t("common.close")}
+                class="dm-btn-ghost p-1"
+              >
+                <IconX size={14} />
+              </button>
+            )}
+          </div>
         </div>
 
         <div class="mt-2.5">

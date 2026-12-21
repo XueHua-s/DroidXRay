@@ -6,6 +6,7 @@ import {
   JsonCodeBlock,
   TruncatedBanner,
 } from "../../components/ShellPrimitives";
+import { SplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
 import type { DroidXRayRpcClient, McpToolDescriptor, McpTruncatedEnvelope } from "../../transport";
 import { BUILTIN_TOOL_SET } from "./mcpTopologyData";
@@ -144,89 +145,110 @@ export function CustomToolsRunner({ rpc }: { rpc: DroidXRayRpcClient }) {
           {t("customTools.emptySuffix")}
         </div>
       ) : (
-        <div class="grid gap-3 p-3.5 lg:grid-cols-12">
-          <div class="space-y-1.5 lg:col-span-4">
-            {tools.map((tool) => {
-              const active = tool.name === selectedName;
-              return (
-                <button
-                  key={tool.name}
-                  type="button"
-                  onClick={() => handleSelectTool(tool)}
-                  class={`w-full rounded-md border px-2.5 py-2 text-left transition ${
-                    active
-                      ? "border-[var(--dm-selected-border)] bg-[var(--dm-selected)] dm-text"
-                      : "border-[var(--dm-border)] bg-[var(--dm-subtle)] dm-text-secondary hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
-                  }`}
-                >
-                  <div class="truncate font-mono-tabular text-xs font-medium">{tool.name}</div>
-                  {tool.description && (
-                    <div class="mt-0.5 line-clamp-2 text-[11px] dm-text-muted">
-                      {tool.description}
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div class="space-y-2.5 lg:col-span-8">
-            {selectedTool && (
-              <>
-                <div class="flex items-center justify-between gap-2">
-                  <div>
-                    <div class="font-mono-tabular text-xs font-semibold dm-text">
-                      {selectedTool.name}
-                    </div>
-                    {selectedTool.description && (
-                      <div class="text-[11px] dm-text-secondary">{selectedTool.description}</div>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    disabled={running}
-                    onClick={() => void handleRun()}
-                    class="dm-btn-primary px-3 py-1.5 text-xs"
-                  >
-                    <IconPlay size={12} />
-                    {running ? t("customTools.running") : t("customTools.invoke")}
-                  </button>
-                </div>
-
-                <div>
-                  <label
-                    for="custom-tool-args"
-                    class="mb-1 block font-mono-tabular text-[10px] uppercase tracking-wider dm-text-muted"
-                  >
-                    {t("customTools.jsonArgs")}
-                  </label>
-                  <textarea
-                    id="custom-tool-args"
-                    rows={4}
-                    value={argsText}
-                    onInput={(e) => setArgsText((e.currentTarget as HTMLTextAreaElement).value)}
-                    class="dm-input w-full p-2.5 font-mono-tabular text-xs"
-                  />
-                </div>
-
-                {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
-                {truncated && <TruncatedBanner envelope={truncated} />}
-                {resultText !== null && (
-                  <div>
-                    <div class="mb-1 flex items-center justify-between text-[11px] dm-text-secondary">
-                      <span>{t("customTools.result")}</span>
-                      {durationMs !== null && (
-                        <span class="font-mono-tabular text-[var(--dm-success-text)]">
-                          {durationMs} ms
-                        </span>
+        <div class="md:h-[340px]">
+          <SplitPane
+            storageKey="overview-custom-tools"
+            defaultRatio={0.4}
+            minFirstPx={220}
+            minSecondPx={280}
+            first={
+              <div class="h-full space-y-1.5 overflow-y-auto bg-[var(--dm-surface)] p-3">
+                {tools.map((tool) => {
+                  const active = tool.name === selectedName;
+                  return (
+                    <button
+                      key={tool.name}
+                      type="button"
+                      onClick={() => handleSelectTool(tool)}
+                      class={`w-full rounded-md border px-2.5 py-2 text-left transition ${
+                        active
+                          ? "border-[var(--dm-selected-border)] bg-[var(--dm-selected)] dm-text"
+                          : "border-[var(--dm-border)] bg-[var(--dm-subtle)] dm-text-secondary hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
+                      }`}
+                    >
+                      <div class="truncate font-mono-tabular text-xs font-medium">{tool.name}</div>
+                      {tool.description && (
+                        <div class="mt-0.5 line-clamp-2 text-[11px] dm-text-muted">
+                          {tool.description}
+                        </div>
                       )}
+                    </button>
+                  );
+                })}
+              </div>
+            }
+            second={
+              <div class="h-full space-y-2.5 overflow-y-auto bg-[var(--dm-subtle)] p-3.5">
+                {selectedTool && (
+                  <>
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="truncate font-mono-tabular text-xs font-semibold dm-text">
+                          {selectedTool.name}
+                        </div>
+                        {selectedTool.description && (
+                          <div class="text-[11px] dm-text-secondary">
+                            {selectedTool.description}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={running}
+                        onClick={() => void handleRun()}
+                        title="Cmd/Ctrl + Enter"
+                        class="dm-btn-primary shrink-0 px-3 py-1.5 text-xs"
+                      >
+                        <IconPlay size={12} />
+                        {running ? t("customTools.running") : t("customTools.invoke")}
+                      </button>
                     </div>
-                    <JsonCodeBlock text={resultText} maxHeight="max-h-60" />
-                  </div>
+
+                    <div>
+                      <div class="mb-1 flex items-center justify-between">
+                        <label
+                          for="custom-tool-args"
+                          class="block font-mono-tabular text-[10px] uppercase tracking-wider dm-text-muted"
+                        >
+                          {t("customTools.jsonArgs")}
+                        </label>
+                        <kbd class="dm-kbd font-mono-tabular">⌘/Ctrl+↵</kbd>
+                      </div>
+                      <textarea
+                        id="custom-tool-args"
+                        rows={4}
+                        value={argsText}
+                        onInput={(e) => setArgsText((e.currentTarget as HTMLTextAreaElement).value)}
+                        onKeyDown={(e) => {
+                          if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !running) {
+                            e.preventDefault();
+                            void handleRun();
+                          }
+                        }}
+                        class="dm-input w-full p-2.5 font-mono-tabular text-xs"
+                      />
+                    </div>
+
+                    {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
+                    {truncated && <TruncatedBanner envelope={truncated} />}
+                    {resultText !== null && (
+                      <div>
+                        <div class="mb-1 flex items-center justify-between text-[11px] dm-text-secondary">
+                          <span>{t("customTools.result")}</span>
+                          {durationMs !== null && (
+                            <span class="font-mono-tabular text-[var(--dm-success-text)]">
+                              {durationMs} ms
+                            </span>
+                          )}
+                        </div>
+                        <JsonCodeBlock text={resultText} maxHeight="max-h-60" />
+                      </div>
+                    )}
+                  </>
                 )}
-              </>
-            )}
-          </div>
+              </div>
+            }
+          />
         </div>
       )}
     </section>
