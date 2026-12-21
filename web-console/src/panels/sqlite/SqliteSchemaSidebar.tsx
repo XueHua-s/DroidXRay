@@ -1,12 +1,15 @@
-import { useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import {
   IconChevronDown,
   IconChevronRight,
   IconDatabase,
   IconRefresh,
+  IconSearch,
+  IconX,
 } from "../../components/Icons";
 import { Badge } from "../../components/ShellPrimitives";
 import { useI18n } from "../../i18n";
+import { ml } from "../../i18n/microLabels";
 import {
   formatBytes,
   type SqliteDatabaseInfo,
@@ -33,15 +36,26 @@ export function SqliteSchemaSidebar({
   onSelectTable: (table: SqliteTableSchema) => void;
   onRefresh: () => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [expandedTables, setExpandedTables] = useState<Record<string, boolean>>({});
+  const [tableQuery, setTableQuery] = useState("");
+
+  useEffect(() => {
+    setTableQuery("");
+  }, [selectedDb]);
 
   const toggleExpand = (name: string) => {
     setExpandedTables((prev) => ({ ...prev, [name]: !prev[name] }));
   };
 
+  const filteredTables = useMemo(() => {
+    const all = schema?.tables ?? [];
+    const q = tableQuery.trim().toLowerCase();
+    return q ? all.filter((tbl) => tbl.name.toLowerCase().includes(q)) : all;
+  }, [schema, tableQuery]);
+
   return (
-    <aside class="dm-sidebar-pane flex h-full w-64 shrink-0 flex-col border-r">
+    <aside class="dm-sidebar-pane flex h-full w-full flex-col overflow-hidden">
       <div class="flex items-center justify-between border-b dm-border px-3 py-2">
         <span class="dm-section-title">{t("sqlite.databases", { count: databases.length })}</span>
         <button
@@ -92,20 +106,52 @@ export function SqliteSchemaSidebar({
       {/* Tables & Views Schema Explorer */}
       <div class="flex items-center justify-between border-b dm-border bg-[var(--dm-subtle)] px-3 py-1.5">
         <span class="dm-section-title">
-          {t("sqlite.tablesAndViews", { count: schema?.tables?.length ?? 0 })}
+          {t("sqlite.tablesAndViews", {
+            count: tableQuery.trim() ? filteredTables.length : (schema?.tables?.length ?? 0),
+          })}
         </span>
         {schema && (
           <span class="font-mono-tabular text-[10px] dm-text-muted">v{schema.version}</span>
         )}
       </div>
 
+      {schema && schema.tables.length > 0 && (
+        <div class="border-b dm-border px-2 py-1.5">
+          <div class="relative">
+            <IconSearch
+              size={11}
+              class="pointer-events-none absolute left-2 top-1.5 dm-text-muted"
+            />
+            <input
+              type="text"
+              value={tableQuery}
+              onInput={(e) => setTableQuery((e.currentTarget as HTMLInputElement).value)}
+              placeholder={ml(locale, "filterTables")}
+              class="dm-input w-full py-0.5 pl-6 pr-6 font-mono-tabular text-[11px]"
+            />
+            {tableQuery && (
+              <button
+                type="button"
+                onClick={() => setTableQuery("")}
+                aria-label={t("common.close")}
+                class="absolute right-1 top-1 rounded p-0.5 dm-text-muted hover:text-[var(--dm-text)]"
+              >
+                <IconX size={10} />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div class="flex-1 overflow-y-auto p-1.5 space-y-0.5">
         {!schema ? (
           <div class="px-2 py-4 text-[11px] dm-text-muted">{t("sqlite.selectDbHint")}</div>
         ) : schema.tables.length === 0 ? (
           <div class="px-2 py-4 text-[11px] dm-text-muted">{t("sqlite.noTables")}</div>
+        ) : filteredTables.length === 0 ? (
+          <div class="px-2 py-4 text-[11px] dm-text-muted">{t("sqlite.zeroRows")}</div>
         ) : (
-          schema.tables.map((tbl) => {
+          filteredTables.map((tbl) => {
             const isExpanded = !!expandedTables[tbl.name];
             const isSelected = tbl.name === activeTable;
             return (
@@ -129,6 +175,7 @@ export function SqliteSchemaSidebar({
                   <button
                     type="button"
                     onClick={() => onSelectTable(tbl)}
+                    title={tbl.name}
                     class={`flex flex-1 items-center justify-between gap-1 min-w-0 text-left font-mono-tabular text-[11px] ${
                       isSelected
                         ? "font-semibold text-[var(--dm-accent-text)]"

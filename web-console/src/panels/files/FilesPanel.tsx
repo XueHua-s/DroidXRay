@@ -1,32 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import {
-  IconDownload,
-  IconFile,
-  IconFolder,
-  IconPlus,
-  IconRefresh,
-  IconTrash,
-  IconUpload,
-} from "../../components/Icons";
-import { EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
+import { ConfirmModal, ErrorBanner } from "../../components/ShellPrimitives";
+import { SplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
+import { ml } from "../../i18n/microLabels";
 import {
   type DroidXRayRpcClient,
   type FileEntry,
   type FsDirectoryResponse,
   type FsFileResponse,
   formatBytes,
-  formatShortDateTime,
   type SandboxRoot,
 } from "../../transport";
+import { FileListTable } from "./FileListTable";
+import { FilesToolbar } from "./FilesToolbar";
 import { FileUploadDropStrip, NewFileModal } from "./FileUploadAndCreate";
 import { FileViewerPane } from "./FileViewerPane";
 
-const ROOTS: { id: SandboxRoot; label: string }[] = [
-  { id: "files", label: "filesDir" },
-  { id: "cache", label: "cacheDir" },
-  { id: "external_files", label: "externalFilesDir" },
-];
+type PendingDiscard =
+  | { kind: "close" }
+  | { kind: "openFile"; entry: FileEntry }
+  | { kind: "switchRoot"; root: SandboxRoot };
 
 export function FilesPanel({
   rpc,
@@ -35,21 +28,26 @@ export function FilesPanel({
   rpc: DroidXRayRpcClient;
   onToast: (kind: "success" | "info" | "error", title: string, detail?: string) => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [root, setRoot] = useState<SandboxRoot>("files");
   const [currentPath, setCurrentPath] = useState("");
+  const [nameFilter, setNameFilter] = useState("");
   const [entries, setEntries] = useState<FileEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [openFile, setOpenFile] = useState<FsFileResponse | null>(null);
   const [openContent, setOpenContent] = useState("");
+  const [viewerDirty, setViewerDirty] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [savingFile, setSavingFile] = useState(false);
 
+  const [pendingDelete, setPendingDelete] = useState<FileEntry | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [pendingDiscard, setPendingDiscard] = useState<PendingDiscard | null>(null);
+
   const [dragging, setDragging] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{ name: string; pct: number } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [newFileOpen, setNewFileOpen] = useState(false);
 
   const loadDirectory = useCallback(
@@ -73,14 +71,16 @@ export function FilesPanel({
   );
 
   useEffect(() => {
+    setNameFilter("");
     void loadDirectory(root, currentPath);
   }, [root, currentPath, loadDirectory]);
 
-  const handleOpenEntry = async (entry: FileEntry) => {
-    if (entry.isDirectory) {
-      setCurrentPath(entry.relativePath);
-      return;
-    }
+  const filteredEntries = useMemo(() => {
+    const q = nameFilter.trim().toLowerCase();
+    return q ? entries.filter((e) => e.name.toLowerCase().includes(q)) : entries;
+  }, [entries, nameFilter]);
+
+  const openFileNow = async (entry: FileEntry) => {
     setLoading(true);
     try {
       const res = await rpc.callTool<FsFileResponse>("fs_list_or_read", {
@@ -91,11 +91,68 @@ export function FilesPanel({
       });
       setOpenFile(res);
       setOpenContent(res.content ?? "");
+      setViewerDirty(false);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("files.openFailed", { name: entry.name }));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleOpenEntry = (entry: FileEntry) => {
+    if (entry.isDirectory) {
+      setCurrentPath(entry.relativePath);
+      return;
+    }
+    if (openFile?.relativePath === entry.relativePath) {
+      return;
+    }
+    if (viewerDirty) {
+      setPendingDiscard({ kind: "openFile", entry });
+      return;
+    }
+    void openFileNow(entry);
+  };
+
+  const handleRequestCloseViewer = () => {
+    if (viewerDirty) {
+      setPendingDiscard({ kind: "close" });
+      return;
+    }
+    setOpenFile(null);
+    setViewerDirty(false);
+  };
+
+  const handleRequestSwitchRoot = (nextRoot: SandboxRoot) => {
+    if (nextRoot === root) {
+      return;
+    }
+    if (viewerDirty) {
+      setPendingDiscard({ kind: "switchRoot", root: nextRoot });
+      return;
+    }
+    setRoot(nextRoot);
+    setCurrentPath("");
+    setOpenFile(null);
+    setViewerDirty(false);
+  };
+
+  const handleConfirmDiscard = async () => {
+    const action = pendingDiscard;
+    setPendingDiscard(null);
+    setViewerDirty(false);
+    if (!action) {
+      return;
+    }
+    if (action.kind === "close") {
+      setOpenFile(null);
+    } else if (action.kind === "switchRoot") {
+      setRoot(action.root);
+      setCurrentPath("");
+      setOpenFile(null);
+    } else {
+      await openFileNow(action.entry);
     }
   };
 
@@ -133,6 +190,7 @@ export function FilesPanel({
         content: newText,
       });
       setOpenContent(newText);
+      setViewerDirty(false);
       onToast("success", t("files.savedToast", { path: openFile.relativePath }));
       await loadDirectory(root, currentPath);
     } catch (err) {
@@ -142,23 +200,28 @@ export function FilesPanel({
     }
   };
 
-  const handleDeleteEntry = async (entry: FileEntry) => {
-    if (!window.confirm(t("files.confirmDelete", { path: entry.relativePath, root }))) {
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) {
       return;
     }
+    setDeleting(true);
     try {
       await rpc.callTool("fs_write_or_delete", {
         root,
-        relativePath: entry.relativePath,
+        relativePath: pendingDelete.relativePath,
         action: "DELETE",
       });
-      if (openFile?.relativePath === entry.relativePath) {
+      if (openFile?.relativePath === pendingDelete.relativePath) {
         setOpenFile(null);
+        setViewerDirty(false);
       }
-      onToast("info", t("files.deletedToast", { name: entry.name }));
+      onToast("info", t("files.deletedToast", { name: pendingDelete.name }));
+      setPendingDelete(null);
       await loadDirectory(root, currentPath);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("files.deleteFailed"));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -220,92 +283,16 @@ export function FilesPanel({
 
   return (
     <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-bg)]">
-      <div class="dm-toolbar flex flex-wrap items-center justify-between gap-2 px-3.5 py-2">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="dm-segmented">
-            {ROOTS.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => {
-                  setRoot(r.id);
-                  setCurrentPath("");
-                  setOpenFile(null);
-                }}
-                class={`dm-tab font-mono-tabular ${root === r.id ? "dm-tab-active" : ""}`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-
-          <div class="flex items-center gap-0.5 font-mono-tabular text-xs dm-text-secondary">
-            <button
-              type="button"
-              onClick={() => setCurrentPath("")}
-              class="rounded-md px-1.5 py-0.5 transition hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
-            >
-              /
-            </button>
-            {pathSegments.map((seg, idx) => {
-              const segPath = pathSegments.slice(0, idx + 1).join("/");
-              return (
-                <span key={segPath} class="flex items-center gap-0.5">
-                  <span class="dm-text-muted">/</span>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPath(segPath)}
-                    class="rounded-md px-1.5 py-0.5 transition hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
-                  >
-                    {seg}
-                  </button>
-                </span>
-              );
-            })}
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setNewFileOpen(true)}
-            class="dm-btn px-2.5 py-1 text-xs"
-          >
-            <IconPlus size={12} />
-            <span>{t("files.newFile")}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            class="dm-btn-primary px-2.5 py-1 text-xs"
-          >
-            <IconUpload size={12} />
-            <span>{t("files.uploadBinary")}</span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            class="hidden"
-            onChange={(e) => {
-              const input = e.currentTarget as HTMLInputElement;
-              void uploadFiles(input.files);
-              input.value = "";
-            }}
-          />
-
-          <button
-            type="button"
-            onClick={() => void loadDirectory(root, currentPath)}
-            class="dm-btn p-1.5"
-            title={t("files.refreshTitle")}
-            aria-label={t("files.refreshTitle")}
-          >
-            <IconRefresh size={13} class={loading ? "animate-spin text-[var(--dm-accent)]" : ""} />
-          </button>
-        </div>
-      </div>
+      <FilesToolbar
+        root={root}
+        pathSegments={pathSegments}
+        loading={loading}
+        onSelectRoot={handleRequestSwitchRoot}
+        onNavigatePath={setCurrentPath}
+        onNewFile={() => setNewFileOpen(true)}
+        onUploadFiles={(files) => void uploadFiles(files)}
+        onRefresh={() => void loadDirectory(root, currentPath)}
+      />
 
       {error && (
         <div class="p-3 pb-0">
@@ -313,119 +300,58 @@ export function FilesPanel({
         </div>
       )}
 
-      <div class="grid flex-1 overflow-hidden lg:grid-cols-12">
-        <div
-          class={`flex flex-col overflow-hidden border-r dm-border bg-[var(--dm-surface)] ${
-            openFile ? "lg:col-span-6" : "lg:col-span-12"
-          }`}
-        >
-          <FileUploadDropStrip
-            root={root}
-            currentPath={currentPath}
-            dragging={dragging}
-            uploadProgress={uploadProgress}
-            onDropFiles={(files) => void uploadFiles(files)}
-            onDragStateChange={setDragging}
-          />
-
-          <div class="flex-1 overflow-y-auto p-3">
-            {entries.length === 0 ? (
-              <EmptyState title={t("files.emptyDirTitle")} description={t("files.emptyDirDesc")} />
-            ) : (
-              <table class="dm-table font-mono-tabular text-[11px]">
-                <thead>
-                  <tr>
-                    <th class="px-2.5 py-2 font-semibold">{t("files.colName")}</th>
-                    <th class="w-24 px-2 py-2 text-right font-semibold">{t("files.colSize")}</th>
-                    <th class="w-40 px-2 py-2 font-semibold">{t("files.colModified")}</th>
-                    <th class="w-24 px-2.5 py-2 text-right font-semibold">
-                      {t("files.colActions")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entries.map((entry) => {
-                    const selected = openFile?.relativePath === entry.relativePath;
-                    return (
-                      <tr
-                        key={entry.relativePath}
-                        onClick={() => void handleOpenEntry(entry)}
-                        class={`cursor-pointer ${selected ? "dm-row-selected" : ""}`}
-                      >
-                        <td class="px-2.5 py-1.5">
-                          <div class="flex items-center gap-2 min-w-0">
-                            {entry.isDirectory ? (
-                              <IconFolder size={13} class="shrink-0 text-[var(--dm-warning-dot)]" />
-                            ) : (
-                              <IconFile size={13} class="shrink-0 text-[var(--dm-info-dot)]" />
-                            )}
-                            <span class="truncate font-medium dm-text">{entry.name}</span>
-                          </div>
-                        </td>
-                        <td class="px-2 py-1.5 text-right dm-text-secondary">
-                          {entry.isDirectory ? "—" : formatBytes(entry.sizeBytes)}
-                        </td>
-                        <td class="px-2 py-1.5 dm-text-muted">
-                          {formatShortDateTime(entry.lastModifiedMs)}
-                        </td>
-                        <td class="px-2.5 py-1.5 text-right">
-                          <div class="inline-flex items-center gap-1">
-                            {!entry.isDirectory && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void handleDownloadEntry(entry.relativePath, entry.name);
-                                }}
-                                title={t("files.downloadRaw")}
-                                aria-label={t("files.downloadRaw")}
-                                class="dm-btn p-1"
-                              >
-                                <IconDownload size={12} />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                void handleDeleteEntry(entry);
-                              }}
-                              title={t("common.delete")}
-                              aria-label={t("common.delete")}
-                              class="dm-btn-danger p-1"
-                            >
-                              <IconTrash size={12} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
-
-        {openFile && (
-          <div class="overflow-hidden lg:col-span-6">
-            <FileViewerPane
-              file={openFile}
-              content={openContent}
-              loadingMore={loadingMore}
-              saving={savingFile}
-              onSaveText={handleSaveText}
-              onLoadMore={() => void handleLoadMore()}
-              onDownload={() =>
-                void handleDownloadEntry(
-                  openFile.relativePath,
-                  openFile.relativePath.split("/").pop() ?? "file.bin",
-                )
-              }
-              onClose={() => setOpenFile(null)}
-            />
-          </div>
-        )}
+      <div class="min-h-0 flex-1 overflow-hidden">
+        <SplitPane
+          storageKey="files-explorer"
+          defaultRatio={0.48}
+          minFirstPx={260}
+          minSecondPx={320}
+          secondHidden={!openFile}
+          first={
+            <div class="flex h-full flex-col overflow-hidden bg-[var(--dm-surface)]">
+              <FileUploadDropStrip
+                root={root}
+                currentPath={currentPath}
+                dragging={dragging}
+                uploadProgress={uploadProgress}
+                onDropFiles={(files) => void uploadFiles(files)}
+                onDragStateChange={setDragging}
+              />
+              <FileListTable
+                entries={filteredEntries}
+                totalCount={entries.length}
+                currentPath={currentPath}
+                nameFilter={nameFilter}
+                selectedPath={openFile?.relativePath ?? null}
+                onNameFilterChange={setNameFilter}
+                onNavigateUp={() => setCurrentPath(pathSegments.slice(0, -1).join("/"))}
+                onOpenEntry={handleOpenEntry}
+                onDownloadEntry={(relPath, name) => void handleDownloadEntry(relPath, name)}
+                onRequestDelete={setPendingDelete}
+              />
+            </div>
+          }
+          second={
+            openFile ? (
+              <FileViewerPane
+                file={openFile}
+                content={openContent}
+                loadingMore={loadingMore}
+                saving={savingFile}
+                onDirtyChange={setViewerDirty}
+                onSaveText={handleSaveText}
+                onLoadMore={() => void handleLoadMore()}
+                onDownload={() =>
+                  void handleDownloadEntry(
+                    openFile.relativePath,
+                    openFile.relativePath.split("/").pop() ?? "file.bin",
+                  )
+                }
+                onClose={handleRequestCloseViewer}
+              />
+            ) : null
+          }
+        />
       </div>
 
       <NewFileModal
@@ -435,6 +361,29 @@ export function FilesPanel({
         saving={savingFile}
         onCreate={handleCreateTextFile}
         onClose={() => setNewFileOpen(false)}
+      />
+
+      <ConfirmModal
+        open={pendingDelete !== null}
+        danger
+        busy={deleting}
+        title={t("common.delete")}
+        description={
+          pendingDelete ? t("files.confirmDelete", { path: pendingDelete.relativePath, root }) : ""
+        }
+        confirmLabel={t("common.delete")}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setPendingDelete(null)}
+      />
+
+      <ConfirmModal
+        open={pendingDiscard !== null}
+        danger
+        title={ml(locale, "discardTitle")}
+        description={ml(locale, "discardDesc", { path: openFile?.relativePath ?? "" })}
+        confirmLabel={t("common.close")}
+        onConfirm={handleConfirmDiscard}
+        onClose={() => setPendingDiscard(null)}
       />
     </div>
   );
