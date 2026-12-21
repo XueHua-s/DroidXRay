@@ -1,22 +1,41 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import { useI18n } from "../i18n";
 import { copyTextToClipboard, type McpTruncatedEnvelope, tryPrettyJson } from "../transport";
 import { IconAlert, IconCheck, IconCopy, IconX } from "./Icons";
 
-export type BadgeTone = "emerald" | "amber" | "rose" | "cyan" | "violet" | "zinc";
+export type BadgeTone =
+  | "neutral"
+  | "success"
+  | "warning"
+  | "danger"
+  | "info"
+  | "purple"
+  | "emerald"
+  | "amber"
+  | "rose"
+  | "cyan"
+  | "violet"
+  | "zinc";
 
 const TONE_STYLES: Record<BadgeTone, string> = {
-  emerald: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
-  amber: "border-amber-500/35 bg-amber-500/10 text-amber-300",
-  rose: "border-rose-500/35 bg-rose-500/10 text-rose-300",
-  cyan: "border-cyan-500/35 bg-cyan-500/10 text-cyan-300",
-  violet: "border-violet-500/35 bg-violet-500/10 text-violet-300",
-  zinc: "border-[#2a3444] bg-[#161c26] text-zinc-300",
+  neutral: "dm-badge-neutral",
+  zinc: "dm-badge-neutral",
+  success: "dm-badge-success",
+  emerald: "dm-badge-success",
+  warning: "dm-badge-warning",
+  amber: "dm-badge-warning",
+  danger: "dm-badge-danger",
+  rose: "dm-badge-danger",
+  info: "dm-badge-info",
+  cyan: "dm-badge-info",
+  purple: "dm-badge-purple",
+  violet: "dm-badge-purple",
 };
 
 export function Badge({
   children,
-  tone = "zinc",
+  tone = "neutral",
   class: className = "",
 }: {
   children: ComponentChildren;
@@ -25,7 +44,7 @@ export function Badge({
 }) {
   return (
     <span
-      class={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono-tabular text-[10px] font-medium leading-tight ${TONE_STYLES[tone]} ${className}`}
+      class={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono-tabular text-[10px] font-medium leading-tight ${TONE_STYLES[tone]} ${className}`}
     >
       {children}
     </span>
@@ -34,8 +53,8 @@ export function Badge({
 
 export function CopyButton({
   text,
-  label = "Copy",
-  copiedLabel = "Copied",
+  label,
+  copiedLabel,
   class: className = "",
 }: {
   text: string;
@@ -43,6 +62,7 @@ export function CopyButton({
   copiedLabel?: string;
   class?: string;
 }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const handleClick = async (e: MouseEvent) => {
@@ -58,20 +78,20 @@ export function CopyButton({
     <button
       type="button"
       onClick={(e) => void handleClick(e)}
-      class={`inline-flex items-center gap-1 rounded border border-[#2a3444] bg-[#151b26] px-2 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-zinc-500 hover:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 ${className}`}
+      class={`dm-btn px-2 py-1 text-[11px] ${className}`}
     >
       {copied ? (
-        <IconCheck size={12} class="text-emerald-400" />
+        <IconCheck size={12} class="text-[var(--dm-success-dot)]" />
       ) : (
-        <IconCopy size={12} class="text-zinc-400" />
+        <IconCopy size={12} class="dm-text-muted" />
       )}
-      <span>{copied ? copiedLabel : label}</span>
+      <span>{copied ? (copiedLabel ?? t("common.copied")) : (label ?? t("common.copy"))}</span>
     </button>
   );
 }
 
 export function ErrorBanner({
-  title = "Operation failed",
+  title,
   message,
   onDismiss,
 }: {
@@ -79,23 +99,22 @@ export function ErrorBanner({
   message: string;
   onDismiss?: () => void;
 }) {
+  const { t } = useI18n();
   return (
-    <div class="flex items-start justify-between gap-2 rounded border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+    <div class="dm-callout-danger flex items-start justify-between gap-2 px-3 py-2 text-xs">
       <div class="flex items-start gap-2 min-w-0">
-        <IconAlert size={14} class="mt-0.5 text-rose-400" />
+        <IconAlert size={14} class="mt-0.5 shrink-0" />
         <div class="min-w-0">
-          <div class="font-medium text-rose-200">{title}</div>
-          <div class="mt-0.5 break-words font-mono-tabular text-[11px] text-rose-300/90">
-            {message}
-          </div>
+          <div class="font-medium">{title ?? t("common.operationFailed")}</div>
+          <div class="mt-0.5 break-words font-mono-tabular text-[11px] opacity-90">{message}</div>
         </div>
       </div>
       {onDismiss && (
         <button
           type="button"
           onClick={onDismiss}
-          class="rounded p-0.5 text-rose-300 hover:bg-rose-500/20"
-          aria-label="Dismiss error"
+          class="rounded p-0.5 opacity-70 transition hover:opacity-100"
+          aria-label={t("common.dismiss")}
         >
           <IconX size={13} />
         </button>
@@ -105,18 +124,21 @@ export function ErrorBanner({
 }
 
 export function TruncatedBanner({ envelope }: { envelope: McpTruncatedEnvelope }) {
+  const { t } = useI18n();
   return (
-    <div class="rounded border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-200">
-      <div class="flex items-center justify-between gap-2">
+    <div class="dm-callout-warning p-3 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="font-medium">
-          MCP Output Guard truncated payload ({envelope.returnedBytes ?? 0} /{" "}
-          {envelope.originalBytes ?? 0} B)
+          {t("common.truncatedTitle", {
+            returned: envelope.returnedBytes ?? 0,
+            original: envelope.originalBytes ?? 0,
+          })}
         </span>
-        {envelope.nextCursor && <Badge tone="amber">cursor: {envelope.nextCursor}</Badge>}
+        {envelope.nextCursor && <Badge tone="warning">cursor: {envelope.nextCursor}</Badge>}
       </div>
-      {envelope.hint && <p class="mt-1 text-[11px] text-amber-300/90">{envelope.hint}</p>}
+      {envelope.hint && <p class="mt-1 text-[11px] opacity-90">{envelope.hint}</p>}
       {envelope.preview && (
-        <pre class="mt-2 max-h-56 overflow-auto rounded border border-amber-500/20 bg-[#0a0c10] p-2 font-mono-tabular text-[11px] text-zinc-300">
+        <pre class="dm-code mt-2 max-h-56 overflow-auto p-2.5 font-mono-tabular text-[11px]">
           {envelope.preview}
         </pre>
       )}
@@ -134,10 +156,12 @@ export function EmptyState({
   action?: ComponentChildren;
 }) {
   return (
-    <div class="flex flex-col items-center justify-center rounded border border-dashed border-[#242e3d] bg-[#0d1117]/60 px-6 py-10 text-center">
-      <p class="text-xs font-medium text-zinc-300">{title}</p>
+    <div class="flex flex-col items-center justify-center rounded-lg border border-dashed border-[var(--dm-border-strong)] bg-[var(--dm-surface)] px-6 py-10 text-center">
+      <p class="text-xs font-medium dm-text">{title}</p>
       {description && (
-        <p class="mt-1 max-w-md font-mono-tabular text-[11px] text-zinc-500">{description}</p>
+        <p class="mt-1 max-w-md font-mono-tabular text-[11px] leading-relaxed dm-text-muted">
+          {description}
+        </p>
       )}
       {action && <div class="mt-3">{action}</div>}
     </div>
@@ -159,6 +183,8 @@ export function Modal({
   maxWidth?: string;
   children: ComponentChildren;
 }) {
+  const { t } = useI18n();
+
   useEffect(() => {
     if (!open) {
       return;
@@ -185,28 +211,28 @@ export function Modal({
     >
       <button
         type="button"
-        aria-label="Close modal backdrop"
+        aria-label={t("common.close")}
         onClick={onClose}
-        class="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
+        class="fixed inset-0 bg-[var(--dm-backdrop)] backdrop-blur-[2px]"
       />
       <div
-        class={`relative z-10 w-full ${maxWidth} max-h-[88vh] flex flex-col overflow-hidden rounded-lg border border-[#2a3444] bg-[#0f131a] shadow-2xl`}
+        class={`relative z-10 w-full ${maxWidth} max-h-[88vh] flex flex-col overflow-hidden rounded-xl border border-[var(--dm-border)] bg-[var(--dm-surface)] shadow-[var(--dm-shadow-lg)]`}
       >
-        <div class="flex items-start justify-between gap-3 border-b border-[#1e2633] px-4 py-3">
+        <div class="flex items-start justify-between gap-3 border-b border-[var(--dm-border)] px-5 py-3.5">
           <div>
-            <h2 class="text-sm font-semibold text-zinc-100">{title}</h2>
-            {subtitle && <p class="mt-0.5 text-[11px] text-zinc-400">{subtitle}</p>}
+            <h2 class="text-sm font-semibold dm-text">{title}</h2>
+            {subtitle && <p class="mt-0.5 text-[11px] dm-text-secondary">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            class="rounded p-1 text-zinc-400 transition hover:bg-[#1a2230] hover:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
-            aria-label="Close modal"
+            class="dm-btn-ghost p-1"
+            aria-label={t("common.close")}
           >
             <IconX size={15} />
           </button>
         </div>
-        <div class="overflow-y-auto p-4">{children}</div>
+        <div class="overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );
@@ -219,20 +245,21 @@ export function JsonCodeBlock({
   text: string | null | undefined;
   maxHeight?: string;
 }) {
+  const { t } = useI18n();
   if (!text) {
-    return <div class="font-mono-tabular text-[11px] text-zinc-500">(empty)</div>;
+    return <div class="font-mono-tabular text-[11px] dm-text-muted">{t("common.empty")}</div>;
   }
   const { formatted, isJson } = tryPrettyJson(text);
   return (
     <div class="relative">
       <div class="mb-1.5 flex items-center justify-between">
-        <span class="font-mono-tabular text-[10px] uppercase tracking-wider text-zinc-500">
-          {isJson ? "JSON (pretty)" : "Raw text"}
+        <span class="font-mono-tabular text-[10px] uppercase tracking-wider dm-text-muted">
+          {isJson ? t("common.jsonPretty") : t("common.rawText")}
         </span>
-        <CopyButton text={formatted} label="Copy" />
+        <CopyButton text={formatted} />
       </div>
       <pre
-        class={`${maxHeight} overflow-auto rounded border border-[#1e2633] bg-[#0a0c10] p-3 font-mono-tabular text-[11px] leading-relaxed text-zinc-200 whitespace-pre-wrap break-all`}
+        class={`dm-code ${maxHeight} overflow-auto p-3 font-mono-tabular text-[11px] leading-relaxed whitespace-pre-wrap break-all`}
       >
         {formatted}
       </pre>

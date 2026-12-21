@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { useI18n } from "../i18n";
 import { IconLock } from "./Icons";
 import { Modal } from "./ShellPrimitives";
 
@@ -17,6 +18,7 @@ export function LanAuthModal({
   onClear: () => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState(currentToken);
 
   useEffect(() => {
@@ -34,30 +36,26 @@ export function LanAuthModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="LAN Bearer Token Pairing"
-      subtitle="Stored in sessionStorage only. Sent via Authorization: Bearer on RPC, SSE, and File transfers."
+      title={t("lanAuth.title")}
+      subtitle={t("lanAuth.subtitle")}
       maxWidth="max-w-md"
     >
-      <form onSubmit={handleSubmit} class="space-y-3.5">
-        {reason && (
-          <div class="rounded border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-            {reason}
-          </div>
-        )}
+      <form onSubmit={handleSubmit} class="space-y-4">
+        {reason && <div class="dm-callout-danger px-3 py-2 text-xs">{reason}</div>}
 
         <div>
-          <label for="lan-bearer-input" class="block text-xs font-medium text-zinc-300">
-            Pairing Token (from Android Logcat banner)
+          <label for="lan-bearer-input" class="block text-xs font-medium dm-text">
+            {t("lanAuth.tokenLabel")}
           </label>
           <div class="relative mt-1.5">
-            <IconLock size={14} class="absolute left-2.5 top-2.5 text-zinc-500" />
+            <IconLock size={14} class="absolute left-2.5 top-2.5 dm-text-muted" />
             <input
               id="lan-bearer-input"
               type="password"
               value={draft}
               onInput={(e) => setDraft((e.currentTarget as HTMLInputElement).value)}
-              placeholder="Paste token e.g. A7K9-3M2P..."
-              class="w-full rounded border border-[#2a3444] bg-[#0a0c10] py-2 pl-8 pr-3 font-mono-tabular text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+              placeholder={t("lanAuth.tokenPlaceholder")}
+              class="dm-input w-full py-2 pl-8 pr-3 font-mono-tabular text-xs"
             />
           </div>
         </div>
@@ -70,27 +68,20 @@ export function LanAuthModal({
                 setDraft("");
                 onClear();
               }}
-              class="rounded border border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+              class="dm-btn-danger px-3 py-1.5 text-xs"
             >
-              Clear Token
+              {t("lanAuth.clearToken")}
             </button>
           ) : (
-            <span class="text-[11px] text-zinc-500">Loopback (adb forward) needs no token.</span>
+            <span class="text-[11px] dm-text-muted">{t("lanAuth.loopbackHint")}</span>
           )}
 
           <div class="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              class="rounded border border-[#2a3444] bg-[#151b26] px-3 py-1.5 text-xs text-zinc-300 hover:border-zinc-500"
-            >
-              Cancel
+            <button type="button" onClick={onClose} class="dm-btn px-3 py-1.5 text-xs">
+              {t("common.cancel")}
             </button>
-            <button
-              type="submit"
-              class="rounded border border-emerald-500/45 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
-            >
-              Pair &amp; Reconnect
+            <button type="submit" class="dm-btn-primary px-3.5 py-1.5 text-xs">
+              {t("lanAuth.submit")}
             </button>
           </div>
         </div>

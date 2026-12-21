@@ -1,28 +1,50 @@
+import { useEffect, useRef, useState } from "preact/hooks";
+import { type TranslationKey, useI18n } from "../i18n";
+import { type ThemeMode, useTheme } from "../theme";
 import type { AppOverview, ConnectionState } from "../transport";
-import { IconLock, IconRefresh, IconSparkles } from "./Icons";
+import {
+  IconCheck,
+  IconChevronDown,
+  IconGlobe,
+  IconLock,
+  IconMonitor,
+  IconMoon,
+  IconRefresh,
+  IconSparkles,
+  IconSun,
+} from "./Icons";
 
-const CONNECTION_BADGE: Record<ConnectionState, { label: string; dot: string; pill: string }> = {
+const CONNECTION_META: Record<
+  ConnectionState,
+  { labelKey: TranslationKey; dot: string; badgeClass: string }
+> = {
   connected: {
-    label: "Live SSE",
-    dot: "bg-emerald-400",
-    pill: "border-emerald-500/35 bg-emerald-500/10 text-emerald-300",
+    labelKey: "topbar.liveSse",
+    dot: "bg-[var(--dm-success-dot)]",
+    badgeClass: "dm-badge-success",
   },
   connecting: {
-    label: "Reconnecting",
-    dot: "bg-amber-400 animate-pulse",
-    pill: "border-amber-500/35 bg-amber-500/10 text-amber-300",
+    labelKey: "topbar.reconnecting",
+    dot: "bg-[var(--dm-warning-dot)] animate-pulse",
+    badgeClass: "dm-badge-warning",
   },
   unauthorized: {
-    label: "Auth Required",
-    dot: "bg-rose-400",
-    pill: "border-rose-500/35 bg-rose-500/10 text-rose-300",
+    labelKey: "topbar.authRequired",
+    dot: "bg-[var(--dm-danger-dot)]",
+    badgeClass: "dm-badge-danger",
   },
   disconnected: {
-    label: "Offline",
-    dot: "bg-zinc-500",
-    pill: "border-zinc-700 bg-zinc-800/70 text-zinc-400",
+    labelKey: "topbar.offline",
+    dot: "bg-[var(--dm-neutral-dot)]",
+    badgeClass: "dm-badge-neutral",
   },
 };
+
+const THEME_MODES: readonly { id: ThemeMode; labelKey: TranslationKey }[] = [
+  { id: "light", labelKey: "theme.light" },
+  { id: "dark", labelKey: "theme.dark" },
+  { id: "system", labelKey: "theme.system" },
+];
 
 export function TopBar({
   connectionState,
@@ -41,83 +63,187 @@ export function TopBar({
   onOpenConnectAi: () => void;
   onOpenLanAuth: () => void;
 }) {
-  const badge = CONNECTION_BADGE[connectionState];
-  const pkg = overview?.app?.packageName ?? "No device connected";
+  const { mode, setMode } = useTheme();
+  const { locale, setLocale, locales, t } = useI18n();
+  const [langOpen, setLangOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!langOpen) {
+      return;
+    }
+    const onPointerDown = (e: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setLangOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLangOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [langOpen]);
+
+  const statusMeta = CONNECTION_META[connectionState];
+  const pkg = overview?.app?.packageName ?? t("topbar.noDevice");
   const pid = overview?.process?.pid;
   const port =
     overview?.server?.activePort ??
     (typeof window !== "undefined" && window.location.port ? Number(window.location.port) : 18080);
+  const activeLocaleOpt = locales.find((opt) => opt.id === locale) ?? locales[0];
 
   return (
-    <header class="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-[#1e2633] bg-[#0d1117] px-3.5">
-      <div class="flex items-center gap-3 min-w-0">
+    <header class="flex h-12 shrink-0 items-center justify-between gap-2.5 border-b border-[var(--dm-border)] bg-[var(--dm-surface)] px-3.5">
+      <div class="flex items-center gap-2.5 min-w-0">
         <div class="flex items-center gap-2 shrink-0">
-          <div class="flex h-7 w-7 items-center justify-center rounded border border-emerald-500/40 bg-emerald-500/15 font-mono-tabular text-xs font-bold text-emerald-300">
+          <div class="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--dm-primary-bg)] font-mono-tabular text-[11px] font-bold tracking-tight text-[var(--dm-primary-text)]">
             DM
           </div>
-          <span class="text-sm font-semibold tracking-tight text-zinc-100">DroidMCP</span>
+          <span class="text-sm font-semibold tracking-tight dm-text">DroidMCP</span>
         </div>
 
-        <div class="h-4 w-px bg-[#1e2633] hidden sm:block" />
+        <div class="hidden h-4 w-px bg-[var(--dm-border)] sm:block" />
 
-        <div class="hidden sm:flex items-center gap-1.5 min-w-0 rounded border border-[#1e2633] bg-[#121720] px-2 py-1 font-mono-tabular text-[11px]">
-          <span class="truncate text-zinc-200 max-w-[220px]" title={pkg}>
+        <div class="hidden sm:flex items-center gap-1.5 min-w-0 rounded-md border border-[var(--dm-border)] bg-[var(--dm-subtle)] px-2 py-1 font-mono-tabular text-[11px]">
+          <span class="max-w-[200px] truncate dm-text" title={pkg}>
             {pkg}
           </span>
           {pid !== undefined && (
             <>
-              <span class="text-zinc-600">·</span>
-              <span class="text-zinc-400">PID {pid}</span>
+              <span class="dm-text-muted">·</span>
+              <span class="dm-text-secondary">PID {pid}</span>
             </>
           )}
-          <span class="text-zinc-600">·</span>
-          <span class="text-cyan-300">:{port}</span>
+          <span class="dm-text-muted">·</span>
+          <span class="font-medium text-[var(--dm-accent-text)]">:{port}</span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
         <span
-          class={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tabular text-[11px] font-medium ${badge.pill}`}
+          class={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tabular text-[11px] font-medium ${statusMeta.badgeClass}`}
         >
-          <span class={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
-          {badge.label}
+          <span class={`h-1.5 w-1.5 rounded-full ${statusMeta.dot}`} />
+          <span class="hidden lg:inline">{t(statusMeta.labelKey)}</span>
         </span>
+
+        {/* Theme Switcher: Light / Dark / System */}
+        <fieldset class="dm-segmented" aria-label={t("theme.label")}>
+          {THEME_MODES.map((item) => {
+            const active = mode === item.id;
+            const label = t(item.labelKey);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setMode(item.id)}
+                title={`${t("theme.label")}: ${label}`}
+                aria-label={label}
+                aria-pressed={active}
+                class={`inline-flex h-6 w-6 items-center justify-center rounded-[5px] transition ${
+                  active
+                    ? "bg-[var(--dm-surface)] dm-text shadow-[var(--dm-shadow-sm)]"
+                    : "dm-text-muted hover:text-[var(--dm-text)]"
+                }`}
+              >
+                {item.id === "light" ? (
+                  <IconSun size={13} />
+                ) : item.id === "dark" ? (
+                  <IconMoon size={13} />
+                ) : (
+                  <IconMonitor size={13} />
+                )}
+              </button>
+            );
+          })}
+        </fieldset>
+
+        {/* Language Dropdown */}
+        <div class="relative" ref={langMenuRef}>
+          <button
+            type="button"
+            onClick={() => setLangOpen((v) => !v)}
+            title={t("locale.switchLanguage")}
+            aria-label={t("locale.switchLanguage")}
+            aria-expanded={langOpen}
+            aria-haspopup="menu"
+            class="dm-btn h-7 px-2 text-[11px]"
+          >
+            <IconGlobe size={13} class="dm-text-muted" />
+            <span class="hidden md:inline">{activeLocaleOpt?.shortLabel}</span>
+            <IconChevronDown size={11} class="dm-text-muted" />
+          </button>
+
+          {langOpen && (
+            <div role="menu" class="dm-popover absolute right-0 top-full z-40 mt-1.5 w-40 py-1">
+              {locales.map((opt) => {
+                const selected = opt.id === locale;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={selected}
+                    onClick={() => {
+                      setLocale(opt.id);
+                      setLangOpen(false);
+                    }}
+                    class={`flex w-full items-center justify-between px-3 py-1.5 text-left text-xs transition ${
+                      selected
+                        ? "bg-[var(--dm-subtle)] font-medium dm-text"
+                        : "dm-text-secondary hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
+                    }`}
+                  >
+                    <span>{opt.nativeLabel}</span>
+                    {selected && <IconCheck size={12} class="text-[var(--dm-accent)]" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <button
           type="button"
           onClick={onOpenLanAuth}
-          title={
-            hasToken ? "LAN Bearer token active — click to manage" : "Configure LAN Bearer token"
-          }
-          class={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium transition focus:outline-none focus:ring-2 focus:ring-emerald-500/50 ${
+          title={hasToken ? t("topbar.lanAuthActiveTitle") : t("topbar.lanAuthConfigTitle")}
+          class={`h-7 px-2 text-[11px] ${
             connectionState === "unauthorized"
-              ? "border-rose-500/50 bg-rose-500/15 text-rose-200"
+              ? "dm-btn-danger"
               : hasToken
-                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                : "border-[#263040] bg-[#141a24] text-zinc-300 hover:border-zinc-500"
+                ? "inline-flex items-center gap-1.5 rounded-md border dm-badge-success font-medium"
+                : "dm-btn"
           }`}
         >
           <IconLock size={13} />
-          <span class="hidden md:inline">{hasToken ? "Paired" : "LAN Auth"}</span>
+          <span class="hidden xl:inline">
+            {hasToken ? t("topbar.paired") : t("topbar.lanAuth")}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={onRefresh}
-          title="Refresh runtime overview"
-          class="inline-flex items-center gap-1.5 rounded border border-[#263040] bg-[#141a24] px-2 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-zinc-500 hover:bg-[#1a2230] focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+          title={t("topbar.syncTitle")}
+          class="dm-btn h-7 px-2 text-[11px]"
         >
-          <IconRefresh size={13} class={refreshing ? "animate-spin text-emerald-400" : ""} />
-          <span class="hidden md:inline">Sync</span>
+          <IconRefresh size={13} class={refreshing ? "animate-spin text-[var(--dm-accent)]" : ""} />
+          <span class="hidden xl:inline">{t("topbar.sync")}</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenConnectAi}
-          class="inline-flex items-center gap-1.5 rounded border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/25 focus:outline-none focus:ring-2 focus:ring-emerald-500/60"
+          class="dm-btn-primary h-7 px-2.5 text-[11px]"
         >
-          <IconSparkles size={13} class="text-emerald-300" />
-          <span>Connect AI (MCP)</span>
+          <IconSparkles size={13} />
+          <span>{t("topbar.connectAi")}</span>
         </button>
       </div>
     </header>

@@ -1,12 +1,13 @@
+import { useI18n } from "../i18n";
 import type { ToastMessage } from "../transport";
 import { IconAlert, IconCheck, IconX, IconZap } from "./Icons";
 
-const TOAST_STYLE: Record<ToastMessage["kind"], string> = {
-  info: "border-cyan-500/35 bg-[#101826] text-cyan-100",
-  success: "border-emerald-500/35 bg-[#0e1b18] text-emerald-100",
-  warning: "border-amber-500/35 bg-[#1d180e] text-amber-100",
-  error: "border-rose-500/40 bg-[#1f1116] text-rose-100",
-  mock: "border-violet-500/50 bg-[#191229] text-violet-100",
+const TOAST_ACCENT: Record<ToastMessage["kind"], string> = {
+  info: "text-[var(--dm-info-dot)]",
+  success: "text-[var(--dm-success-dot)]",
+  warning: "text-[var(--dm-warning-dot)]",
+  error: "text-[var(--dm-danger-dot)]",
+  mock: "text-[var(--dm-purple-dot)]",
 };
 
 export function ToastStack({
@@ -16,6 +17,8 @@ export function ToastStack({
   toasts: ToastMessage[];
   onDismiss: (id: string) => void;
 }) {
+  const { t } = useI18n();
+
   if (toasts.length === 0) {
     return null;
   }
@@ -28,20 +31,22 @@ export function ToastStack({
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          class={`pointer-events-auto flex items-start justify-between gap-2 rounded-md border px-3 py-2.5 text-xs shadow-xl ${TOAST_STYLE[toast.kind]}`}
+          class="pointer-events-auto dm-popover flex items-start justify-between gap-2.5 px-3.5 py-2.5 text-xs dm-text"
         >
           <div class="flex items-start gap-2 min-w-0">
-            {toast.kind === "mock" ? (
-              <IconZap size={14} class="mt-0.5 text-violet-300" />
-            ) : toast.kind === "success" ? (
-              <IconCheck size={14} class="mt-0.5 text-emerald-400" />
-            ) : (
-              <IconAlert size={14} class="mt-0.5 text-amber-300" />
-            )}
+            <span class={`mt-0.5 shrink-0 ${TOAST_ACCENT[toast.kind]}`}>
+              {toast.kind === "mock" ? (
+                <IconZap size={14} />
+              ) : toast.kind === "success" ? (
+                <IconCheck size={14} />
+              ) : (
+                <IconAlert size={14} />
+              )}
+            </span>
             <div class="min-w-0">
-              <div class="font-semibold leading-tight">{toast.title}</div>
+              <div class="font-medium leading-snug dm-text">{toast.title}</div>
               {toast.detail && (
-                <div class="mt-0.5 truncate font-mono-tabular text-[11px] opacity-85">
+                <div class="mt-0.5 truncate font-mono-tabular text-[11px] dm-text-secondary">
                   {toast.detail}
                 </div>
               )}
@@ -50,8 +55,8 @@ export function ToastStack({
           <button
             type="button"
             onClick={() => onDismiss(toast.id)}
-            class="rounded p-0.5 opacity-70 hover:opacity-100"
-            aria-label="Dismiss notification"
+            class="dm-btn-ghost p-0.5"
+            aria-label={t("toast.dismissNotification")}
           >
             <IconX size={12} />
           </button>

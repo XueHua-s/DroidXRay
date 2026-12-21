@@ -4,6 +4,7 @@ import { LanAuthModal } from "./components/LanAuthModal";
 import { Sidebar } from "./components/Sidebar";
 import { ToastStack } from "./components/ToastStack";
 import { TopBar } from "./components/TopBar";
+import { I18nProvider, useI18n } from "./i18n";
 import { FilesPanel } from "./panels/files/FilesPanel";
 import { KvPanel } from "./panels/kv/KvPanel";
 import { LogsPanel } from "./panels/logs/LogsPanel";
@@ -11,6 +12,7 @@ import { NetworkPanel } from "./panels/network/NetworkPanel";
 import { OverviewPanel } from "./panels/overview/OverviewPanel";
 import { SqlitePanel } from "./panels/sqlite/SqlitePanel";
 import { UiInspectorPanel } from "./panels/ui/UiInspectorPanel";
+import { ThemeProvider } from "./theme";
 import {
   type AppOverview,
   type ConnectionState,
@@ -35,7 +37,8 @@ const PANEL_SHORTCUTS: Record<string, PanelId> = {
   "7": "logs",
 };
 
-export function App() {
+function ConsoleShell() {
+  const { t } = useI18n();
   const [token, setToken] = useState(() => loadStoredToken());
   const [activePanel, setActivePanel] = useState<PanelId>("overview");
   const [rpcState, setRpcState] = useState<ConnectionState>("connecting");
@@ -60,6 +63,8 @@ export function App() {
 
   const tokenRef = useRef(token);
   tokenRef.current = token;
+  const tRef = useRef(t);
+  tRef.current = t;
   const streamRef = useRef<DroidMcpEventStream | null>(null);
   const pulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -67,13 +72,13 @@ export function App() {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     setToasts((prev) => [{ id, kind, title, detail }, ...prev].slice(0, 4));
     setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
+      setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 4200);
   }, []);
 
   const handleUnauthorized = useCallback(() => {
     setRpcState("unauthorized");
-    setLanAuthReason("Server returned HTTP 401 Unauthorized. Enter the LAN Bearer pairing token.");
+    setLanAuthReason(tRef.current("lanAuth.unauthorizedReason"));
     setLanAuthOpen(true);
   }, []);
 
@@ -97,11 +102,11 @@ export function App() {
     } catch (err) {
       if (err instanceof RpcClientError && (err.status === 401 || err.status === 403)) {
         setRpcState("unauthorized");
-        setOverviewError("LAN Bearer token required (HTTP 401).");
+        setOverviewError(tRef.current("lanAuth.unauthorizedOverview"));
       } else {
         setRpcState("disconnected");
         setOverviewError(
-          err instanceof Error ? err.message : "Unable to reach DroidMCP runtime on this host.",
+          err instanceof Error ? err.message : tRef.current("lanAuth.unreachableOverview"),
         );
       }
     } finally {
@@ -132,12 +137,15 @@ export function App() {
           const rem =
             m?.remainingTimes !== undefined
               ? m.remainingTimes < 0
-                ? "∞ left"
-                : `${m.remainingTimes} left`
+                ? tRef.current("toast.remainingInfinite")
+                : tRef.current("toast.remainingCount", { count: m.remainingTimes })
               : "";
           pushToast(
             "mock",
-            `Mock hit: ${m?.ruleId ?? "rule"} (HTTP ${m?.statusCode ?? 200})`,
+            tRef.current("toast.mockHitTitle", {
+              ruleId: m?.ruleId ?? "rule",
+              status: m?.statusCode ?? 200,
+            }),
             [m?.method, m?.url, rem].filter(Boolean).join(" · "),
           );
         }
@@ -183,7 +191,7 @@ export function App() {
     setLanAuthReason(null);
     void fetchOverview();
     streamRef.current?.reconnect();
-    pushToast("success", "LAN Bearer token applied");
+    pushToast("success", t("toast.lanTokenApplied"));
   };
 
   const handleClearToken = () => {
@@ -193,7 +201,7 @@ export function App() {
     setLanAuthOpen(false);
     void fetchOverview();
     streamRef.current?.reconnect();
-    pushToast("info", "Cleared LAN Bearer token");
+    pushToast("info", t("toast.lanTokenCleared"));
   };
 
   const overallState: ConnectionState =
@@ -212,7 +220,7 @@ export function App() {
     (typeof window !== "undefined" && window.location.port ? Number(window.location.port) : 18080);
 
   return (
-    <div class="flex h-screen flex-col overflow-hidden bg-[#0a0c10] text-zinc-100">
+    <div class="dm-app flex h-screen flex-col overflow-hidden">
       <TopBar
         connectionState={overallState}
         overview={overview}
@@ -236,7 +244,7 @@ export function App() {
           recentNetworkPulse={recentNetworkPulse}
         />
 
-        <main class="flex-1 overflow-hidden bg-[#0a0c10]">
+        <main class="dm-app flex-1 overflow-hidden">
           {activePanel === "overview" && (
             <OverviewPanel
               rpc={rpc}
@@ -305,8 +313,18 @@ export function App() {
 
       <ToastStack
         toasts={toasts}
-        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        onDismiss={(id) => setToasts((prev) => prev.filter((item) => item.id !== id))}
       />
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <ThemeProvider>
+      <I18nProvider>
+        <ConsoleShell />
+      </I18nProvider>
+    </ThemeProvider>
   );
 }

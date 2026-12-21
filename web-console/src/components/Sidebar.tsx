@@ -1,4 +1,5 @@
 import type { JSX } from "preact";
+import { type TranslationKey, useI18n } from "../i18n";
 import type { PanelId } from "../transport";
 import {
   IconDatabase,
@@ -12,19 +13,24 @@ import {
 
 interface NavItem {
   id: PanelId;
-  label: string;
+  labelKey: TranslationKey;
   shortcut: string;
   icon: () => JSX.Element;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { id: "overview", label: "Overview", shortcut: "1", icon: () => <IconOverview size={15} /> },
-  { id: "network", label: "Network", shortcut: "2", icon: () => <IconNetwork size={15} /> },
-  { id: "sqlite", label: "SQLite", shortcut: "3", icon: () => <IconDatabase size={15} /> },
-  { id: "kv", label: "Key-Value", shortcut: "4", icon: () => <IconKey size={15} /> },
-  { id: "files", label: "Files", shortcut: "5", icon: () => <IconFolder size={15} /> },
-  { id: "ui", label: "UI Tree", shortcut: "6", icon: () => <IconLayers size={15} /> },
-  { id: "logs", label: "Logs", shortcut: "7", icon: () => <IconTerminal size={15} /> },
+const NAV_ITEMS: readonly NavItem[] = [
+  {
+    id: "overview",
+    labelKey: "nav.overview",
+    shortcut: "1",
+    icon: () => <IconOverview size={15} />,
+  },
+  { id: "network", labelKey: "nav.network", shortcut: "2", icon: () => <IconNetwork size={15} /> },
+  { id: "sqlite", labelKey: "nav.sqlite", shortcut: "3", icon: () => <IconDatabase size={15} /> },
+  { id: "kv", labelKey: "nav.kv", shortcut: "4", icon: () => <IconKey size={15} /> },
+  { id: "files", labelKey: "nav.files", shortcut: "5", icon: () => <IconFolder size={15} /> },
+  { id: "ui", labelKey: "nav.ui", shortcut: "6", icon: () => <IconLayers size={15} /> },
+  { id: "logs", labelKey: "nav.logs", shortcut: "7", icon: () => <IconTerminal size={15} /> },
 ];
 
 export function Sidebar({
@@ -42,9 +48,11 @@ export function Sidebar({
   hasLastCrash: boolean;
   recentNetworkPulse: boolean;
 }) {
+  const { t } = useI18n();
+
   return (
-    <aside class="flex w-44 shrink-0 flex-col justify-between border-r border-[#1e2633] bg-[#0c1016] py-2.5">
-      <nav class="space-y-0.5 px-2" aria-label="Console Panels">
+    <aside class="flex w-44 shrink-0 flex-col justify-between border-r border-[var(--dm-border)] bg-[var(--dm-surface)] py-2.5">
+      <nav class="space-y-0.5 px-2" aria-label={t("nav.panelsAria")}>
         {NAV_ITEMS.map((item) => {
           const active = activePanel === item.id;
           return (
@@ -52,56 +60,57 @@ export function Sidebar({
               key={item.id}
               type="button"
               onClick={() => onSelect(item.id)}
-              class={`group flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-emerald-500/50 ${
+              aria-current={active ? "page" : undefined}
+              class={`group flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dm-accent)] ${
                 active
-                  ? "border border-emerald-500/30 bg-emerald-500/12 text-emerald-200"
-                  : "border border-transparent text-zinc-400 hover:bg-[#141a24] hover:text-zinc-100"
+                  ? "bg-[var(--dm-active)] font-semibold dm-text"
+                  : "font-medium dm-text-secondary hover:bg-[var(--dm-hover)] hover:text-[var(--dm-text)]"
               }`}
             >
               <span class="flex items-center gap-2 min-w-0">
                 <span
-                  class={active ? "text-emerald-300" : "text-zinc-500 group-hover:text-zinc-300"}
+                  class={
+                    active ? "dm-text" : "dm-text-muted group-hover:text-[var(--dm-text-secondary)]"
+                  }
                 >
                   {item.icon()}
                 </span>
-                <span class="truncate">{item.label}</span>
+                <span class="truncate">{t(item.labelKey)}</span>
               </span>
 
               <span class="flex items-center gap-1 shrink-0">
                 {item.id === "network" && recentNetworkPulse && (
-                  <span class="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-ping" />
+                  <span class="h-1.5 w-1.5 rounded-full bg-[var(--dm-info-dot)] animate-pulse" />
                 )}
                 {item.id === "network" && activeMockCount > 0 && (
-                  <span class="rounded bg-violet-500/20 px-1 py-0.2 font-mono-tabular text-[10px] text-violet-300">
+                  <span class="rounded border px-1 font-mono-tabular text-[10px] dm-badge-purple">
                     M{activeMockCount}
                   </span>
                 )}
                 {item.id === "logs" && hasLastCrash && (
                   <span
-                    class="h-1.5 w-1.5 rounded-full bg-rose-400"
-                    title="Uncaught crash snapshot recorded"
+                    class="h-1.5 w-1.5 rounded-full bg-[var(--dm-danger-dot)]"
+                    title={t("nav.crashRecorded")}
                   />
                 )}
                 {item.id === "logs" && errorLogCount > 0 && (
-                  <span class="rounded bg-rose-500/20 px-1 font-mono-tabular text-[10px] text-rose-300">
+                  <span class="rounded border px-1 font-mono-tabular text-[10px] dm-badge-danger">
                     {errorLogCount > 99 ? "99+" : errorLogCount}
                   </span>
                 )}
-                <kbd class="rounded border border-[#232c3b] bg-[#11161f] px-1 font-mono-tabular text-[10px] text-zinc-500">
-                  {item.shortcut}
-                </kbd>
+                <kbd class="dm-kbd font-mono-tabular">{item.shortcut}</kbd>
               </span>
             </button>
           );
         })}
       </nav>
 
-      <div class="border-t border-[#1e2633] px-3 pt-2.5 text-[10px] text-zinc-500">
+      <div class="border-t border-[var(--dm-border)] px-3 pt-2.5 text-[10px] dm-text-muted">
         <div class="flex items-center justify-between">
-          <span>Shortcuts</span>
-          <span class="font-mono-tabular text-zinc-400">1–7</span>
+          <span>{t("nav.shortcuts")}</span>
+          <span class="font-mono-tabular dm-text-secondary">1–7</span>
         </div>
-        <div class="mt-0.5 text-zinc-600">Embedded Single-File Inspector</div>
+        <div class="mt-0.5 opacity-80">{t("nav.subtitle")}</div>
       </div>
     </aside>
   );

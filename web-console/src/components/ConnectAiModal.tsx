@@ -1,3 +1,4 @@
+import { useI18n } from "../i18n";
 import { Badge, CopyButton, Modal } from "./ShellPrimitives";
 
 export function ConnectAiModal({
@@ -11,6 +12,7 @@ export function ConnectAiModal({
   allowLanAccess: boolean;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const adbCmd = `adb forward tcp:${port} tcp:${port}`;
   const mcpUrl = `http://localhost:${port}/mcp`;
   const claudeCmd = `claude mcp add --transport http droidmcp ${mcpUrl}`;
@@ -41,30 +43,30 @@ export function ConnectAiModal({
   const snippets = [
     {
       id: "adb",
-      title: "1. Forward USB Port (adb)",
-      badge: "Required over USB",
-      tone: "cyan" as const,
+      title: t("connectAi.adbTitle"),
+      badge: t("connectAi.adbBadge"),
+      tone: "info" as const,
       code: adbCmd,
     },
     {
       id: "claude",
-      title: "2. Claude Code (Streamable HTTP)",
-      badge: "CLI 1-liner",
-      tone: "emerald" as const,
+      title: t("connectAi.claudeTitle"),
+      badge: t("connectAi.claudeBadge"),
+      tone: "success" as const,
       code: claudeCmd,
     },
     {
       id: "cursor-http",
-      title: "3. Cursor / Windsurf (.cursor/mcp.json — Streamable HTTP)",
-      badge: "Recommended",
-      tone: "emerald" as const,
+      title: t("connectAi.cursorHttpTitle"),
+      badge: t("connectAi.cursorHttpBadge"),
+      tone: "success" as const,
       code: cursorHttpJson,
     },
     {
       id: "cursor-stdio",
-      title: "4. Stdio Bridge Fallback (.cursor/mcp.json — droidmcp-bridge.mjs)",
-      badge: "Legacy stdio clients",
-      tone: "violet" as const,
+      title: t("connectAi.cursorStdioTitle"),
+      badge: t("connectAi.cursorStdioBadge"),
+      tone: "neutral" as const,
       code: cursorStdioJson,
     },
   ];
@@ -73,35 +75,34 @@ export function ConnectAiModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Connect AI Coding Assistant (MCP)"
-      subtitle={`Point Claude Code, Cursor, or Windsurf at ${mcpUrl} for live Android process introspection.`}
+      title={t("connectAi.title")}
+      subtitle={t("connectAi.subtitle", { url: mcpUrl })}
       maxWidth="max-w-2xl"
     >
-      <div class="space-y-4">
+      <div class="space-y-3.5">
         {allowLanAccess && (
-          <div class="rounded border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
-            LAN Access is enabled on this runtime. Non-loopback MCP clients must send{" "}
-            <code class="font-mono-tabular text-amber-100">
-              Authorization: Bearer &lt;token&gt;
-            </code>{" "}
-            (or pass <code class="font-mono-tabular text-amber-100">--token</code> to{" "}
-            <code class="font-mono-tabular text-amber-100">droidmcp-bridge.mjs</code>).
+          <div class="dm-callout-warning px-3 py-2 text-[11px] leading-relaxed">
+            {t("connectAi.lanWarningPrefix")}{" "}
+            <code class="font-mono-tabular font-semibold">Authorization: Bearer &lt;token&gt;</code>{" "}
+            {t("connectAi.lanWarningMid")}{" "}
+            <code class="font-mono-tabular font-semibold">--token</code>{" "}
+            {t("connectAi.lanWarningSuffix")}
           </div>
         )}
 
         {snippets.map((item) => (
           <div
             key={item.id}
-            class="rounded-md border border-[#1e2633] bg-[#0b0e14] overflow-hidden"
+            class="overflow-hidden rounded-lg border border-[var(--dm-border)] bg-[var(--dm-code-bg)]"
           >
-            <div class="flex items-center justify-between gap-2 border-b border-[#1e2633] bg-[#111620] px-3 py-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-medium text-zinc-200">{item.title}</span>
+            <div class="flex items-center justify-between gap-2 border-b border-[var(--dm-border)] bg-[var(--dm-subtle)] px-3 py-2">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <span class="text-xs font-medium dm-text">{item.title}</span>
                 <Badge tone={item.tone}>{item.badge}</Badge>
               </div>
               <CopyButton text={item.code} />
             </div>
-            <pre class="overflow-x-auto p-3 font-mono-tabular text-[11px] leading-relaxed text-zinc-200">
+            <pre class="overflow-x-auto p-3 font-mono-tabular text-[11px] leading-relaxed dm-text">
               {item.code}
             </pre>
           </div>
