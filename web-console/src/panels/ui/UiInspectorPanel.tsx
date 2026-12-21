@@ -9,7 +9,7 @@ import {
 import { Badge, EmptyState, ErrorBanner } from "../../components/ShellPrimitives";
 import { TripleSplitPane } from "../../components/SplitPane";
 import { useI18n } from "../../i18n";
-import type { DroidXRayRpcClient, UiDumpResponse } from "../../transport";
+import type { DroidXRayRpcClient, UiDumpResponse, UiScreenshotResult } from "../../transport";
 import { UiNodePropertiesPane } from "./UiNodePropertiesPane";
 import { UiTreePane } from "./UiTreePane";
 import { UiWireframeCanvas } from "./UiWireframeCanvas";
@@ -32,6 +32,7 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
   const [search, setSearch] = useState("");
 
   const [snapshot, setSnapshot] = useState<UiDumpResponse | null>(null);
+  const [screenshot, setScreenshot] = useState<UiScreenshotResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,25 +41,61 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [scrollTick, setScrollTick] = useState(0);
   const breadcrumbRef = useRef<HTMLElement | null>(null);
+  const screenshotUrlRef = useRef<string | null>(null);
+  const captureSeqRef = useRef(0);
+
+  const replaceScreenshot = useCallback((next: UiScreenshotResult | null) => {
+    const prevUrl = screenshotUrlRef.current;
+    const nextUrl = next?.objectUrl ?? null;
+    if (prevUrl && prevUrl !== nextUrl) {
+      URL.revokeObjectURL(prevUrl);
+    }
+    screenshotUrlRef.current = nextUrl;
+    setScreenshot(next);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (screenshotUrlRef.current) {
+        URL.revokeObjectURL(screenshotUrlRef.current);
+        screenshotUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const capture = useCallback(async () => {
+    const seq = ++captureSeqRef.current;
     setLoading(true);
     try {
-      const res = await rpc.callTool<UiDumpResponse>("ui_dump_hierarchy", {
-        maxDepth,
-        onlyVisible,
-        includeComposeUnmerged,
-      });
+      const [dumpOutcome, shotOutcome] = await Promise.allSettled([
+        rpc.callTool<UiDumpResponse>("ui_dump_hierarchy", {
+          maxDepth,
+          onlyVisible,
+          includeComposeUnmerged,
+        }),
+        rpc.fetchUiScreenshot(540, 78),
+      ]);
+      const shot = shotOutcome.status === "fulfilled" ? shotOutcome.value : null;
+      if (seq !== captureSeqRef.current) {
+        if (shot) URL.revokeObjectURL(shot.objectUrl);
+        return;
+      }
+      if (dumpOutcome.status === "rejected") {
+        if (shot) URL.revokeObjectURL(shot.objectUrl);
+        const err = dumpOutcome.reason;
+        setError(err instanceof Error ? err.message : t("ui.captureFailed"));
+        return;
+      }
+      const res = dumpOutcome.value;
       setSnapshot(res);
+      replaceScreenshot(shot);
       setCollapsed({});
       setSelectedKey(res.roots.length > 0 ? "0" : null);
       setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("ui.captureFailed"));
     } finally {
-      setLoading(false);
+      if (seq === captureSeqRef.current) setLoading(false);
     }
-  }, [rpc, maxDepth, onlyVisible, includeComposeUnmerged, t]);
+  }, [rpc, maxDepth, onlyVisible, includeComposeUnmerged, replaceScreenshot, t]);
 
   useEffect(() => {
     void capture();
@@ -313,6 +350,7 @@ export function UiInspectorPanel({ rpc }: { rpc: DroidXRayRpcClient }) {
           center={
             <UiWireframeCanvas
               flatNodes={flatNodes}
+              screenshot={screenshot}
               selectedKey={selectedKey}
               hoveredKey={hoveredKey}
               onSelect={selectAndReveal}

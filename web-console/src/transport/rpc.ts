@@ -6,6 +6,7 @@ import type {
   McpToolsListResult,
   McpTruncatedEnvelope,
   SandboxRoot,
+  UiScreenshotResult,
 } from "./types";
 
 export class RpcClientError extends Error {
@@ -67,6 +68,12 @@ function parseToolError(rawText: string, toolName: string): RpcClientError {
   } catch {
     return new RpcClientError(rawText || `Tool ${toolName} returned an error`);
   }
+}
+
+function parseHeaderInt(raw: string | null, fallback = 0): number {
+  if (!raw) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
 export class DroidXRayRpcClient {
@@ -206,6 +213,69 @@ export class DroidXRayRpcClient {
       );
     }
     return outcome.data as T;
+  }
+
+  async fetchUiScreenshot(
+    maxWidth = 540,
+    quality = 78,
+    signal?: AbortSignal,
+  ): Promise<UiScreenshotResult | null> {
+    const params = new URLSearchParams({
+      maxWidth: String(maxWidth),
+      quality: String(quality),
+    });
+    const url = `${this.baseUrl}/api/v1/ui/screenshot?${params.toString()}`;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const onExternalAbort = () => controller.abort();
+    signal?.addEventListener("abort", onExternalAbort, { once: true });
+
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: this.authHeaders({
+          "Cache-Control": "no-store",
+          Accept: "image/webp,image/*;q=0.8",
+        }),
+        cache: "no-store",
+        signal: controller.signal,
+      });
+
+      if (response.status === 401) {
+        this.onUnauthorized?.();
+        return null;
+      }
+      if (!response.ok) {
+        return null;
+      }
+
+      const blob = await response.blob();
+      if (blob.size <= 0) {
+        return null;
+      }
+
+      const objectUrl = URL.createObjectURL(blob);
+      const screenWidth = parseHeaderInt(response.headers.get("X-DroidXRay-Screen-Width"), 0);
+      const screenHeight = parseHeaderInt(response.headers.get("X-DroidXRay-Screen-Height"), 0);
+      const captureMode = response.headers.get("X-DroidXRay-Capture-Mode")?.trim() || "pixel_copy";
+      const captureMs = parseHeaderInt(response.headers.get("X-DroidXRay-Capture-Ms"), 0);
+
+      return {
+        objectUrl,
+        screenWidth,
+        screenHeight,
+        captureMode,
+        captureMs,
+        byteLength: blob.size,
+        requestedMaxWidth: maxWidth,
+      };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onExternalAbort);
+    }
   }
 
   buildDbDownloadUrl(dbName: string): string {

@@ -1,4 +1,4 @@
-import type { en } from "./locales/en";
+import type { EN_ENTRIES } from "./locales/en";
 
 export type LocaleId = "zh-CN" | "zh-TW" | "en" | "ja" | "ko" | "es" | "fr" | "de";
 
@@ -19,6 +19,9 @@ export const LOCALE_OPTIONS: readonly LocaleOption[] = [
   { id: "de", nativeLabel: "Deutsch", shortLabel: "DE" },
 ] as const;
 
-export type TranslationKey = keyof typeof en;
+type MapTuple<T extends readonly unknown[], V> = { readonly [K in keyof T]: V };
+
+export type TranslationKey = (typeof EN_ENTRIES)[number][0];
 export type TranslationDictionary = Record<TranslationKey, string>;
+export type LocaleTuple = MapTuple<typeof EN_ENTRIES, string>;
 export type TranslationParams = Record<string, string | number>;
