@@ -3,6 +3,7 @@ package io.droidxray.internal.server
 import io.droidxray.internal.console.ConsoleDbDownloadHandler
 import io.droidxray.internal.console.ConsoleFilesHttpHandler
 import io.droidxray.internal.console.ConsoleStaticHandler
+import io.droidxray.internal.console.ConsoleUiScreenshotHandler
 import io.droidxray.internal.mcp.JsonRpcDispatchOutcome
 import io.droidxray.internal.mcp.McpJsonRpcEngine
 import io.droidxray.internal.mcp.McpSessionManager
@@ -27,6 +28,7 @@ internal class HttpRequestRouter(
     private val sseHub: SseEventHub,
     private val filesHandler: ConsoleFilesHttpHandler? = null,
     private val dbDownloadHandler: ConsoleDbDownloadHandler? = null,
+    private val uiScreenshotHandler: ConsoleUiScreenshotHandler? = null,
 ) {
     /**
      * Dispatches [request] and writes the HTTP response to [output].
@@ -47,6 +49,7 @@ internal class HttpRequestRouter(
             PATH_API_FILES_DOWNLOAD -> handleConsoleFilesDownload(request, output)
             PATH_API_FILES_UPLOAD -> handleConsoleFilesUploadFallback(request, output)
             PATH_API_DB_DOWNLOAD -> handleConsoleDbDownload(request, output)
+            PATH_API_UI_SCREENSHOT -> handleConsoleUiScreenshot(request, output)
             else -> {
                 val notFound = HttpResponse.textError(404, "Not Found", "Unknown endpoint '${request.path}'")
                 SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, notFound) }
@@ -89,6 +92,21 @@ internal class HttpRequestRouter(
             return false
         }
         handler.streamDownload(request.queryParams, output)
+        return false
+    }
+
+    private fun handleConsoleUiScreenshot(
+        request: HttpRequest,
+        output: OutputStream,
+    ): Boolean {
+        val response =
+            when {
+                request.method != METHOD_GET -> methodNotAllowed(METHOD_GET)
+                uiScreenshotHandler == null ->
+                    HttpResponse.textError(503, "Service Unavailable", "UI screenshot capture is not configured")
+                else -> uiScreenshotHandler.handle(request)
+            }
+        SafeCatcher.runIsolated { HttpWireCodec.writeResponse(output, response) }
         return false
     }
 
@@ -236,6 +254,7 @@ internal class HttpRequestRouter(
         const val PATH_API_FILES_DOWNLOAD: String = "/api/v1/files/download"
         const val PATH_API_FILES_UPLOAD: String = "/api/v1/files/upload"
         const val PATH_API_DB_DOWNLOAD: String = "/api/v1/db/download"
+        const val PATH_API_UI_SCREENSHOT: String = "/api/v1/ui/screenshot"
 
         const val METHOD_GET: String = "GET"
         const val METHOD_POST: String = "POST"

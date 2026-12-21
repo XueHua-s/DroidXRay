@@ -2,6 +2,7 @@ package io.droidxray.internal.server
 
 import io.droidxray.internal.console.ConsoleDbDownloadHandler
 import io.droidxray.internal.console.ConsoleFilesHttpHandler
+import io.droidxray.internal.console.ConsoleUiScreenshotHandler
 import io.droidxray.internal.mcp.McpJsonRpcEngine
 import io.droidxray.internal.mcp.McpOutputGuard
 import io.droidxray.internal.mcp.McpSessionManager
@@ -50,6 +51,9 @@ internal class McpServerHost(
     private var lastDbDownloadHandler: ConsoleDbDownloadHandler? = null
 
     @Volatile
+    private var lastUiScreenshotHandler: ConsoleUiScreenshotHandler? = null
+
+    @Volatile
     private var authToken: String? = null
 
     @Volatile
@@ -94,18 +98,19 @@ internal class McpServerHost(
         registry: McpToolRegistry,
         filesHandler: ConsoleFilesHttpHandler? = null,
         dbDownloadHandler: ConsoleDbDownloadHandler? = null,
+        uiScreenshotHandler: ConsoleUiScreenshotHandler? = null,
     ): Int =
         synchronized(lifecycleLock) {
             if (isAlive()) {
                 return actualBoundPort
             }
-            startLocked(config, assetSource, registry, filesHandler, dbDownloadHandler)
+            startLocked(config, assetSource, registry, filesHandler, dbDownloadHandler, uiScreenshotHandler)
         }
 
     /**
      * Stops any active listener and rebinds with [config], [assetSource], [registry],
-     * [filesHandler], and [dbDownloadHandler] (defaulting omitted arguments to the last started
-     * values for self-healing).
+     * [filesHandler], [dbDownloadHandler], and [uiScreenshotHandler] (defaulting omitted arguments
+     * to the last started values for self-healing).
      */
     internal fun restart(
         config: McpServerConfig? = null,
@@ -113,6 +118,7 @@ internal class McpServerHost(
         registry: McpToolRegistry? = null,
         filesHandler: ConsoleFilesHttpHandler? = lastFilesHandler,
         dbDownloadHandler: ConsoleDbDownloadHandler? = lastDbDownloadHandler,
+        uiScreenshotHandler: ConsoleUiScreenshotHandler? = lastUiScreenshotHandler,
     ): Int =
         synchronized(lifecycleLock) {
             val preservedToken = authToken
@@ -126,6 +132,7 @@ internal class McpServerHost(
                 registry = resolvedRegistry,
                 filesHandler = filesHandler,
                 dbDownloadHandler = dbDownloadHandler,
+                uiScreenshotHandler = uiScreenshotHandler,
                 preservedToken = preservedToken,
             )
         }
@@ -154,6 +161,7 @@ internal class McpServerHost(
         registry: McpToolRegistry,
         filesHandler: ConsoleFilesHttpHandler?,
         dbDownloadHandler: ConsoleDbDownloadHandler? = null,
+        uiScreenshotHandler: ConsoleUiScreenshotHandler? = null,
         preservedToken: String? = null,
     ): Int {
         activeConfig = config
@@ -161,6 +169,7 @@ internal class McpServerHost(
         lastRegistry = registry
         lastFilesHandler = filesHandler
         lastDbDownloadHandler = dbDownloadHandler
+        lastUiScreenshotHandler = uiScreenshotHandler
 
         val bindAddress = InetAddress.getByName(if (config.allowLanAccess) BIND_ALL_INTERFACES else BIND_LOOPBACK)
         val socket = bindWithFallback(bindAddress, config.candidatePorts()) ?: return UNBOUND_PORT
@@ -199,6 +208,7 @@ internal class McpServerHost(
                 sseHub = sseHub,
                 filesHandler = filesHandler,
                 dbDownloadHandler = dbDownloadHandler,
+                uiScreenshotHandler = uiScreenshotHandler,
             )
         val registrySubscription = registry.addChangeListener { sseHub.broadcastToolsListChanged() }
 
@@ -239,6 +249,7 @@ internal class McpServerHost(
             lastRegistry = null
             lastFilesHandler = null
             lastDbDownloadHandler = null
+            lastUiScreenshotHandler = null
         }
     }
 
