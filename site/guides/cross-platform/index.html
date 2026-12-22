@@ -64,7 +64,7 @@
               {
                 "@type": "HowToStep",
                 "name": "Add DroidXRay Gradle dependencies to your Android module",
-                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.0\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.0\") (and profileImplementation to droidxray-noop in Flutter)."
+                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.1\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.1\") (and profileImplementation to droidxray-noop in Flutter)."
               },
               {
                 "@type": "HowToStep",
@@ -89,7 +89,7 @@
         <a class="brand" href="../../">
           <img src="../../assets/icon.svg" width="28" height="28" alt="DroidXRay logo" />
           <span>DroidXRay</span>
-          <span class="brand-ver">v0.1.0</span>
+          <span class="brand-ver">v0.1.1</span>
         </a>
         <nav class="nav-links" aria-label="Primary">
           <a href="../../">Overview</a>
@@ -190,8 +190,8 @@
         </p>
         <pre><code>// android/app/build.gradle (Groovy)
 dependencies {
-    debugImplementation "io.github.xuehua-s:droidxray:0.1.0"
-    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.0"
+    debugImplementation "io.github.xuehua-s:droidxray:0.1.1"
+    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.1"
 }</code></pre>
         <p>
           Capture and live-mock every JS <code>fetch()</code>, <code>axios</code>, and
@@ -225,9 +225,9 @@ OkHttpClientProvider.setOkHttpClientFactory {
         </p>
         <pre><code>// android/app/build.gradle.kts
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.0")
-    "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.0")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.0")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.1")
+    "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.1")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")
 }</code></pre>
         <p>
           <code>sqflite</code>, <code>FlutterSharedPreferences</code>, Flutter <code>mmkv</code>,
@@ -259,8 +259,8 @@ dependencies {
         </p>
         <pre><code>// composeApp/build.gradle.kts
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.0")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.0")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.1")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")
 }
 
 // androidMain Ktor engine
@@ -289,7 +289,7 @@ claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:1
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <div>DroidXRay v0.1.0 · Apache-2.0 License</div>
+        <div>DroidXRay v0.1.1 · Apache-2.0 License</div>
         <div class="footer-links">
           <a href="../../">Overview</a>
           <a href="../../alternatives/">Alternatives</a>

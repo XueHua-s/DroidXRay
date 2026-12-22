@@ -11,11 +11,11 @@ description: >-
   or Kotlin Multiplatform (KMP) Android builds over ADB.
 license: Apache-2.0
 compatibility: >-
-  Requires a running Android debug build with DroidXRay (io.github.xuehua-s:droidxray:0.1.0)
+  Requires a running Android debug build with DroidXRay (io.github.xuehua-s:droidxray:0.1.1)
   connected via droidxray-mcp-bridge (stdio) or Streamable HTTP (http://127.0.0.1:18080/mcp).
 metadata:
   author: DroidXRay Contributors
-  version: "0.1.0"
+  version: "0.1.1"
   repository: https://github.com/XueHua-s/DroidXRay
   homepage: https://xhblog.top/DroidXRay/
 ---

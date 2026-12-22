@@ -1,6 +1,6 @@
 {
   "name": "droidxray",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "In-process Android debugging plugin for Claude Code: inspect OkHttp traffic & mock APIs live, query Room/SQLite/SQLCipher DBs, edit SP/DataStore/MMKV, inspect merged View + Compose UI trees, and run post-crash forensics.",
   "author": {
     "name": "DroidXRay Contributors",

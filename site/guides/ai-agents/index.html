@@ -64,7 +64,7 @@
               {
                 "@type": "HowToStep",
                 "name": "Install DroidXRay in Android Debug builds",
-                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.0\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.0\") to app/build.gradle.kts and attach DroidXRayOkHttp.interceptor() to OkHttpClient.Builder."
+                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.1\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.1\") to app/build.gradle.kts and attach DroidXRayOkHttp.interceptor() to OkHttpClient.Builder."
               },
               {
                 "@type": "HowToStep",
@@ -94,7 +94,7 @@
         <a class="brand" href="../../">
           <img src="../../assets/icon.svg" width="28" height="28" alt="DroidXRay logo" />
           <span>DroidXRay</span>
-          <span class="brand-ver">v0.1.0</span>
+          <span class="brand-ver">v0.1.1</span>
         </a>
         <nav class="nav-links" aria-label="Primary">
           <a href="../../">Overview</a>
@@ -118,7 +118,7 @@
       <h1>Android Debugging with Claude Code, Cursor, Windsurf, OpenAI Codex &amp; Claude Desktop</h1>
       <p class="lead">
         Connect your AI coding assistant directly to DroidXRay's embedded MCP Streamable HTTP server
-        (<code>http://127.0.0.1:18080/mcp</code>) using <code>droidxray-mcp-bridge@0.1.0</code>
+        (<code>http://127.0.0.1:18080/mcp</code>) using <code>droidxray-mcp-bridge@0.1.1</code>
         (<code>Node.js &gt;= 22.12.0</code>, zero runtime dependencies). The bridge runs
         <code>adb forward</code> automatically and replays MCP <code>initialize</code> after app
         crashes or reinstalls so your AI session never breaks.
@@ -235,7 +235,7 @@ DROIDXRAY_TOKEN="&lt;token-from-logcat&gt;" npx -y droidxray-mcp-bridge --url ht
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <div>DroidXRay v0.1.0 · Apache-2.0 License</div>
+        <div>DroidXRay v0.1.1 · Apache-2.0 License</div>
         <div class="footer-links">
           <a href="../../">Overview</a>
           <a href="../../alternatives/">Alternatives</a>

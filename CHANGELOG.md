@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-23
+
+### Added
+
+- **MCP `InitializeResult.instructions` Workflow Guidance (`:droidxray`)**:
+  - Embedded concise server-level debugging instructions in `McpJsonRpcEngine` (`initialize` response) so Claude Code, Cursor, Windsurf, and Codex automatically orient with `app_get_overview`, inspect failed OkHttp calls (`network_list_recent(onlyErrors=true)` -> `network_get_detail`), inject live mocks, retrieve post-crash forensics (`logs_query_recent(includeLastCrash=true)`), inspect schemas before SQL queries, and inspect merged `View` + Compose hierarchies.
+- **Official MCP Registry, Enriched Package Metadata & Multi-Module JitPack Support**:
+  - Added `"mcpName": "io.github.xuehua-s/droidxray"` to `droidxray-mcp-bridge` (`package.json`), canonical `server.json` (schema `2025-12-11`), `glama.json`, and automated CI/Release version + `mcpName` parity enforcement.
+  - Enriched npm package README/keywords and Maven Central POM descriptions for `:droidxray` and `:droidxray-noop`, and added root `jitpack.yml` with automatic `JITPACK=true` multi-module coordinate mapping.
+- **Installable `droidxray-debug` Agent Skill & Claude Code Plugin Marketplace**:
+  - Added `skills/droidxray-debug/SKILL.md` and `skills/droidxray-debug/references/tool-cheatsheet.md` (`npx skills add XueHua-s/DroidXRay`) covering auth `401` live-mock triage, post-crash forensics, Room/SQLite/SQLCipher safe queries, View + Compose UI verification, and cross-platform playbooks.
+  - Added `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` bundling both the `droidxray-debug` skill and `droidxray-mcp-bridge` MCP server configuration.
+- **GitHub Pages Documentation Site & AI/LLM Indexing Pack (`https://xhblog.top/DroidXRay/`)**:
+  - Launched static GEO documentation site (`site/`, deployed via `.github/workflows/pages.yml`) publishing root `/llms.txt`, `/llms-full.txt`, `/server.json`, JSON-LD structured data, `sitemap.xml`, `robots.txt`, and `context7.json`.
+- **Verified Benchmarks, Cross-Platform Guides & Comparison Docs**:
+  - Added `docs/benchmarks.md` documenting reproducible artifact byte measurements, R8 Release APK zero-footprint DEX deltas, Maven POM purity, and runtime SLO guardrails.
+  - Added bilingual cross-platform Android setup guides (`docs/cross-platform.md` & `docs/cross-platform.zh-CN.md`) for React Native, Expo, Flutter, Kotlin Multiplatform (KMP), and Capacitor, plus competitor comparisons and developer FAQ across READMEs and the docs site.
+
+### Changed
+
+- Updated runtime MCP `serverInfo.version` (`McpJsonRpcEngine` / `McpServerConfig`), `droidxray-mcp-bridge`, Maven coordinates, plugin manifests, and documentation to `0.1.1`.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
@@ -34,5 +56,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Auto-Reconnecting MCP Stdio Bridge CLI (`droidxray-mcp-bridge`)**:
   - Zero-dependency Node.js 22.12+ ESM CLI (`droidxray-bridge.mjs`) bridging `stdio`-only MCP hosts to `/mcp` with automatic `adb forward` refresh, LAN Bearer token forwarding (`--token` / `DROIDXRAY_TOKEN`), and transparent MCP session re-handshake across Android app restarts and crashes.
 
-[Unreleased]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/XueHua-s/DroidXRay/releases/tag/v0.1.0
