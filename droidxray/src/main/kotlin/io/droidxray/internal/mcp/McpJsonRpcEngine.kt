@@ -29,6 +29,7 @@ internal class McpJsonRpcEngine(
     private val outputGuard: McpOutputGuard,
     private val serverName: String = DEFAULT_SERVER_NAME,
     private val serverVersion: String = DEFAULT_SERVER_VERSION,
+    private val serverInstructions: String = DEFAULT_SERVER_INSTRUCTIONS,
 ) {
     internal fun handle(
         rawBody: String,
@@ -200,6 +201,9 @@ internal class McpJsonRpcEngine(
                     put("name", serverName)
                     put("version", serverVersion)
                 }
+                if (serverInstructions.isNotBlank()) {
+                    put("instructions", serverInstructions)
+                }
             }
         return SingleMessageOutcome.Reply(
             envelope = resultEnvelope(idValue, result),
@@ -358,6 +362,19 @@ internal class McpJsonRpcEngine(
         const val JSON_RPC_VERSION: String = "2.0"
         const val DEFAULT_SERVER_NAME: String = "DroidXRay"
         const val DEFAULT_SERVER_VERSION: String = "0.1.0"
+        const val DEFAULT_SERVER_INSTRUCTIONS: String =
+            "DroidXRay in-process Android debugger. " +
+                "Start with app_get_overview for foreground Activity, DB/KV stores, active probes, " +
+                "and crash status. " +
+                "For API/login bugs, call network_list_recent(onlyErrors=true) then " +
+                "network_get_detail(requestId), and network_upsert_mock_rule to mock fixes or errors " +
+                "live without rebuilding. " +
+                "After a crash/restart, call logs_query_recent(includeLastCrash=true) for the fatal " +
+                "stack trace and last 20 logs, plus network_list_recent(onlyErrors=true) for the " +
+                "last 12 failed requests. " +
+                "Use db_inspect_schema before db_execute_query/db_execute_mutation, " +
+                "kv_list_stores_and_keys/kv_mutate_entry for SP/DataStore/MMKV, and " +
+                "ui_dump_hierarchy for View + Compose UI."
 
         const val METHOD_INITIALIZE: String = "initialize"
         const val METHOD_NOTIFICATIONS_INITIALIZED: String = "notifications/initialized"

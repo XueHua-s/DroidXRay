@@ -23,13 +23,19 @@ class McpJsonRpcEngineTest {
             ) as JsonRpcDispatchOutcome.JsonResponse
         assertNotNull(initOutcome.issuedSessionId)
         val initJson = JSONObject(initOutcome.bodyJson)
-        assertEquals("2025-03-26", initJson.getJSONObject("result").getString("protocolVersion"))
+        val initResult = initJson.getJSONObject("result")
+        assertEquals("2025-03-26", initResult.getString("protocolVersion"))
         assertTrue(
-            initJson
-                .getJSONObject("result")
+            initResult
                 .getJSONObject("capabilities")
                 .getJSONObject("tools")
                 .getBoolean("listChanged"),
+        )
+        val instructions = initResult.optString("instructions", "")
+        assertTrue("Expected non-blank MCP initialize instructions", instructions.isNotBlank())
+        assertTrue(
+            "Expected concise instructions (~400-700 chars), got ${instructions.length}",
+            instructions.length in 400..700,
         )
 
         val notifOutcome =
@@ -135,6 +141,41 @@ class McpJsonRpcEngineTest {
         assertEquals(2, replies.length())
         assertEquals(1, replies.getJSONObject(0).getInt("id"))
         assertEquals(2, replies.getJSONObject(1).getInt("id"))
+    }
+
+    @Test
+    fun `initialize exposes workflow instructions covering core debugging tools`() {
+        val engine = McpJsonRpcEngine(McpToolRegistry(), McpSessionManager(), McpOutputGuard())
+
+        val outcome =
+            engine.handle(
+                """{"jsonrpc":"2.0","id":10,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}""",
+                sessionId = null,
+            ) as JsonRpcDispatchOutcome.JsonResponse
+        val result = JSONObject(outcome.bodyJson).getJSONObject("result")
+        val serverInfo = result.getJSONObject("serverInfo")
+        assertEquals(McpJsonRpcEngine.DEFAULT_SERVER_NAME, serverInfo.getString("name"))
+        assertEquals(McpJsonRpcEngine.DEFAULT_SERVER_VERSION, serverInfo.getString("version"))
+
+        val instructions = result.getString("instructions")
+        assertEquals(McpJsonRpcEngine.DEFAULT_SERVER_INSTRUCTIONS, instructions)
+        val expectedToolMentions =
+            listOf(
+                "app_get_overview",
+                "network_list_recent",
+                "network_get_detail",
+                "network_upsert_mock_rule",
+                "logs_query_recent",
+                "db_inspect_schema",
+                "db_execute_query",
+                "db_execute_mutation",
+                "kv_list_stores_and_keys",
+                "kv_mutate_entry",
+                "ui_dump_hierarchy",
+            )
+        for (toolName in expectedToolMentions) {
+            assertTrue("Expected instructions to mention '$toolName'", instructions.contains(toolName))
+        }
     }
 
     private fun assertErrorCode(

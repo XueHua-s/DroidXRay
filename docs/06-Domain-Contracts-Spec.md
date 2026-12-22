@@ -29,6 +29,7 @@
    * 当 `allowLanAccess == true` 且请求来源 `socket.inetAddress.isLoopbackAddress == false` 时，校验 `Authorization: Bearer <token>`（Web 控制台首次打开时弹窗输入 Logcat 打印的 32 位十六进制随机 Bearer Token 并通过该 Header 请求）；针对浏览器原生下载与 `<img>` 资源加载场景，`/api/v1/files/download`、`/api/v1/db/download` 与 `/api/v1/ui/screenshot` 除 `Authorization: Bearer <token>` 外同时支持 `?token=<token>` 查询参数鉴权；不匹配立即返回 `401 Unauthorized`。
 3. **MCP 协议协商与 Session 头**：
    * `initialize` 请求：服务端兼容客户端声明的 `"2025-03-26"`、`"2024-11-05"` 及后续兼容版本，生成唯一 `Mcp-Session-Id` 置于 HTTP 响应头返回；后续请求若携带该 Header 则关联会话，若未携带（无状态简化客户端）同样兼容放行，最大化各类 AI 客户端兼容性。
+   * `initialize` 响应体：在返回 `protocolVersion`、`capabilities.tools.listChanged` 与 `serverInfo` 的同时，按 MCP `2025-03-26` 规范附带精简的 `instructions` 字符串字段（约 `400–700` 字符），引导接入的 AI 编程助手先调用 `app_get_overview`，再按故障域使用网络抓包/实时 Mock、崩溃后现场取证、先查 Schema 再读写 SQLite、KV 与 UI 语义树工具。
 
 ---
 

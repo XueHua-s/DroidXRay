@@ -1,0 +1,39 @@
+# Smithery configuration file: https://smithery.ai/docs/config#smitheryyaml
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      url:
+        type: string
+        default: "http://127.0.0.1:18080/mcp"
+        description: "DroidXRay MCP Streamable HTTP endpoint forwarded from Android via adb."
+      serial:
+        type: string
+        description: "Optional Android device serial passed to adb -s when multiple devices are connected."
+      token:
+        type: string
+        description: "Optional Bearer token for LAN sessions when allowLanAccess = true."
+  commandFunction: |-
+    (config = {}) => {
+      const args = [
+        "-y",
+        "droidxray-mcp-bridge",
+        "--url",
+        config.url || "http://127.0.0.1:18080/mcp"
+      ];
+      if (config.serial) {
+        args.push("--serial", config.serial);
+      }
+      const env = {};
+      if (config.token) {
+        env.DROIDXRAY_TOKEN = config.token;
+      }
+      return {
+        command: "npx",
+        args,
+        ...(Object.keys(env).length > 0 ? { env } : {})
+      };
+    }
+  exampleConfig:
+    url: "http://127.0.0.1:18080/mcp"

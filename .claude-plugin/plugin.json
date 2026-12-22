@@ -1,0 +1,31 @@
+{
+  "name": "droidxray",
+  "version": "0.1.0",
+  "description": "In-process Android debugging plugin for Claude Code: inspect OkHttp traffic & mock APIs live, query Room/SQLite/SQLCipher DBs, edit SP/DataStore/MMKV, inspect merged View + Compose UI trees, and run post-crash forensics.",
+  "author": {
+    "name": "DroidXRay Contributors",
+    "url": "https://github.com/XueHua-s/DroidXRay"
+  },
+  "homepage": "https://xuehua-s.github.io/DroidXRay/",
+  "repository": "https://github.com/XueHua-s/DroidXRay",
+  "license": "Apache-2.0",
+  "keywords": [
+    "android",
+    "mcp",
+    "debugging",
+    "okhttp",
+    "sqlite",
+    "room",
+    "datastore",
+    "mmkv",
+    "jetpack-compose",
+    "droidxray"
+  ],
+  "skills": "./skills/droidxray-debug",
+  "mcpServers": {
+    "droidxray": {
+      "command": "npx",
+      "args": ["-y", "droidxray-mcp-bridge", "--url", "http://127.0.0.1:18080/mcp"]
+    }
+  }
+}

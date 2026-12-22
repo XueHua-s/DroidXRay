@@ -1,0 +1,46 @@
+{
+  "name": "droidxray-marketplace",
+  "owner": {
+    "name": "XueHua-s",
+    "url": "https://github.com/XueHua-s/DroidXRay"
+  },
+  "metadata": {
+    "description": "Official Claude Code plugin marketplace for DroidXRay in-process Android debugging.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "droidxray",
+      "source": "./",
+      "description": "In-process Android debugging plugin bundling the droidxray-debug Agent Skill and droidxray-mcp-bridge stdio MCP server.",
+      "version": "0.1.0",
+      "author": {
+        "name": "DroidXRay Contributors",
+        "url": "https://github.com/XueHua-s/DroidXRay"
+      },
+      "homepage": "https://xuehua-s.github.io/DroidXRay/",
+      "repository": "https://github.com/XueHua-s/DroidXRay",
+      "license": "Apache-2.0",
+      "keywords": [
+        "android",
+        "mcp",
+        "debugging",
+        "okhttp",
+        "sqlite",
+        "room",
+        "datastore",
+        "mmkv",
+        "jetpack-compose",
+        "droidxray"
+      ],
+      "category": "development",
+      "skills": ["./skills/droidxray-debug"],
+      "mcpServers": {
+        "droidxray": {
+          "command": "npx",
+          "args": ["-y", "droidxray-mcp-bridge", "--url", "http://127.0.0.1:18080/mcp"]
+        }
+      }
+    }
+  ]
+}
