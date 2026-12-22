@@ -96,15 +96,29 @@ jobs:
         run: |
           set -euo pipefail
           GRADLE_VERSION="$(awk -F= '$1 == "VERSION_NAME" { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit }' gradle.properties)"
-          NPM_VERSION="$(node -p 'JSON.parse(require("node:fs").readFileSync("tools/mcp-stdio-bridge/package.json", "utf8")).version.trim()')"
+          NPM_VERSION="$(jq -r '.version // empty' tools/mcp-stdio-bridge/package.json)"
+          NPM_MCP_NAME="$(jq -r '.mcpName // empty' tools/mcp-stdio-bridge/package.json)"
+          SERVER_NAME="$(jq -r '.name // empty' server.json)"
+          SERVER_VERSION="$(jq -r '.version // empty' server.json)"
+          SERVER_PKG_VERSION="$(jq -r '.packages[0].version // empty' server.json)"
 
-          if [ -z "$GRADLE_VERSION" ] || [ -z "$NPM_VERSION" ]; then
-            echo "Missing VERSION_NAME in gradle.properties or version in tools/mcp-stdio-bridge/package.json" >&2
+          if [ -z "$GRADLE_VERSION" ] || [ -z "$NPM_VERSION" ] || [ -z "$SERVER_VERSION" ] || [ -z "$SERVER_PKG_VERSION" ]; then
+            echo "Missing version field in gradle.properties, tools/mcp-stdio-bridge/package.json, or server.json" >&2
             exit 1
           fi
 
           if [ "$GRADLE_VERSION" != "$NPM_VERSION" ]; then
             echo "Version mismatch: gradle.properties VERSION_NAME=$GRADLE_VERSION vs package.json version=$NPM_VERSION" >&2
+            exit 1
+          fi
+
+          if [ "$SERVER_VERSION" != "$GRADLE_VERSION" ] || [ "$SERVER_PKG_VERSION" != "$GRADLE_VERSION" ]; then
+            echo "Version mismatch: server.json version=$SERVER_VERSION / packages[0].version=$SERVER_PKG_VERSION vs gradle.properties VERSION_NAME=$GRADLE_VERSION" >&2
+            exit 1
+          fi
+
+          if [ -z "$NPM_MCP_NAME" ] || [ -z "$SERVER_NAME" ] || [ "$NPM_MCP_NAME" != "$SERVER_NAME" ]; then
+            echo "MCP name mismatch: tools/mcp-stdio-bridge/package.json mcpName=$NPM_MCP_NAME vs server.json name=$SERVER_NAME" >&2
             exit 1
           fi
 
@@ -263,6 +277,7 @@ jobs:
           tar -xzf "$OUT_DIR/$NPM_TARBALL" -C "$SMOKE_DIR"
           jq -e --arg v "$VERSION" '
             .name == "droidxray-mcp-bridge" and
+            .mcpName == "io.github.xuehua-s/droidxray" and
             .version == $v and
             .dependencies == null and
             .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}
@@ -519,6 +534,7 @@ jobs:
 
           tar -xOzf "$TARBALL" package/package.json | jq -e --arg v "$VERSION" '
             .name == "droidxray-mcp-bridge" and
+            .mcpName == "io.github.xuehua-s/droidxray" and
             .version == $v and
             .dependencies == null and
             .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}

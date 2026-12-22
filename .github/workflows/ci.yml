@@ -51,7 +51,7 @@ jobs:
       - name: Run web & tooling checks
         run: pnpm check
 
-      - name: Pack droidxray-mcp-bridge & verify 3-way version lockstep
+      - name: Pack droidxray-mcp-bridge & verify version/manifest lockstep
         run: |
           set -euo pipefail
           PACK_DIR="$RUNNER_TEMP/bridge-pack"
@@ -61,9 +61,24 @@ jobs:
           mkdir -p "$PACK_DIR"
 
           GRADLE_VERSION="$(awk -F= '$1 == "VERSION_NAME" { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit }' gradle.properties)"
-          EXPECTED_VERSION="$(node -p 'JSON.parse(require("node:fs").readFileSync("tools/mcp-stdio-bridge/package.json", "utf8")).version.trim()')"
+          EXPECTED_VERSION="$(jq -r '.version // empty' tools/mcp-stdio-bridge/package.json)"
+          NPM_MCP_NAME="$(jq -r '.mcpName // empty' tools/mcp-stdio-bridge/package.json)"
+          SERVER_NAME="$(jq -r '.name // empty' server.json)"
+          SERVER_VERSION="$(jq -r '.version // empty' server.json)"
+          SERVER_PKG_VERSION="$(jq -r '.packages[0].version // empty' server.json)"
+
           if [ -z "$GRADLE_VERSION" ] || [ "$GRADLE_VERSION" != "$EXPECTED_VERSION" ]; then
             echo "Version mismatch: gradle.properties VERSION_NAME ($GRADLE_VERSION) != tools/mcp-stdio-bridge/package.json ($EXPECTED_VERSION)" >&2
+            exit 1
+          fi
+
+          if [ "$SERVER_VERSION" != "$GRADLE_VERSION" ] || [ "$SERVER_PKG_VERSION" != "$GRADLE_VERSION" ]; then
+            echo "Version mismatch: server.json version ($SERVER_VERSION) / packages[0].version ($SERVER_PKG_VERSION) != gradle.properties VERSION_NAME ($GRADLE_VERSION)" >&2
+            exit 1
+          fi
+
+          if [ -z "$NPM_MCP_NAME" ] || [ -z "$SERVER_NAME" ] || [ "$NPM_MCP_NAME" != "$SERVER_NAME" ]; then
+            echo "MCP name mismatch: tools/mcp-stdio-bridge/package.json mcpName ($NPM_MCP_NAME) != server.json name ($SERVER_NAME)" >&2
             exit 1
           fi
 
@@ -75,8 +90,10 @@ jobs:
           test -f "$SMOKE_DIR/package/LICENSE"
           test -x "$SMOKE_DIR/package/dist/droidxray-bridge.mjs"
 
-          jq -e --arg v "$EXPECTED_VERSION" '
+          jq -e --arg v "$EXPECTED_VERSION" --arg mcp "$SERVER_NAME" '
             .name == "droidxray-mcp-bridge" and
+            .mcpName == $mcp and
+            .mcpName == "io.github.xuehua-s/droidxray" and
             .version == $v and
             .dependencies == null and
             .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}

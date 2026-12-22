@@ -207,11 +207,14 @@ class DroidXRayMavenPublishPlugin : Plugin<Project> {
             when (artifactId) {
                 "droidxray-noop" ->
                     "DroidXRay No-Op" to
-                        "Zero-footprint no-op stub mirroring the DroidXRay public API for Android release builds."
+                        "Zero-footprint < 2 KB release stub mirroring the DroidXRay public API for " +
+                        "Android release builds (zero sockets, threads, I/O, or permissions)."
 
                 else ->
                     "DroidXRay" to
-                        "In-process MCP Streamable HTTP server and single-file Web inspector for Android debug builds."
+                        "In-process Android debug runtime embedding a Claude Code & Cursor MCP server " +
+                        "and single-file Web inspector: OkHttp live mocking, SQLite/Room/SQLCipher, " +
+                        "SharedPreferences/DataStore/MMKV, and Jetpack Compose UI inspector."
             }
 
         pom {

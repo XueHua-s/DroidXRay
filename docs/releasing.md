@@ -1,6 +1,6 @@
 # Releasing DroidXRay
 
-This runbook documents how maintainers verify, tag, and publish **DroidXRay** across its three public distribution channels while keeping development workspaces and sample apps strictly private.
+This runbook documents how maintainers verify, tag, and publish **DroidXRay** across its public distribution channels while keeping development workspaces and sample apps strictly private.
 
 ---
 
@@ -11,6 +11,7 @@ This runbook documents how maintainers verify, tag, and publish **DroidXRay** ac
 | `io.github.xuehua-s:droidxray` / `com.github.XueHua-s.DroidXRay:droidxray` | **Maven Central** + **JitPack** + **GitHub Releases** | Android Debug runtime AAR (`<= 350 KB`) embedding the MCP Streamable HTTP server (`/mcp`) and single-file Web Console (`index.html.gzip <= 180 KB`). |
 | `io.github.xuehua-s:droidxray-noop` / `com.github.XueHua-s.DroidXRay:droidxray-noop` | **Maven Central** + **JitPack** + **GitHub Releases** | Zero-footprint Android Release stub AAR (`< 2 KB` R8 DEX delta, 100% byte-identical `.api` surface, zero permissions/components). |
 | `droidxray-mcp-bridge` | **npm Registry** + **GitHub Releases** | Zero-dependency Node.js (`>= 22.12.0`) ESM CLI (`~23 KB`) bridging MCP `stdio` to DroidXRay's Streamable HTTP endpoint. |
+| `io.github.xuehua-s/droidxray` ([`server.json`](../server.json)) | **Official MCP Registry** | Canonical MCP server metadata linking `droidxray-mcp-bridge` (`mcpName`) to the Official Model Context Protocol Registry (`registry.modelcontextprotocol.io`). |
 
 ### Why publish `droidxray-mcp-bridge` to npm while `:droidxray` ships via Maven Central?
 
@@ -44,7 +45,7 @@ POM_SCM_URL=https://github.com/XueHua-s/DroidXRay
 > - **Option 1 — Personal GitHub Account Namespace (`POM_GROUP_ID=io.github.xuehua-s`, current default, zero org setup)**: Because this repository lives at **`github.com/XueHua-s/DroidXRay`**, Sonatype Central Portal automatically grants **`io.github.xuehua-s`** upon personal GitHub account verification.
 > - **Option 2 — Branded Organization Namespace (`POM_GROUP_ID=io.github.droidxray`)**: If you later create a **`github.com/droidxray`** GitHub organization and verify it in Central Portal (`https://central.sonatype.com/publishing/namespaces`), update `POM_GROUP_ID=io.github.droidxray` in [`gradle.properties`](../gradle.properties).
 > - **Top-level unscoped npm package**: `droidxray-mcp-bridge` is published as an unscoped top-level npm package, requiring no npm organization and remaining stable even if the GitHub repository is later transferred to an organization.
-> - **Future organization transfer checklist**: If `XueHua-s/DroidXRay` is later transferred to `droidxray/DroidXRay`, update [`gradle.properties`](../gradle.properties) (`POM_URL`, `POM_SCM_URL`), [`DroidXRayMavenPublishPlugin.kt`](../build-logic/convention/src/main/kotlin/io/droidxray/buildlogic/DroidXRayMavenPublishPlugin.kt) (`DEFAULT_PROJECT_URL`), [`tools/mcp-stdio-bridge/package.json`](../tools/mcp-stdio-bridge/package.json) (`homepage`, `repository`, `bugs`), repository variable `CANONICAL_REPOSITORY` (or the default slug in [`.github/workflows/release.yml`](../.github/workflows/release.yml)), npm Trusted Publisher settings, and documentation links **before** pushing the next release tag so immutable Maven POMs and npm provenance attestations record the canonical slug.
+> - **Future organization transfer checklist**: If `XueHua-s/DroidXRay` is later transferred to `droidxray/DroidXRay`, update [`gradle.properties`](../gradle.properties) (`POM_URL`, `POM_SCM_URL`), [`DroidXRayMavenPublishPlugin.kt`](../build-logic/convention/src/main/kotlin/io/droidxray/buildlogic/DroidXRayMavenPublishPlugin.kt) (`DEFAULT_PROJECT_URL`), [`tools/mcp-stdio-bridge/package.json`](../tools/mcp-stdio-bridge/package.json) (`mcpName`, `homepage`, `repository`, `bugs`), [`server.json`](../server.json) (`name`, `websiteUrl`, `repository`, `icons`), repository variable `CANONICAL_REPOSITORY` (or the default slug in [`.github/workflows/release.yml`](../.github/workflows/release.yml)), npm Trusted Publisher settings, and documentation links **before** pushing the next release tag so immutable Maven POMs, Official MCP Registry records, and npm provenance attestations record the canonical slug.
 
 ---
 
@@ -57,10 +58,11 @@ Never push a `v*` tag or publish artifacts without passing every gate against th
 For target version `X.Y.Z` (or prerelease `X.Y.Z-alpha.1` / `X.Y.Z-beta.1` / `X.Y.Z-rc.1`):
 
 1. **[`gradle.properties`](../gradle.properties)** — update `VERSION_NAME=X.Y.Z`.
-2. **[`tools/mcp-stdio-bridge/package.json`](../tools/mcp-stdio-bridge/package.json)** — update `"version": "X.Y.Z"`.
+2. **[`tools/mcp-stdio-bridge/package.json`](../tools/mcp-stdio-bridge/package.json)** — update `"version": "X.Y.Z"` and keep `"mcpName": "io.github.xuehua-s/droidxray"` aligned with [`server.json`](../server.json).
 3. **[`tools/mcp-stdio-bridge/src/config.ts`](../tools/mcp-stdio-bridge/src/config.ts)** — update `BRIDGE_VERSION = "X.Y.Z"` (both `ci.yml` and `release.yml` enforce `droidxray-bridge --version == package.json:version == gradle.properties:VERSION_NAME`, plus `== git tag` on tag pushes).
-4. **`CHANGELOG.md`** — move `[Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD` (the release workflow extracts this exact section for the GitHub Release body).
-5. **`README.md` & `README.zh-CN.md`** — update quickstart version coordinates on stable releases.
+4. **[`server.json`](../server.json)** — update top-level `"version": "X.Y.Z"`, `"packages"[0].version: "X.Y.Z"`, and `_meta["io.modelcontextprotocol.registry/publisher-provided"].androidArtifacts` coordinates (`io.github.xuehua-s:droidxray:X.Y.Z` / `droidxray-noop:X.Y.Z`), keeping `"name"` equal to `package.json` `"mcpName"` and `"description"` `<= 100` characters (enforced in both `ci.yml` and `release.yml`).
+5. **`CHANGELOG.md`** — move `[Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD` (the release workflow extracts this exact section for the GitHub Release body).
+6. **`README.md`, `README.zh-CN.md` & `tools/mcp-stdio-bridge/README.md`** — update quickstart version coordinates on stable releases.
 
 ### Step 2: Run full offline verification (no credentials required)
 
@@ -71,7 +73,7 @@ pnpm install --frozen-lockfile
 # 2. Biome lint, TypeScript typecheck, Vite single-file build, and stdio-bridge tests
 pnpm check
 
-# 3. Inspect the exact npm tarball contents & size (~12.6 KB packed, zero runtime dependencies)
+# 3. Inspect the exact npm tarball contents & size (~16 KB packed, zero runtime dependencies)
 (cd tools/mcp-stdio-bridge && npm pack --dry-run)
 
 # 4. Enforce <= 500 LOC atomic file ceiling across all business source files
@@ -108,7 +110,7 @@ Pushing `vX.Y.Z` on the canonical repository (`!github.event.repository.fork` an
 1. **`verify-and-build` (`contents: read`)**:
    - Evaluates fork, `dry_run`, npm, and PGP signing gates (`should_publish`, `maven_signed`, `npm_publish_enabled`).
    - **Fail-closed PGP signing protection (`REQUIRE_MAVEN_SIGNING`)**: On non-dry-run `v*` tag pushes (`should_publish == 'true'`), `MAVEN_GPG_PRIVATE_KEY` is **required by default** (`vars.REQUIRE_MAVEN_SIGNING != 'false'`) so immutable GitHub Releases and npm versions are never published alongside an unsigned Maven Central bundle. Setting repository variable `REQUIRE_MAVEN_SIGNING=false` explicitly permits an unsigned GitHub/npm-only tag release (`maven_signed=false`) while emitting prominent warnings in the job summary and GitHub Release notes.
-   - Verifies `vX.Y.Z` matches `gradle.properties` (`VERSION_NAME`), `tools/mcp-stdio-bridge/package.json` (`version`), and `droidxray-bridge.mjs --version`.
+   - Verifies `vX.Y.Z` matches `gradle.properties` (`VERSION_NAME`), `tools/mcp-stdio-bridge/package.json` (`version`), `server.json` (`version` and `packages[0].version`), and `droidxray-bridge.mjs --version`, plus `package.json:mcpName == server.json:name`.
    - Cleans `build/maven-staging`, runs `check_file_lines.py`, `pnpm check`, and `./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity --no-daemon`.
    - Asserts every required Maven Central file (`.aar`, `.pom`, `-sources.jar`, `-javadoc.jar`, `.module`) plus `.md5` and `.sha1` sidecars (and all 10 detached `.asc` PGP signatures when `maven_signed=true`) for both `droidxray` and `droidxray-noop`.
    - Exercises the bridge test suite and an isolated offline consumer install of `droidxray-mcp-bridge-<ver>.tgz` on **Node.js 22** (`engines.node: ">=22.12.0"` minimum supported major).
@@ -185,20 +187,43 @@ When `MAVEN_GPG_PRIVATE_KEY` is configured (`maven_signed=true`), `maven-central
 
 ---
 
-## 7. Post-Release Readback & Recovery Rules
+## 7. Official MCP Registry Publishing (`server.json`)
+
+Publish the **[Official Model Context Protocol Registry](https://registry.modelcontextprotocol.io/)** entry **after** `droidxray-mcp-bridge@<ver>` is live on npm (Section 5). The registry verifies npm package ownership by fetching `tools/mcp-stdio-bridge/package.json` from `registry.npmjs.org` and confirming its top-level `"mcpName"` (`io.github.xuehua-s/droidxray`) matches [`server.json`](../server.json) `"name"`.
+
+1. Install the official **`mcp-publisher`** CLI (see [modelcontextprotocol/registry](https://github.com/modelcontextprotocol/registry) or `brew install mcp-publisher`).
+2. Authenticate, validate [`server.json`](../server.json) against schema `2025-12-11`, and publish from the repository root:
+
+```bash
+# 1. Authenticate with GitHub (verifies ownership of io.github.xuehua-s/*)
+mcp-publisher login github
+
+# 2. Validate server.json schema, description length (<= 100 chars), and package fields
+mcp-publisher validate server.json
+
+# 3. Publish after droidxray-mcp-bridge@<ver> is available on npm
+mcp-publisher publish
+```
+
+---
+
+## 8. Post-Release Readback & Recovery Rules
 
 A green CI run is not completion proof until published coordinates are read back from public registries:
 
 ```bash
-# 1. Verify npm registry integrity & npx execution
-npm view droidxray-mcp-bridge@0.1.0 version dist.integrity
+# 1. Verify npm registry integrity, mcpName, & npx execution
+npm view droidxray-mcp-bridge@0.1.0 version mcpName dist.integrity
 npx -y droidxray-mcp-bridge@0.1.0 --version
 
-# 2. Verify Maven Central sync (typically 10–30 minutes after Central Portal publish)
+# 2. Verify Official MCP Registry indexing
+curl -fsS "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.xuehua-s/droidxray" | jq '.servers[] | {name: .server.name, version: .server.version}'
+
+# 3. Verify Maven Central sync (typically 10–30 minutes after Central Portal publish)
 curl -fsSI https://repo1.maven.org/maven2/io/github/xuehua-s/droidxray/0.1.0/droidxray-0.1.0.pom
 curl -fsSI https://repo1.maven.org/maven2/io/github/xuehua-s/droidxray-noop/0.1.0/droidxray-noop-0.1.0.pom
 
-# 3. Verify JitPack multi-module build (configured via root jitpack.yml with OpenJDK 21 + Node 22 + pnpm)
+# 4. Verify JitPack multi-module build (configured via root jitpack.yml with OpenJDK 21 + Node 22 + pnpm)
 curl -fsSI https://jitpack.io/com/github/XueHua-s/DroidXRay/droidxray/v0.1.0/droidxray-v0.1.0.pom
 curl -fsSI https://jitpack.io/com/github/XueHua-s/DroidXRay/droidxray-noop/v0.1.0/droidxray-noop-v0.1.0.pom
 ```
