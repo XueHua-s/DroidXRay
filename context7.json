@@ -1,0 +1,44 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "DroidXRay",
+  "description": "In-process Android Debug MCP server (14 tools) and 113 KB browser inspector for OkHttp live mocking, SQLite/Room/SQLCipher, SharedPreferences/DataStore/MMKV, and View/Compose UI with < 2 KB Release DEX stub.",
+  "branch": "main",
+  "folders": [],
+  "excludeFolders": [
+    "sample-app",
+    "sample-barebone",
+    "build-logic",
+    "web-console",
+    "droidxray/src/test",
+    "droidxray/src/main",
+    "droidxray-noop",
+    ".agents",
+    ".claude",
+    ".claude-plugin",
+    ".github",
+    "config",
+    "gradle",
+    "site",
+    "tools/mcp-stdio-bridge/src",
+    "tools/mcp-stdio-bridge/test",
+    "tools/mcp-stdio-bridge/scripts"
+  ],
+  "excludeFiles": [
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "AGENTS.md",
+    "CLAUDE.md"
+  ],
+  "rules": [
+    "Use Maven coordinates io.github.xuehua-s:droidxray:0.1.0 for debugImplementation and io.github.xuehua-s:droidxray-noop:0.1.0 for releaseImplementation (Android API 23+, Kotlin 2.0+).",
+    "Attach DroidXRayOkHttp.interceptor() to OkHttpClient.Builder for network capture and live runtime API mocking; droidxray-noop compiles it to a pass-through no-op in Release builds.",
+    "Keep optional integrations on their isolated facades: DroidXRayOkHttp, DroidXRayDataStore, and DroidXRaySqlite — never pass OkHttp, DataStore, or SQLite types to DroidXRay.",
+    "Connect AI coding agents via npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp (Node.js >= 22.12.0) for automatic adb forward and crash-surviving MCP session recovery.",
+    "Start AI debugging with app_get_overview, call network_list_recent(onlyErrors=true) before network_get_detail, inspect db_inspect_schema before SQL queries, and remove temporary mocks with network_remove_mock_rules.",
+    "In Flutter projects, map both profileImplementation and releaseImplementation to io.github.xuehua-s:droidxray-noop:0.1.0 so profile builds stay uninstrumented.",
+    "DroidXRay binds 127.0.0.1 by default with Host/Origin DNS-rebinding checks; opt-in allowLanAccess = true enforces an ephemeral 128-bit Bearer token logged under tag DroidXRay."
+  ]
+}

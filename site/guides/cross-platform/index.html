@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>React Native, Expo, Flutter, KMP &amp; Capacitor Android Debugging — DroidXRay</title>
+    <meta
+      name="description"
+      content="Debug React Native, Expo, Flutter, Kotlin Multiplatform (KMP), and Capacitor Android apps with DroidXRay MCP and browser workbench. Verified capability matrix and copy-paste Gradle &amp; OkHttp recipes."
+    />
+    <link rel="canonical" href="https://xuehua-s.github.io/DroidXRay/guides/cross-platform/" />
+    <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+    <meta property="og:site_name" content="DroidXRay" />
+    <meta
+      property="og:title"
+      content="React Native, Expo, Flutter, KMP &amp; Capacitor Android Debugging — DroidXRay"
+    />
+    <meta
+      property="og:description"
+      content="Capability matrix and 60-second Android setup recipes for React Native OkHttpClientProvider mocking, Flutter sqflite &amp; MethodChannel bridging, KMP Ktor/Compose Multiplatform, and Capacitor."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://xuehua-s.github.io/DroidXRay/guides/cross-platform/" />
+    <meta property="og:image" content="https://xuehua-s.github.io/DroidXRay/assets/og-card.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="React Native, Expo, Flutter, KMP &amp; Capacitor Android Debugging"
+    />
+    <meta
+      name="twitter:description"
+      content="Copy-paste DroidXRay Android debugging recipes for React Native, Expo, Flutter, Kotlin Multiplatform (KMP), and Capacitor with < 2 KB Release DEX."
+    />
+    <meta name="twitter:image" content="https://xuehua-s.github.io/DroidXRay/assets/og-card.png" />
+    <link rel="stylesheet" href="../../styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "DroidXRay",
+                "item": "https://xuehua-s.github.io/DroidXRay/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Cross-Platform Guide",
+                "item": "https://xuehua-s.github.io/DroidXRay/guides/cross-platform/"
+              }
+            ]
+          },
+          {
+            "@type": "HowTo",
+            "name": "Debug React Native, Expo, Flutter, KMP, and Capacitor Apps on Android with DroidXRay",
+            "description": "Integrate DroidXRay into cross-platform Android builds so Claude Code, Cursor, and your browser can inspect local SQLite, KV stores, files, logs, live screen, and network traffic.",
+            "step": [
+              {
+                "@type": "HowToStep",
+                "name": "Add DroidXRay Gradle dependencies to your Android module",
+                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.0\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.0\") (and profileImplementation to droidxray-noop in Flutter)."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Attach framework network or custom state hooks",
+                "text": "In React Native/Expo, call OkHttpClientProvider.setOkHttpClientFactory in MainApplication.onCreate() to capture and live-mock all JS fetch/axios requests. In KMP, add DroidXRayOkHttp.interceptor() to Ktor's OkHttp engine. In Flutter, optionally expose Dart/Dio state via DroidXRay.registerCustomTool and MethodChannel."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Connect your browser or MCP client",
+                "text": "Run adb forward tcp:18080 tcp:18080 to open http://localhost:18080, or run claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp."
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div class="beam-bar"></div>
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../">
+          <img src="../../assets/icon.svg" width="28" height="28" alt="DroidXRay logo" />
+          <span>DroidXRay</span>
+          <span class="brand-ver">v0.1.0</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="../../">Overview</a>
+          <a href="../../alternatives/">Alternatives</a>
+          <a href="../ai-agents/">AI Agents</a>
+          <a href="./" aria-current="page">Cross-Platform</a>
+          <a href="../../benchmarks/">Benchmarks</a>
+          <a href="../../llms.txt">llms.txt</a>
+          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="../../">DroidXRay</a>
+        <span>/</span>
+        <span>Cross-Platform Android Guide</span>
+      </nav>
+
+      <h1>React Native, Expo, Flutter, KMP &amp; Capacitor Android Debugging</h1>
+      <p class="lead">
+        Cross-platform Android apps still run inside standard Android processes using Android SQLite
+        files, <code>SharedPreferences</code>, MMKV, sandbox directories, <code>OkHttp</code>, and a
+        live rendering surface. Add DroidXRay to your <code>android/</code> folder for instant
+        browser and MCP visibility with <strong>&lt; 2 KB Release DEX</strong>.
+      </p>
+
+      <section id="capability-matrix">
+        <h2>At-a-Glance Capability Matrix</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>React Native (0.73+ / Fabric) &amp; Expo</th>
+                <th>Flutter (3.22+)</th>
+                <th>Kotlin Multiplatform (KMP / CMP)</th>
+                <th>Capacitor / Hybrid WebView</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>SQLite &amp; 1-Click <code>.db</code> Export</strong></td>
+                <td>Auto: <code>AsyncStorage</code> (<code>RKStorage</code>), WatermelonDB, <code>quick-sqlite</code>, <code>op-sqlite</code> (<code>expo-sqlite</code> in Sandbox Files or pass <code>databases</code> dir)</td>
+                <td>Auto: <code>sqflite</code> (1-line <code>getDatabasesPath()</code> option for <code>drift</code>)</td>
+                <td>Auto: Room KMP, SQLDelight (<code>AndroidSqliteDriver</code>)</td>
+                <td>Auto: <code>@capacitor-community/sqlite</code> (<code>&lt;name&gt;SQLite.db</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Key-Value (<code>SP</code> / DataStore / MMKV)</strong></td>
+                <td>Auto <code>SP</code>; 1-line debug init for <code>react-native-mmkv</code> v4</td>
+                <td>Auto <code>FlutterSharedPreferences</code> &amp; <code>mmkv</code> plugin</td>
+                <td>Auto <code>multiplatform-settings</code> &amp; MMKV; 1-line DataStore</td>
+                <td>Auto <code>@capacitor/preferences</code> (<code>CapacitorStorage</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Sandbox Files</strong></td>
+                <td>Auto (<code>expo-file-system</code>, <code>react-native-fs</code>)</td>
+                <td>Auto (<code>path_provider</code> Support / Temp / External)</td>
+                <td>Auto</td>
+                <td>Auto (<code>@capacitor/filesystem</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Network &amp; Live Mock</strong></td>
+                <td><strong>4-line <code>OkHttpClientProvider</code> hook</strong> captures &amp; mocks all JS <code>fetch</code> / <code>axios</code> / <code>XHR</code></td>
+                <td>Dart <code>http</code>/<code>dio</code> uses Dart VM sockets; expose via <code>MethodChannel</code> custom tool</td>
+                <td><strong>1-line Ktor <code>OkHttp</code> interceptor</strong> captures &amp; mocks all Ktor calls</td>
+                <td>WebView JS uses Chromium stack; native <code>OkHttp</code> plugins work</td>
+              </tr>
+              <tr>
+                <td><strong>Live Screen &amp; UI Tree</strong></td>
+                <td>Live screen + Paper/Fabric View tree (<code>testID</code> &rarr; <code>testTag</code>)</td>
+                <td>Live <code>FlutterSurfaceView</code> screen; tree sees outer <code>FlutterView</code> + <code>PlatformView</code>s</td>
+                <td>Live screen + <strong>100% native Compose Multiplatform</strong> tree</td>
+                <td>Live WebView screen; pair with <code>chrome://inspect</code> for DOM</td>
+              </tr>
+              <tr>
+                <td><strong>Logs &amp; Custom AI Tools</strong></td>
+                <td>Auto (<code>ReactNativeJS</code> + native crashes) + custom tools</td>
+                <td>Auto (<code>flutter</code> print logs + JNI crashes) + <code>MethodChannel</code> tool</td>
+                <td>Auto + <code>registerCustomTool</code></td>
+                <td>Auto (Chromium <code>[INFO:CONSOLE]</code>) + custom tools</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="react-native">
+        <h2>1. React Native (0.73+ / New Arch) &amp; Expo</h2>
+        <p>
+          <strong>Kotlin 2.0+ check:</strong> React Native <code>0.77+</code> and Expo SDK
+          <code>53+</code> already ship Kotlin <code>2.0.21+</code>. On RN <code>0.73–0.76</code>,
+          set <code>kotlinVersion = "2.0.21"</code> in <code>android/build.gradle</code>; on Expo
+          SDK <code>52</code>, set <code>android.kotlinVersion=2.0.21</code> in
+          <code>android/gradle.properties</code>.
+        </p>
+        <pre><code>// android/app/build.gradle (Groovy)
+dependencies {
+    debugImplementation "io.github.xuehua-s:droidxray:0.1.0"
+    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.0"
+}</code></pre>
+        <p>
+          Capture and live-mock every JS <code>fetch()</code>, <code>axios</code>, and
+          <code>XMLHttpRequest</code> call in <code>MainApplication.kt</code> (preserving React
+          Native's cookie jar and 10 MB cache; in Java call
+          <code>DroidXRayOkHttp.INSTANCE.interceptor()</code>):
+        </p>
+        <pre><code>import com.facebook.react.modules.network.OkHttpClientProvider
+import io.droidxray.DroidXRayOkHttp
+
+// Inside MainApplication.onCreate(), right after super.onCreate():
+OkHttpClientProvider.setOkHttpClientFactory {
+    OkHttpClientProvider.createClientBuilder(this)
+        .addInterceptor(DroidXRayOkHttp.interceptor())
+        .build()
+}</code></pre>
+        <ul>
+          <li><code>AsyncStorage</code> auto-appears as SQLite DB <code>RKStorage</code> (<code>catalystLocalStorage</code> table).</li>
+          <li>For <code>react-native-mmkv</code> v4, add <code>if (BuildConfig.DEBUG) com.tencent.mmkv.MMKV.initialize(this)</code> in <code>MainApplication.onCreate()</code> to edit keys live.</li>
+          <li>Metro (<code>adb reverse tcp:8081 tcp:8081</code>) and DroidXRay (<code>adb forward tcp:18080 tcp:18080</code>) run side by side with zero port conflict. Managed Expo Config Plugin recipe lives in <a href="https://github.com/XueHua-s/DroidXRay/blob/main/docs/cross-platform.md"><code>docs/cross-platform.md</code></a>.</li>
+        </ul>
+      </section>
+
+      <section id="flutter">
+        <h2>2. Flutter (3.22+)</h2>
+        <p>
+          Ensure <code>org.jetbrains.kotlin.android</code> is <code>2.0.21+</code> in
+          <code>android/settings.gradle(.kts)</code> and map <strong>both <code>profile</code> and
+          <code>release</code></strong> build types to <code>droidxray-noop</code> so
+          <code>flutter run --profile</code> stays uninstrumented:
+        </p>
+        <pre><code>// android/app/build.gradle.kts
+dependencies {
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.0")
+    "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.0")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.0")
+}</code></pre>
+        <p>
+          <code>sqflite</code>, <code>FlutterSharedPreferences</code>, Flutter <code>mmkv</code>,
+          <code>path_provider</code>, live <code>FlutterSurfaceView</code> frames, and Dart
+          <code>print</code> logs work immediately. Because Dart <code>http</code>/<code>dio</code>
+          uses Dart VM sockets, optionally bridge live Riverpod/Bloc/Dio state into MCP via
+          <code>DroidXRay.registerCustomTool</code> + <code>MethodChannel</code> in
+          <code>MainActivity.kt</code> (stripped automatically in <code>profile</code>/<code>release</code>):
+        </p>
+        <pre><code>DroidXRay.registerCustomTool("flutter_inspect_state", "Read live Dart state or recent Dio logs") { argsJson -&gt;
+    suspendCoroutine { cont -&gt;
+        runOnUiThread {
+            channel.invokeMethod("inspectState", argsJson, object : MethodChannel.Result {
+                override fun success(result: Any?) = cont.resume(result?.toString() ?: "{}")
+                override fun error(code: String, msg: String?, details: Any?) =
+                    cont.resume("""{"error":${org.json.JSONObject.quote("$code: $msg")}}""")
+                override fun notImplemented() = cont.resume("""{"error":"not_implemented"}""")
+            })
+        }
+    }
+}</code></pre>
+      </section>
+
+      <section id="kmp">
+        <h2>3. Kotlin Multiplatform (KMP &amp; Compose Multiplatform)</h2>
+        <p>
+          KMP &amp; Compose Multiplatform run natively on Kotlin 2.0+, <code>AndroidComposeView</code>,
+          Room KMP, SQLDelight, and Ktor <code>OkHttp</code>:
+        </p>
+        <pre><code>// composeApp/build.gradle.kts
+dependencies {
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.0")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.0")
+}
+
+// androidMain Ktor engine
+actual fun createPlatformHttpClient(): HttpClient = HttpClient(OkHttp) {
+    engine { addInterceptor(DroidXRayOkHttp.interceptor()) }
+}</code></pre>
+      </section>
+
+      <section id="capacitor">
+        <h2>4. Capacitor &amp; Hybrid WebView</h2>
+        <p>
+          Capacitor Android shells work without even adding the Kotlin Gradle plugin — just add the
+          two Groovy lines to <code>android/app/build.gradle</code>. <code>@capacitor/preferences</code>
+          (<code>CapacitorStorage</code>), <code>@capacitor-community/sqlite</code>
+          (<code>&lt;name&gt;SQLite.db</code> + 1-click export), <code>@capacitor/filesystem</code>,
+          live WebView screen streaming, and Chromium console errors work automatically.
+        </p>
+      </section>
+
+      <section id="connect">
+        <h2>5. Connect Browser &amp; AI Coding Tools</h2>
+        <pre><code>adb forward tcp:18080 tcp:18080   # Open http://localhost:18080
+claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp</code></pre>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>DroidXRay v0.1.0 · Apache-2.0 License</div>
+        <div class="footer-links">
+          <a href="../../">Overview</a>
+          <a href="../../alternatives/">Alternatives</a>
+          <a href="../ai-agents/">AI Agents</a>
+          <a href="../../benchmarks/">Benchmarks</a>
+          <a href="../../llms.txt">llms.txt</a>
+          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

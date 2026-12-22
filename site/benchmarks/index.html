@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verified Footprint, Latency &amp; Release Zero-Impact Benchmarks — DroidXRay</title>
+    <meta
+      name="description"
+      content="Measured artifact sizes and CI-enforced Release zero-footprint, AAR size, main-thread startup, memory ceiling, and MCP payload budgets for DroidXRay v0.1.0, with exact reproduction commands."
+    />
+    <link rel="canonical" href="https://xuehua-s.github.io/DroidXRay/benchmarks/" />
+    <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+    <meta property="og:site_name" content="DroidXRay" />
+    <meta
+      property="og:title"
+      content="Verified Footprint, Latency &amp; Release Zero-Impact Benchmarks — DroidXRay"
+    />
+    <meta
+      property="og:description"
+      content="Real measured build artifact sizes (116,373 B gzipped web UI, 23,266 B stdio bridge) and CI-enforced Release < 2 KB DEX &amp; <= 350 KB AAR gates with reproduction commands."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://xuehua-s.github.io/DroidXRay/benchmarks/" />
+    <meta property="og:image" content="https://xuehua-s.github.io/DroidXRay/assets/og-card.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Verified Footprint, Latency &amp; Release Zero-Impact Benchmarks — DroidXRay"
+    />
+    <meta
+      name="twitter:description"
+      content="Measured artifact bytes, CI-enforced Release < 2 KB DEX assertions, runtime SLOs, and reproduction commands for DroidXRay v0.1.0."
+    />
+    <meta name="twitter:image" content="https://xuehua-s.github.io/DroidXRay/assets/og-card.png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "DroidXRay",
+                "item": "https://xuehua-s.github.io/DroidXRay/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Benchmarks & Budgets",
+                "item": "https://xuehua-s.github.io/DroidXRay/benchmarks/"
+              }
+            ]
+          },
+          {
+            "@type": "TechArticle",
+            "headline": "Verified Footprint, Latency & Release Zero-Impact Benchmarks for DroidXRay v0.1.0",
+            "description": "Separates directly measured v0.1.0 build artifact byte sizes from CI-enforced Gradle verification budgets and architecture SLOs, with exact copy-paste reproduction commands.",
+            "url": "https://xuehua-s.github.io/DroidXRay/benchmarks/",
+            "image": "https://xuehua-s.github.io/DroidXRay/assets/og-card.png",
+            "about": {
+              "@type": "SoftwareApplication",
+              "name": "DroidXRay",
+              "softwareVersion": "0.1.0"
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div class="beam-bar"></div>
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../">
+          <img src="../assets/icon.svg" width="28" height="28" alt="DroidXRay logo" />
+          <span>DroidXRay</span>
+          <span class="brand-ver">v0.1.0</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="../">Overview</a>
+          <a href="../alternatives/">Alternatives</a>
+          <a href="../guides/ai-agents/">AI Agents</a>
+          <a href="../guides/cross-platform/">Cross-Platform</a>
+          <a href="./" aria-current="page">Benchmarks</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="../">DroidXRay</a>
+        <span>/</span>
+        <span>Verified Benchmarks &amp; Budgets</span>
+      </nav>
+
+      <h1>Verified Footprint, Latency &amp; Release Zero-Impact Benchmarks</h1>
+      <p class="lead">
+        This page strictly separates <strong>directly measured v0.1.0 build artifacts</strong> from
+        <strong>CI-enforced Gradle hard budgets and architecture SLOs</strong>. Every number below is
+        backed by repository build outputs, Gradle verification constants, or specification contracts
+        and can be reproduced locally in one command.
+      </p>
+
+      <section id="measured">
+        <h2>1. Measured Artifact Sizes (v0.1.0 Workspace Build)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Artifact</th>
+                <th>Measured Size</th>
+                <th>Hard Budget</th>
+                <th>Headroom / Dependency Profile</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>web-console/dist/index.html.gz</code><br />(embedded as <code>assets/droidxray/index.html.gzip</code>)</td>
+                <td class="mono"><strong>116,373 B</strong> (113.65 KiB)</td>
+                <td class="mono">&le; 184,320 B (180 KiB)</td>
+                <td><span class="pill pill-ok">67,947 B headroom</span> (63.1% of budget; gzip magic <code>1f 8b</code> verified)</td>
+              </tr>
+              <tr>
+                <td><code>web-console/dist/index.html</code><br />(uncompressed inlined HTML/CSS/JS)</td>
+                <td class="mono"><strong>398,971 B</strong> (389.62 KiB)</td>
+                <td class="mono">Single-file bundle</td>
+                <td>Zero external CDN requests; 7 tabs, 8 languages, Light &amp; Dark themes inlined</td>
+              </tr>
+              <tr>
+                <td><code>tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs</code><br />(<code>droidxray-mcp-bridge@0.1.0</code>)</td>
+                <td class="mono"><strong>23,266 B</strong> (22.72 KiB)</td>
+                <td class="mono">Zero npm runtime deps</td>
+                <td><span class="pill pill-ok">0 runtime dependencies</span> (<code>node:*</code> built-ins only, Node &ge; 22.12.0)</td>
+              </tr>
+              <tr>
+                <td><code>io.github.xuehua-s:droidxray:0.1.0</code> runtime POM</td>
+                <td class="mono"><strong>2 runtime deps</strong></td>
+                <td class="mono">POM purity gate</td>
+                <td>Strictly <code>kotlin-stdlib</code> + <code>androidx.startup:startup-runtime</code>; optional SDKs <code>compileOnly</code></td>
+              </tr>
+              <tr>
+                <td><code>io.github.xuehua-s:droidxray-noop:0.1.0</code> runtime POM</td>
+                <td class="mono"><strong>0 third-party deps</strong></td>
+                <td class="mono">Zero-footprint gate</td>
+                <td>Zero sockets, threads, reflection, disk I/O, or <code>AndroidManifest</code> entries</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="ci-gates">
+        <h2>2. CI-Enforced Hard Budgets &amp; Release Zero-Footprint Gates</h2>
+        <p>
+          Every PR and release tag runs <code>VerifyReleaseZeroFootprintTask</code>,
+          <code>VerifyWebConsoleSizeTask</code>, <code>VerifyNoopApiParityTask</code>, and
+          <code>VerifyMavenPomPurityTask</code> against both <code>:sample-app</code> (full stack) and
+          <code>:sample-barebone</code> (zero third-party libraries, no <code>INTERNET</code> permission)
+          with R8 <code>isMinifyEnabled = true</code>:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Invariant</th>
+                <th>CI-Enforced Threshold</th>
+                <th>Enforcing Source / Gate</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Release APK DEX Delta</strong> (<code>integratedRelease</code> vs <code>baselineRelease</code>)</td>
+                <td class="mono"><strong>&lt; 2,048 B</strong> (&lt; 2 KB)</td>
+                <td><code>VerifyReleaseZeroFootprintTask.MAX_DEX_DELTA_BYTES</code></td>
+              </tr>
+              <tr>
+                <td><strong>Release Internal Class Leakage</strong> (<code>io.droidxray.internal.*</code>)</td>
+                <td class="mono"><strong>0 classes</strong></td>
+                <td><code>dexdump</code> + R8 <code>mapping.txt</code> audit across both sample APKs</td>
+              </tr>
+              <tr>
+                <td><strong>Release Manifest Purity</strong></td>
+                <td class="mono"><strong>0 providers · 0 added INTERNET</strong></td>
+                <td><code>aapt2</code> merged manifest check on <code>:sample-barebone</code></td>
+              </tr>
+              <tr>
+                <td><strong>Debug &amp; Release AAR Total Size</strong></td>
+                <td class="mono"><strong>&le; 358,400 B</strong> (&le; 350 KiB)</td>
+                <td><code>VerifyReleaseZeroFootprintTask.MAX_AAR_BYTES</code></td>
+              </tr>
+              <tr>
+                <td><strong>Embedded Web Console Gzip Size</strong></td>
+                <td class="mono"><strong>&le; 184,320 B</strong> (&le; 180 KiB)</td>
+                <td><code>VerifyWebConsoleSizeTask.MAX_WEB_CONSOLE_BYTES</code></td>
+              </tr>
+              <tr>
+                <td><strong>Binary Public API Parity</strong> (<code>:droidxray</code> == <code>:droidxray-noop</code>)</td>
+                <td class="mono"><strong>100% byte-identical</strong></td>
+                <td><code>./gradlew verifyNoopApiParity</code> (Binary Compatibility Validator)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="slos">
+        <h2>3. Runtime Latency, Memory &amp; Context Guardrail SLOs</h2>
+        <p>
+          Defined in <a href="https://github.com/XueHua-s/DroidXRay/blob/main/docs/01-PRD-and-Scope.md"><code>docs/01-PRD-and-Scope.md</code></a>,
+          <a href="https://github.com/XueHua-s/DroidXRay/blob/main/docs/04-Technical-Architecture.md"><code>docs/04-Technical-Architecture.md</code></a>, and
+          <a href="https://github.com/XueHua-s/DroidXRay/blob/main/docs/07-Golden-Verification.md"><code>docs/07-Golden-Verification.md</code></a>:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Runtime Dimension</th>
+                <th>Hard Budget / Target SLO</th>
+                <th>Architectural Mechanism</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cold Startup Main-Thread Cost</strong></td>
+                <td class="mono"><strong>&lt; 3 ms</strong></td>
+                <td><code>DroidXRayInitializer</code> posts startup via <code>Handler.post</code> to background pool after first frame</td>
+              </tr>
+              <tr>
+                <td><strong>UI Hierarchy Snapshot Main-Thread Hop</strong></td>
+                <td class="mono"><strong>&lt; 8 ms</strong> target / <strong>1,500 ms</strong> hard timeout</td>
+                <td>Captures minimal View + Compose snapshot on main thread; JSON serialization runs off main thread</td>
+              </tr>
+              <tr>
+                <td><strong>Network Ring Buffer Memory Ceiling</strong></td>
+                <td class="mono"><strong>200 records</strong> &amp; <strong>4 MB</strong> hard cap</td>
+                <td><code>256 KB</code> per-body cap; zero-copy skip on binary media (<code>image/*</code>, <code>video/*</code>) &amp; <code>text/event-stream</code></td>
+              </tr>
+              <tr>
+                <td><strong>Stress Steady-State Heap Growth</strong></td>
+                <td class="mono"><strong>&le; 8 MB</strong></td>
+                <td>50 concurrent 200 KB HTTP streams + 25 QPS concurrent probe queries for 30s (<code>docs/07</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Post-Crash Snapshot Write Time</strong></td>
+                <td class="mono"><strong>&lt; 5 ms</strong> synchronous</td>
+                <td>Persists stack trace, last 20 app logs &amp; 12 failed requests, then delegates to previous crash handler</td>
+              </tr>
+              <tr>
+                <td><strong>MCP Single-Tool Response Cap</strong></td>
+                <td class="mono"><strong>&le; 32,768 UTF-8 B</strong> (32 KB)</td>
+                <td><code>McpOutputGuard</code> truncates safely with <code>truncated: true</code> &amp; pagination cursors</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="reproduce">
+        <h2>4. Reproduce Every Measurement Locally</h2>
+        <p>
+          Requires <code>JDK 21</code>, <code>Android SDK 35</code> (with <code>build-tools;35.0.0</code>),
+          <code>Node.js &gt;= 22.12.0</code>, and <code>pnpm 10+</code>:
+        </p>
+        <pre><code># 1. Build web-console + stdio bridge and run Biome, TypeScript &amp; Node test gates
+pnpm install --frozen-lockfile &amp;&amp; pnpm check
+
+# 2. Print exact measured byte sizes of JS build artifacts
+wc -c web-console/dist/index.html.gz web-console/dist/index.html tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs
+
+# 3. Run JVM unit tests, golden protocol/security fixtures, binary API parity,
+#    R8 Release zero-footprint APK/AAR audit, and Maven POM purity verification
+./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity --no-daemon
+
+# 4. Enforce atomic &lt;= 500 LOC file size ceiling
+python3 .agents/skills/atomic-development/scripts/check_file_lines.py</code></pre>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>DroidXRay v0.1.0 · Apache-2.0 License</div>
+        <div class="footer-links">
+          <a href="../">Overview</a>
+          <a href="../alternatives/">Alternatives</a>
+          <a href="../guides/ai-agents/">AI Agents</a>
+          <a href="../guides/cross-platform/">Cross-Platform</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

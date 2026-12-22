@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Android Debugging with Claude Code, Cursor, Windsurf, Codex &amp; Claude Desktop — DroidXRay</title>
+    <meta
+      name="description"
+      content="Connect Claude Code, Cursor, Windsurf, OpenAI Codex, and Claude Desktop to DroidXRay via MCP. Includes droidxray-mcp-bridge configs, the droidxray-debug Agent Skill, and OkHttp/Room/MMKV/crash playbooks."
+    />
+    <link rel="canonical" href="https://xuehua-s.github.io/DroidXRay/guides/ai-agents/" />
+    <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+    <meta property="og:site_name" content="DroidXRay" />
+    <meta
+      property="og:title"
+      content="Android Debugging with Claude Code, Cursor, Windsurf, Codex &amp; Claude Desktop"
+    />
+    <meta
+      property="og:description"
+      content="Copy-paste MCP setups and concrete playbooks for OkHttp 401 live mocking, Room/SQLCipher SQL queries, MMKV/DataStore flags, and post-crash forensic recovery."
+    />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://xuehua-s.github.io/DroidXRay/guides/ai-agents/" />
+    <meta property="og:image" content="https://xuehua-s.github.io/DroidXRay/assets/og-card.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Android Debugging with Claude Code, Cursor, Windsurf, Codex &amp; Claude Desktop"
+    />
+    <meta
+      name="twitter:description"
+      content="Step-by-step MCP setup and debugging playbooks for Claude Code, Cursor, Windsurf, OpenAI Codex, and Claude Desktop with DroidXRay."
+    />
+    <meta name="twitter:image" content="https://xuehua-s.github.io/DroidXRay/assets/og-card.png" />
+    <link rel="stylesheet" href="../../styles.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "DroidXRay",
+                "item": "https://xuehua-s.github.io/DroidXRay/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "AI Agents Guide",
+                "item": "https://xuehua-s.github.io/DroidXRay/guides/ai-agents/"
+              }
+            ]
+          },
+          {
+            "@type": "HowTo",
+            "name": "Debug Running Android Apps with Claude Code, Cursor, Windsurf, Codex, and Claude Desktop",
+            "description": "Configure droidxray-mcp-bridge and the droidxray-debug Agent Skill, then run in-process MCP debugging playbooks for OkHttp 401 triage, live mocking, Room/SQLCipher, MMKV/DataStore, and post-crash recovery.",
+            "step": [
+              {
+                "@type": "HowToStep",
+                "name": "Install DroidXRay in Android Debug builds",
+                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.0\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.0\") to app/build.gradle.kts and attach DroidXRayOkHttp.interceptor() to OkHttpClient.Builder."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Register droidxray-mcp-bridge in your AI coding host",
+                "text": "Run claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp for Claude Code, or add droidxray-mcp-bridge to mcp.json (Cursor/Windsurf/Claude Desktop) or ~/.codex/config.toml (OpenAI Codex)."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Install the droidxray-debug Agent Skill",
+                "text": "Run npx skills add XueHua-s/DroidXRay to install skills/droidxray-debug/SKILL.md so your agent automatically starts with app_get_overview and follows DroidXRay's safety and mock-cleanup rules."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Inspect live app state and inject temporary mocks without rebuilding",
+                "text": "Use network_list_recent(onlyErrors=true) and network_get_detail to inspect 401/500 payloads, kv_list_stores_and_keys and db_execute_query to verify local state, network_upsert_mock_rule to test fixes live, and logs_query_recent(includeLastCrash=true) after any crash."
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div class="beam-bar"></div>
+    <header class="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="../../">
+          <img src="../../assets/icon.svg" width="28" height="28" alt="DroidXRay logo" />
+          <span>DroidXRay</span>
+          <span class="brand-ver">v0.1.0</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="../../">Overview</a>
+          <a href="../../alternatives/">Alternatives</a>
+          <a href="./" aria-current="page">AI Agents</a>
+          <a href="../cross-platform/">Cross-Platform</a>
+          <a href="../../benchmarks/">Benchmarks</a>
+          <a href="../../llms.txt">llms.txt</a>
+          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="../../">DroidXRay</a>
+        <span>/</span>
+        <span>AI Coding Agents Guide</span>
+      </nav>
+
+      <h1>Android Debugging with Claude Code, Cursor, Windsurf, OpenAI Codex &amp; Claude Desktop</h1>
+      <p class="lead">
+        Connect your AI coding assistant directly to DroidXRay's embedded MCP Streamable HTTP server
+        (<code>http://127.0.0.1:18080/mcp</code>) using <code>droidxray-mcp-bridge@0.1.0</code>
+        (<code>Node.js &gt;= 22.12.0</code>, zero runtime dependencies). The bridge runs
+        <code>adb forward</code> automatically and replays MCP <code>initialize</code> after app
+        crashes or reinstalls so your AI session never breaks.
+      </p>
+
+      <section id="client-setup">
+        <h2>1. MCP Client Setup Snippets</h2>
+
+        <h3>Claude Code (CLI)</h3>
+        <pre><code># Recommended: auto adb forward + crash-surviving session recovery
+claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
+
+# Direct Streamable HTTP (no Node.js needed after `adb forward tcp:18080 tcp:18080`)
+claude mcp add --transport http droidxray http://localhost:18080/mcp</code></pre>
+
+        <h3>Cursor (<code>.cursor/mcp.json</code>), Windsurf (<code>mcp_config.json</code>) &amp; Claude Desktop</h3>
+        <pre><code>{
+  "mcpServers": {
+    "droidxray": {
+      "command": "npx",
+      "args": ["-y", "droidxray-mcp-bridge", "--url", "http://127.0.0.1:18080/mcp"]
+    }
+  }
+}</code></pre>
+
+        <h3>OpenAI Codex CLI (<code>~/.codex/config.toml</code>)</h3>
+        <pre><code>[mcp_servers.droidxray]
+command = "npx"
+args = ["-y", "droidxray-mcp-bridge", "--url", "http://127.0.0.1:18080/mcp"]</code></pre>
+
+        <h3>Multi-Device USB (<code>--serial</code>) &amp; Wi-Fi / LAN Auth (<code>--token</code>)</h3>
+        <pre><code># Target one phone/emulator when multiple devices are connected
+npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp --serial emulator-5554
+
+# Connect over LAN when DroidXRay.configure { allowLanAccess = true } is set
+# Run `adb logcat -d -s DroidXRay` to inspect the active port and 32-hex Bearer token
+DROIDXRAY_TOKEN="&lt;token-from-logcat&gt;" npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp</code></pre>
+      </section>
+
+      <section id="agent-skill">
+        <h2>2. Install the Official <code>droidxray-debug</code> Agent Skill</h2>
+        <p>
+          Install DroidXRay's reusable Agent Skill (<code>skills/droidxray-debug/SKILL.md</code>) so
+          Claude Code, Cursor, Codex, and Antigravity automatically know the exact tool order, SQL
+          safety rules, and mock cleanup workflow:
+        </p>
+        <pre><code>npx skills add XueHua-s/DroidXRay</code></pre>
+        <div class="callout">
+          <strong>What the skill teaches your agent:</strong> always orient with
+          <code>app_get_overview</code> first, check <code>network_list_recent(onlyErrors=true)</code>
+          before loading bodies, inspect <code>db_inspect_schema</code> before SQL queries, keep
+          mutations guarded with <code>WHERE</code> clauses, and remove temporary overrides via
+          <code>network_remove_mock_rules</code>.
+        </div>
+      </section>
+
+      <section id="playbooks">
+        <h2>3. Concrete Debugging Playbooks</h2>
+
+        <div class="card-grid-2">
+          <article class="card">
+            <h3>Playbook A: OkHttp 401 Triage &amp; Live Mock (No Rebuild)</h3>
+            <p><em>Prompt:</em> "I tapped Login and nothing happened — inspect DroidXRay and fix it."</p>
+            <ol>
+              <li><code>app_get_overview</code> confirms foreground Activity and active probes.</li>
+              <li><code>network_list_recent(onlyErrors=true)</code> surfaces <code>401</code> on <code>/api/v1/profile</code>.</li>
+              <li><code>network_get_detail(requestId)</code> shows redacted headers and <code>TOKEN_EXPIRED</code> JSON body.</li>
+              <li><code>kv_list_stores_and_keys(engine="MMKV")</code> finds an empty <code>refresh_token</code>.</li>
+              <li><code>network_upsert_mock_rule</code> injects a live <code>200 OK</code> (or <code>times=1</code> retry failure) to test UI recovery immediately without recompiling.</li>
+              <li><code>network_remove_mock_rules(clearAll=true)</code> cleans up once the Kotlin fix is verified.</li>
+            </ol>
+          </article>
+
+          <article class="card">
+            <h3>Playbook B: Room, SQLite &amp; SQLCipher Inspection</h3>
+            <p><em>Setup:</em> Standard DBs auto-discover; register encrypted DBs once with <code>DroidXRaySqlite.register("cipher_db", db)</code>.</p>
+            <ol>
+              <li><code>db_inspect_schema()</code> lists all discovered and registered databases.</li>
+              <li><code>db_inspect_schema(dbName="app.db")</code> returns exact tables, columns, primary keys, and indexes.</li>
+              <li><code>db_execute_query</code> runs parameterized read-only <code>SELECT</code> queries (multi-statement SQL and write keywords are lexically blocked).</li>
+              <li><code>db_execute_mutation</code> seeds or repairs rows inside a transaction while blocking accidental full-table <code>UPDATE</code>/<code>DELETE</code> without <code>WHERE</code>.</li>
+            </ol>
+          </article>
+
+          <article class="card">
+            <h3>Playbook C: SharedPreferences, DataStore &amp; MMKV</h3>
+            <p><em>Setup:</em> <code>SP</code> and initialized <code>MMKV</code> auto-discover; register Preferences DataStore via <code>DroidXRayDataStore.register("user_prefs", dataStore)</code>.</p>
+            <ol>
+              <li><code>kv_list_stores_and_keys()</code> enumerates all <code>SP</code>, <code>DATASTORE</code>, and <code>MMKV</code> namespaces.</li>
+              <li><code>kv_list_stores_and_keys(engine="DATASTORE", storeName="user_prefs", keyContains="flag")</code> locates feature flags or onboarding state.</li>
+              <li><code>kv_mutate_entry</code> writes type-safe values (<code>STRING</code>, <code>INT</code>, <code>LONG</code>, <code>FLOAT</code>, <code>DOUBLE</code>, <code>BOOLEAN</code>, <code>STRING_SET</code>) or removes stale keys, triggering live in-process Flow/listener updates.</li>
+            </ol>
+          </article>
+
+          <article class="card">
+            <h3>Playbook D: Post-Crash Recovery &amp; Forensic Replay</h3>
+            <p><em>When the app dies mid-session:</em> DroidXRay writes <code>cacheDir/droidxray_last_crash.json</code> synchronously (&lt; 5 ms) and delegates to Crashlytics/system handlers.</p>
+            <ol>
+              <li>Re-launch the app; <code>droidxray-mcp-bridge</code> automatically refreshes <code>adb forward</code> and replays MCP <code>initialize</code> against the new PID.</li>
+              <li>Call <code>logs_query_recent(includeLastCrash=true)</code> to read the saved fatal stack trace, last 20 single-PID app logs, and last 12 failed HTTP requests (credentials already masked).</li>
+              <li>Combine with <code>ui_dump_hierarchy</code> to verify the restored screen layout after applying the patch.</li>
+            </ol>
+          </article>
+        </div>
+      </section>
+
+      <div class="callout callout-ok">
+        <strong>Next:</strong> Building with React Native, Expo, Flutter, KMP, or Capacitor? Read the
+        <a href="../cross-platform/">Cross-Platform Android Debugging Guide</a> or inspect all 14 tool
+        schemas in <a href="../../llms-full.txt"><code>llms-full.txt</code></a
+        >.
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>DroidXRay v0.1.0 · Apache-2.0 License</div>
+        <div class="footer-links">
+          <a href="../../">Overview</a>
+          <a href="../../alternatives/">Alternatives</a>
+          <a href="../cross-platform/">Cross-Platform</a>
+          <a href="../../benchmarks/">Benchmarks</a>
+          <a href="../../llms.txt">llms.txt</a>
+          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
