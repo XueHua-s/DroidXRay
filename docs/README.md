@@ -20,6 +20,7 @@
 | **07** | [07-Golden-Verification.md](07-Golden-Verification.md) | JVM 黄金测试夹具（`G-MCP`/`G-SEC`/`G-SQL`/`G-MASK`）、`:sample-barebone` 与压测 E2E、Release 零残留清单 | `01`、`02`、`04`、`06` | `08`、自动化单元测试/集成测试与发版检查脚本 |
 | **08** | [08-Engineering-Guardrails.md](08-Engineering-Guardrails.md) | Explicit API、API 镜像锁、R8 Consumer 规则、Detekt 静态门禁与 5 个垂直切片里程碑（Milestone 1–5） | `02`、`03`、`06`、`07` | 全部研发排期、CI 门禁配置与交付验收 |
 | **跨端** | [cross-platform.zh-CN.md](cross-platform.zh-CN.md) / [cross-platform.md](cross-platform.md) | React Native、Expo、Flutter、Kotlin Multiplatform（KMP / CMP）与 Capacitor 跨平台能力矩阵与 60 秒真机接入指南（中英双语） | `02`、`06` | 跨平台移动应用开发者与 AI 编码代理 |
+| **基准** | [benchmarks.md](benchmarks.md) | 实测产物体积（Web UI / Bridge / Debug & No-Op AAR / Release R8 DEX 增量）、POM 纯净度、CI 预算与可复现验证命令及架构对比 | `01`、`07`、`08` | 技术选型评审者、QA 与 CI 门禁验收 |
 | **运维** | [releasing.md](releasing.md) | 版本号同步检查单、Tag 触发 GitHub Release 流水线、`droidxray-mcp-bridge` npm 发布（含 OIDC Provenance）与 Sonatype Maven Central Portal 上传手册 | `03`、`07`、`08` | 发版维护者、`.github/workflows/{ci,release}.yml` |
 
 ---
@@ -87,7 +88,7 @@
 - 必读：[06-Domain-Contracts-Spec.md](06-Domain-Contracts-Spec.md)（重点看第 1 节 HTTP/SSE 路由、安全头与第 2 节 14 个工具 Schema）→ [03-Monorepo-Topology.md](03-Monorepo-Topology.md)（关注 `buildWebConsole` 与 `index.html.gz <= 180 KB` 体积门禁）→ [07-Golden-Verification.md](07-Golden-Verification.md)。
 
 ### 4. QA 与发版验收负责人
-- 必读：[01-PRD-and-Scope.md](01-PRD-and-Scope.md)（第 6 节 SLO）→ [07-Golden-Verification.md](07-Golden-Verification.md)（黄金测试矩阵与 Release 零残留三项硬断言）→ [08-Engineering-Guardrails.md](08-Engineering-Guardrails.md)（各 Milestone DoD）→ [releasing.md](releasing.md)（GitHub Releases、npm Provenance 与 Maven Central Portal 发版操作手册）。
+- 必读：[01-PRD-and-Scope.md](01-PRD-and-Scope.md)（第 6 节 SLO）→ [07-Golden-Verification.md](07-Golden-Verification.md)（黄金测试矩阵与 Release 零残留三项硬断言）→ [benchmarks.md](benchmarks.md)（实测产物体积、Release DEX 增量基线与一键复现命令）→ [08-Engineering-Guardrails.md](08-Engineering-Guardrails.md)（各 Milestone DoD）→ [releasing.md](releasing.md)（GitHub Releases、npm Provenance 与 Maven Central Portal 发版操作手册）。
 
 ### 5. 跨平台应用开发者（React Native / Expo / Flutter / KMP / Capacitor）
 - 必读：[cross-platform.zh-CN.md](cross-platform.zh-CN.md)（英文版：[cross-platform.md](cross-platform.md)）— 查看各框架开箱即用能力速查表、RN `OkHttpClientProvider` / Expo Config Plugin、Flutter `MethodChannel` 自定义 AI 工具与 KMP `Ktor` `OkHttp` 拦截器配置。
