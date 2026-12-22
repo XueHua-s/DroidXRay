@@ -8,7 +8,7 @@
 
 <p>不用再靠慢吞吞的截屏和刷屏日志猜 Bug。加一行依赖启动 Debug 包，就能直接看接口报错、在线改接口返回（不用重新编译）、查改本地数据库与缓存、实时看手机画面和布局 —— 免 Root，正式包几乎零体积。</p>
 
-<p><a href="#它能帮你做什么">能做什么</a> · <strong><a href="#30-秒快速上手">30 秒快速上手</a></strong> · <a href="https://xuehua-s.github.io/DroidXRay/">文档站</a> · <a href="./docs/cross-platform.zh-CN.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm 包</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#功能一览">功能一览</a> · <a href="#和其他调试工具什么区别">工具对比</a> · <a href="./docs/benchmarks.md">实测数据</a> · <a href="#常见问题faq">常见问题</a> · <a href="./docs/README.md">架构文档</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
+<p><a href="#它能帮你做什么">能做什么</a> · <strong><a href="#30-秒快速上手">30 秒快速上手</a></strong> · <a href="https://xhblog.top/DroidXRay/">文档站</a> · <a href="./docs/cross-platform.zh-CN.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm 包</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#功能一览">功能一览</a> · <a href="#和其他调试工具什么区别">工具对比</a> · <a href="./docs/benchmarks.md">实测数据</a> · <a href="#常见问题faq">常见问题</a> · <a href="./docs/README.md">架构文档</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
 
 <p><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
 
@@ -163,7 +163,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 | **`Flipper`** | 无原生 MCP；进程崩溃即断连 | 需安装和维护厚重的 Electron 桌面端 | 仅查看插件，不支持免重编 Mock | 依赖插件，无统一 DataStore + 腾讯 MMKV + MCP | 需引入原生 C++ / `SoLoader`，易产生构建与依赖冲突 |
 | **Android Studio 自带 Inspector** | 不支持 MCP（只能在 IDE 里人工点）；崩溃即断连 | 必须常驻厚重的 Android Studio；Layout Inspector 连接慢 | 只能看，改返回必须改代码重编 | Database Inspector（依赖开着 IDE），不支持腾讯 MMKV | 无需引入 APK 依赖，但电脑资源占用高 |
 
-*延伸阅读：[完整工具对比指南](https://xuehua-s.github.io/DroidXRay/alternatives/) · [跨平台接入指南（RN / Expo / Flutter / KMP）](./docs/cross-platform.zh-CN.md) · [实测体积与安全性基准](./docs/benchmarks.md)。*
+*延伸阅读：[完整工具对比指南](https://xhblog.top/DroidXRay/alternatives/) · [跨平台接入指南（RN / Expo / Flutter / KMP）](./docs/cross-platform.zh-CN.md) · [实测体积与安全性基准](./docs/benchmarks.md)。*
 
 ---
 
@@ -220,7 +220,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **更多文档：** [在线文档站](https://xuehua-s.github.io/DroidXRay/) · [实测体积与安全基准](./docs/benchmarks.md) · [跨平台接入指南（RN / Expo / Flutter / KMP）](./docs/cross-platform.zh-CN.md) · [AI 技能包（`droidxray-debug`）](./skills/droidxray-debug/SKILL.md) · [架构与设计文档（`docs/01`–`08`）](./docs/README.md) · [编码规范（AGENTS.md）](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt)（[在线版](https://xuehua-s.github.io/DroidXRay/llms.txt)） · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
+- **更多文档：** [在线文档站](https://xhblog.top/DroidXRay/) · [实测体积与安全基准](./docs/benchmarks.md) · [跨平台接入指南（RN / Expo / Flutter / KMP）](./docs/cross-platform.zh-CN.md) · [AI 技能包（`droidxray-debug`）](./skills/droidxray-debug/SKILL.md) · [架构与设计文档（`docs/01`–`08`）](./docs/README.md) · [编码规范（AGENTS.md）](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt)（[在线版](https://xhblog.top/DroidXRay/llms.txt)） · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## 开源许可证
 

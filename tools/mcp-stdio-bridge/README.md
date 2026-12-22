@@ -8,11 +8,11 @@
 
 [![npm version](https://img.shields.io/npm/v/droidxray-mcp-bridge?style=flat-square&logo=npm)](https://www.npmjs.com/package/droidxray-mcp-bridge)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.xuehua-s/droidxray?style=flat-square&color=2563EB&label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray)
-[![Release DEX](https://img.shields.io/badge/Release_DEX-%3C_2_KB-10B981?style=flat-square)](https://xuehua-s.github.io/DroidXRay/)
-[![Built-in Web UI](https://img.shields.io/badge/Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](https://xuehua-s.github.io/DroidXRay/)
+[![Release DEX](https://img.shields.io/badge/Release_DEX-%3C_2_KB-10B981?style=flat-square)](https://xhblog.top/DroidXRay/)
+[![Built-in Web UI](https://img.shields.io/badge/Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](https://xhblog.top/DroidXRay/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-2563EB?style=flat-square)](https://github.com/XueHua-s/DroidXRay/blob/main/LICENSE)
 
-[Docs & Guides](https://xuehua-s.github.io/DroidXRay/) · [GitHub](https://github.com/XueHua-s/DroidXRay) · [Maven Central](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray) · [Cross-Platform (RN / Flutter / KMP)](https://github.com/XueHua-s/DroidXRay/blob/main/docs/cross-platform.md) · [`llms.txt`](https://xuehua-s.github.io/DroidXRay/llms.txt)
+[Docs & Guides](https://xhblog.top/DroidXRay/) · [GitHub](https://github.com/XueHua-s/DroidXRay) · [Maven Central](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray) · [Cross-Platform (RN / Flutter / KMP)](https://github.com/XueHua-s/DroidXRay/blob/main/docs/cross-platform.md) · [`llms.txt`](https://xhblog.top/DroidXRay/llms.txt)
 
 <br>
 
@@ -24,7 +24,7 @@
 
 ## Why `droidxray-mcp-bridge`?
 
-**[DroidXRay](https://xuehua-s.github.io/DroidXRay/)** embeds an in-process MCP Streamable HTTP server (`POST`/`GET`/`DELETE /mcp`) and a built-in `113 KB` single-file browser dashboard (`http://localhost:18080`) directly inside your Android Debug app.
+**[DroidXRay](https://xhblog.top/DroidXRay/)** embeds an in-process MCP Streamable HTTP server (`POST`/`GET`/`DELETE /mcp`) and a built-in `113 KB` single-file browser dashboard (`http://localhost:18080`) directly inside your Android Debug app.
 
 `droidxray-mcp-bridge` (~23 KB single-file ESM CLI using only `node:*` built-ins, `Node.js >= 22.12.0`, zero runtime npm dependencies) connects any `stdio` MCP client to that running Android process with:
 
@@ -217,8 +217,8 @@ CLI flags take precedence over environment variables (`CLI flags > env > default
 
 ## Links & License
 
-- **Documentation & Guides**: [https://xuehua-s.github.io/DroidXRay/](https://xuehua-s.github.io/DroidXRay/)
-- **AI / LLM Index**: [https://xuehua-s.github.io/DroidXRay/llms.txt](https://xuehua-s.github.io/DroidXRay/llms.txt)
+- **Documentation & Guides**: [https://xhblog.top/DroidXRay/](https://xhblog.top/DroidXRay/)
+- **AI / LLM Index**: [https://xhblog.top/DroidXRay/llms.txt](https://xhblog.top/DroidXRay/llms.txt)
 - **GitHub Repository**: [https://github.com/XueHua-s/DroidXRay](https://github.com/XueHua-s/DroidXRay)
 - **Maven Central (`droidxray` / `droidxray-noop`)**: [https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray)
 - **License**: [Apache-2.0](https://github.com/XueHua-s/DroidXRay/blob/main/LICENSE)

@@ -1,6 +1,6 @@
 # Verified Footprint, Latency & Release Safety Benchmarks
 
-<p><a href="../README.md">← Back to README</a> · <a href="./README.md">Docs Index</a> · <a href="./01-PRD-and-Scope.md">PRD &amp; SLOs</a> · <a href="./07-Golden-Verification.md">Golden Verification</a> · <a href="https://xuehua-s.github.io/DroidXRay/benchmarks/">Web Docs</a></p>
+<p><a href="../README.md">← Back to README</a> · <a href="./README.md">Docs Index</a> · <a href="./01-PRD-and-Scope.md">PRD &amp; SLOs</a> · <a href="./07-Golden-Verification.md">Golden Verification</a> · <a href="https://xhblog.top/DroidXRay/benchmarks/">Web Docs</a></p>
 
 This page documents **reproducible artifact measurements** and **CI-enforced runtime/release budgets** for **DroidXRay `v0.1.0`**. Every byte count below was measured directly from local build outputs produced by the repository's own verification tasks — no numbers are estimated or fabricated.
 

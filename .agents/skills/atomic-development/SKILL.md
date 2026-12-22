@@ -5,6 +5,8 @@ description: >-
   code file at or under 500 lines (<= 500 LOC). Use when creating, extending,
   refactoring, or reviewing source files in Kotlin, Java, TypeScript,
   JavaScript, or CSS.
+metadata:
+  internal: true
 ---
 
 # Atomic Development (<= 500 LOC per Business File)

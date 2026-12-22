@@ -3,8 +3,8 @@
 > Let Claude Code, Cursor, Windsurf, Codex, and your desktop browser directly inspect and debug any running Android Debug app — OkHttp payloads & live API mocking without rebuilding, SQLite/Room/SQLCipher tables + 1-click `.db` export, SharedPreferences/DataStore/Tencent MMKV keys, app sandbox files, live phone screen & View/Jetpack Compose UI hierarchy, and post-crash clues, with `< 2 KB` Release APK impact (measured `+392 B` / `0 B` DEX).
 
 - **Version**: `0.1.0` · **License**: Apache-2.0 · **Android**: `minSdk = 23` (Android 6.0+) / `compileSdk = 35` · **Kotlin**: `2.0+` (`explicitApi()`)
-- **Docs Site**: https://xuehua-s.github.io/DroidXRay/ ([Alternatives](https://xuehua-s.github.io/DroidXRay/alternatives/) · [AI Agents Guide](https://xuehua-s.github.io/DroidXRay/guides/ai-agents/) · [Cross-Platform](https://xuehua-s.github.io/DroidXRay/guides/cross-platform/) · [Benchmarks](https://xuehua-s.github.io/DroidXRay/benchmarks/))
-- **Canonical AI Feeds**: https://xuehua-s.github.io/DroidXRay/llms.txt · https://xuehua-s.github.io/DroidXRay/llms-full.txt · Local Index: [llms.txt](./llms.txt)
+- **Docs Site**: https://xhblog.top/DroidXRay/ ([Alternatives](https://xhblog.top/DroidXRay/alternatives/) · [AI Agents Guide](https://xhblog.top/DroidXRay/guides/ai-agents/) · [Cross-Platform](https://xhblog.top/DroidXRay/guides/cross-platform/) · [Benchmarks](https://xhblog.top/DroidXRay/benchmarks/))
+- **Canonical AI Feeds**: https://xhblog.top/DroidXRay/llms.txt · https://xhblog.top/DroidXRay/llms-full.txt · Local Index: [llms.txt](./llms.txt)
 - **Repository**: https://github.com/XueHua-s/DroidXRay · **Releases**: https://github.com/XueHua-s/DroidXRay/releases
 - **Maven Coordinates**: `io.github.xuehua-s:droidxray:0.1.0` (`debugImplementation`) and `io.github.xuehua-s:droidxray-noop:0.1.0` (`releaseImplementation`) on [Maven Central](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray)
 - **npm MCP Bridge**: https://www.npmjs.com/package/droidxray-mcp-bridge (`droidxray-mcp-bridge@0.1.0`, `Node.js >= 22.12.0`, `23,266 B`, zero runtime npm dependencies)

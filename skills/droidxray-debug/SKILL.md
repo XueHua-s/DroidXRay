@@ -17,7 +17,7 @@ metadata:
   author: DroidXRay Contributors
   version: "0.1.0"
   repository: https://github.com/XueHua-s/DroidXRay
-  homepage: https://xuehua-s.github.io/DroidXRay/
+  homepage: https://xhblog.top/DroidXRay/
 ---
 
 # DroidXRay Live Android Debugging Skill

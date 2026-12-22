@@ -5,6 +5,8 @@ description: >-
   vertical-slice milestone playbook, and phase handoff template. Use when
   starting a DroidXRay milestone, weighing product or DX trade-offs, designing
   probes or demo flows, or handing off context between development phases.
+metadata:
+  internal: true
 ---
 
 # DroidXRay Project Playbook
