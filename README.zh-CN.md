@@ -21,6 +21,8 @@
 [![MCP 协议直连](https://img.shields.io/badge/MCP-Claude_%2F_Cursor-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
 [![新手友好 Issue](https://img.shields.io/github/issues/XueHua-s/DroidXRay/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=7c3aed)](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-xuehua-s-droidxray-dda6ea04/badge.svg)](https://www.tensorblock.co/mcp/servers/github-xuehua-s-droidxray-dda6ea04)
+
 <br>
 
 <img src="./docs/assets/demo.gif" width="880" alt="DroidXRay 连接真实 USB Android 手机演示：手机实时画面与页面布局框、OkHttp 401/500 接口报错与在线改返回值、SQLite 数据库表管理、SP/DataStore/MMKV 键值查看与修改">

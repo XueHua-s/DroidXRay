@@ -21,6 +21,8 @@
 [![MCP Ready](https://img.shields.io/badge/MCP-Claude_%2F_Cursor-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
 [![Good first issues](https://img.shields.io/github/issues/XueHua-s/DroidXRay/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=7c3aed)](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-xuehua-s-droidxray-dda6ea04/badge.svg)](https://www.tensorblock.co/mcp/servers/github-xuehua-s-droidxray-dda6ea04)
+
 <br>
 
 <img src="./docs/assets/demo.gif" width="880" alt="DroidXRay running on a real USB Android phone: live phone screen & UI layout inspector, OkHttp 401/500 API payloads & live mocking, SQLite table viewer/editor, and SP/DataStore/MMKV key-value editor">
