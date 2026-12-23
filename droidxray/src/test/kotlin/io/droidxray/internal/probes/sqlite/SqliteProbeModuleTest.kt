@@ -192,7 +192,12 @@ class SqliteProbeModuleTest {
         assertTrue(SqliteValueFormatter.isAuxDatabaseFile("app.db-shm"))
         assertTrue(SqliteValueFormatter.isAuxDatabaseFile("app.db-journal"))
         assertTrue(SqliteValueFormatter.isAuxDatabaseFile("app.db-mj"))
+        assertTrue(SqliteValueFormatter.isAuxDatabaseFile("app.db.wal"))
+        assertTrue(SqliteValueFormatter.isAuxDatabaseFile("app.db.shm"))
+        assertTrue(SqliteValueFormatter.isAuxDatabaseFile("app.db.journal"))
+        assertTrue(SqliteValueFormatter.isAuxDatabaseFile("APP.DB-WAL"))
         assertFalse(SqliteValueFormatter.isAuxDatabaseFile("app.db"))
+        assertFalse(SqliteValueFormatter.isAuxDatabaseFile("files/SQLite/app.db"))
 
         val module =
             SqliteProbeModule(
@@ -203,6 +208,54 @@ class SqliteProbeModuleTest {
         val res = inspectTool.handler.execute(JSONObject())
         assertFalse(res.isError)
         assertEquals(0, JSONObject(res.text).getJSONArray("databases").length())
+    }
+
+    @Test
+    fun supportsDiscoveredFilesAndAppFlutterPrefixedDatabasesAcrossTools() {
+        val discovered = FakeSqliteBackend(SqliteDatabaseSource.DISCOVERED)
+        discovered.addDatabase("app.db", version = 1, writable = true, sizeBytes = 4096L)
+        discovered.addDatabase("files/SQLite/expo.db", version = 2, writable = true, sizeBytes = 8192L)
+        discovered.addDatabase("app_flutter/drift.db", version = 4, writable = true, sizeBytes = 2048L)
+        discovered.seedCartRowsFor("files/SQLite/expo.db", listOf(listOf(1L, "flutter_item", byteArrayOf())))
+        discovered.seedCartRowsFor("app_flutter/drift.db", listOf(listOf(10L, "dart_row", byteArrayOf())))
+
+        val module = SqliteProbeModule(listOf(discovered))
+        assertEquals(
+            listOf("app.db", "app_flutter/drift.db", "files/SQLite/expo.db"),
+            module.discoverDatabaseNames(),
+        )
+
+        val inspectTool = findTool(module, SqliteProbeModule.TOOL_INSPECT_SCHEMA)
+        val schemaRes = inspectTool.handler.execute(JSONObject().put("dbName", "files/SQLite/expo.db"))
+        assertFalse(schemaRes.isError)
+        val schemaJson = JSONObject(schemaRes.text)
+        assertEquals("files/SQLite/expo.db", schemaJson.getString("dbName"))
+        assertEquals(2, schemaJson.getInt("version"))
+
+        val queryTool = findTool(module, SqliteProbeModule.TOOL_EXECUTE_QUERY)
+        val queryRes =
+            queryTool.handler.execute(
+                JSONObject()
+                    .put("dbName", "app_flutter/drift.db")
+                    .put("sql", "SELECT id, name, payload FROM cart_items"),
+            )
+        assertFalse(queryRes.isError)
+        val queryJson = JSONObject(queryRes.text)
+        assertEquals("app_flutter/drift.db", queryJson.getString("dbName"))
+        assertEquals(1, queryJson.getInt("rowCount"))
+        assertEquals("dart_row", queryJson.getJSONArray("rows").getJSONArray(0).getString(1))
+
+        val mutateTool = findTool(module, SqliteProbeModule.TOOL_EXECUTE_MUTATION)
+        val insertRes =
+            mutateTool.handler.execute(
+                JSONObject()
+                    .put("dbName", "files/SQLite/expo.db")
+                    .put("sql", "INSERT INTO cart_items (name) VALUES (?)")
+                    .put("bindArgs", JSONArray().put("added")),
+            )
+        assertFalse(insertRes.isError)
+        assertEquals(1, JSONObject(insertRes.text).getInt("affectedRows"))
+        assertEquals(2, discovered.cartRowCount("files/SQLite/expo.db"))
     }
 
     private fun findTool(
@@ -239,6 +292,16 @@ class SqliteProbeModuleTest {
 
         fun seedCartRows(rows: List<List<Any?>>) {
             val state = dbs.values.first()
+            state.rows.clear()
+            state.rows.addAll(rows)
+            state.nextId = (rows.size + 1).toLong()
+        }
+
+        fun seedCartRowsFor(
+            dbName: String,
+            rows: List<List<Any?>>,
+        ) {
+            val state = requireNotNull(dbs[dbName])
             state.rows.clear()
             state.rows.addAll(rows)
             state.nextId = (rows.size + 1).toLong()

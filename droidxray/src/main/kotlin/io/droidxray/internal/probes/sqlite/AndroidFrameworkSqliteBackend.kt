@@ -9,8 +9,9 @@ import io.droidxray.internal.util.SafeCatcher
 import java.io.File
 
 /**
- * Standard Android framework SQLite backend using `context.databaseList()` and
- * `android.database.sqlite.SQLiteDatabase`. Requires zero third-party dependencies.
+ * Standard Android framework SQLite backend using [SqliteFileDiscovery] (covering `/databases/`,
+ * `files/`, and existing Flutter `app_flutter/` directories) and `android.database.sqlite.SQLiteDatabase`.
+ * Requires zero third-party dependencies.
  */
 internal class AndroidFrameworkSqliteBackend(
     private val context: Context,
@@ -18,38 +19,22 @@ internal class AndroidFrameworkSqliteBackend(
     override val source: SqliteDatabaseSource = SqliteDatabaseSource.DISCOVERED
 
     override fun listDatabases(): List<SqliteDatabaseInfo> {
-        val rawList = SafeCatcher.runIsolatedOrNull { context.databaseList() } ?: return emptyList()
-        val seen = LinkedHashSet<String>()
-        val result = ArrayList<SqliteDatabaseInfo>()
-        for (name in rawList) {
-            if (!SqliteValueFormatter.isAuxDatabaseFile(name) && seen.add(name)) {
-                val file = resolveDatabaseFile(name)
-                if (file != null && file.isFile) {
-                    result.add(
-                        SqliteDatabaseInfo(
-                            name = name,
-                            source = SqliteDatabaseSource.DISCOVERED,
-                            writable = file.canWrite(),
-                            sizeBytes = file.length(),
-                        ),
-                    )
-                }
-            }
+        val discovered = SqliteFileDiscovery.discover(context)
+        val result = ArrayList<SqliteDatabaseInfo>(discovered.size)
+        for ((name, file) in discovered) {
+            result.add(
+                SqliteDatabaseInfo(
+                    name = name,
+                    source = SqliteDatabaseSource.DISCOVERED,
+                    writable = file.canWrite(),
+                    sizeBytes = file.length(),
+                ),
+            )
         }
-        result.sortBy { it.name }
         return result
     }
 
-    override fun containsDatabase(dbName: String): Boolean {
-        if (SqliteValueFormatter.isAuxDatabaseFile(dbName)) {
-            return false
-        }
-        val names = SafeCatcher.runIsolatedOrNull { context.databaseList() } ?: return false
-        if (dbName !in names) {
-            return false
-        }
-        return resolveDatabaseFile(dbName)?.isFile == true
-    }
+    override fun containsDatabase(dbName: String): Boolean = SqliteFileDiscovery.resolve(context, dbName) != null
 
     override fun inspectSchema(dbName: String): SqliteSchemaSnapshot {
         val dbFile = requireExistingFile(dbName)
@@ -125,10 +110,7 @@ internal class AndroidFrameworkSqliteBackend(
             }
         }
 
-    private fun resolveDatabaseFile(dbName: String): File? =
-        SafeCatcher.runIsolatedOrNull {
-            context.getDatabasePath(dbName)
-        }
+    private fun resolveDatabaseFile(dbName: String): File? = SqliteFileDiscovery.resolve(context, dbName)
 
     private fun requireExistingFile(dbName: String): File {
         val file = resolveDatabaseFile(dbName)
