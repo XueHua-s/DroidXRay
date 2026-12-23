@@ -1,6 +1,6 @@
 # DroidXRay MCP Tool Cheatsheet (All 14 Built-In Tools)
 
-Compact parameter reference locked to DroidXRay `0.1.1` (`docs/06-Domain-Contracts-Spec.md`). Every tool returns a compact JSON string inside MCP `CallToolResult.content[0].text`, strictly bounded to `<= 32_768` UTF-8 bytes by `McpOutputGuard` (with `truncated: true` and pagination hints when exceeded).
+Compact parameter reference locked to DroidXRay `0.1.2` (`docs/06-Domain-Contracts-Spec.md`). Every tool returns a compact JSON string inside MCP `CallToolResult.content[0].text`, strictly bounded to `<= 32_768` UTF-8 bytes by `McpOutputGuard` (with `truncated: true` and pagination hints when exceeded).
 
 ## Quick Index
 

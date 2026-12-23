@@ -8,7 +8,7 @@
 
 <p>No more guessing bugs from slow screenshots and noisy system logs. Add one line to your Debug build to inspect failed API calls, mock responses without rebuilding, view and edit local databases &amp; storage, and see the live phone screen &amp; UI layout — no root, near-zero Release size.</p>
 
-<p><a href="#what-can-it-do">What Can It Do</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="https://xhblog.top/DroidXRay/">Docs Site</a> · <a href="./docs/cross-platform.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm package</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#feature-overview">Features</a> · <a href="#how-is-it-different">Comparison</a> · <a href="./docs/benchmarks.md">Benchmarks</a> · <a href="#frequently-asked-questions">FAQ</a> · <a href="./docs/README.md">Specs</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
+<p><a href="#what-can-it-do">What Can It Do</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="https://droidxray.pages.dev/">Docs Site</a> · <a href="./docs/cross-platform.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm package</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#feature-overview">Features</a> · <a href="#how-is-it-different">Comparison</a> · <a href="./docs/benchmarks.md">Benchmarks</a> · <a href="#frequently-asked-questions">FAQ</a> · <a href="./docs/README.md">Specs</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
 
 <p><a href="./README.zh-CN.md">简体中文</a> · <a href="./README.md">English</a></p>
 
@@ -55,8 +55,8 @@ Requires **Android 6.0+ (`API 23+`)** and **Kotlin `2.0+`**. **No initialization
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.1")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
 }
 ```
 
@@ -163,7 +163,7 @@ The browser dashboard (default port `18080`, auto-stepping across `18081..18099`
 | **`Flipper`** | No native MCP; drops on crash | Heavy desktop Electron app to install & maintain | View-only plugin (no zero-rebuild mocking) | Plugin-based; no unified DataStore + Tencent MMKV + MCP | Heavy native C++ / `SoLoader` setup & dependency friction |
 | **Android Studio Inspectors** | No MCP (manual IDE GUI only); drops on crash | Full Android Studio IDE required; heavy Layout Inspector | View-only; mocking requires code edits & rebuild | Database Inspector (requires open IDE); no Tencent MMKV | Zero APK code, heavy developer-machine footprint |
 
-*See also: [Detailed Alternatives Comparison](https://xhblog.top/DroidXRay/alternatives/) · [Cross-Platform Guide (RN / Expo / Flutter / KMP)](./docs/cross-platform.md) · [Verified Footprint & Release Benchmarks](./docs/benchmarks.md).*
+*See also: [Detailed Alternatives Comparison](https://droidxray.pages.dev/alternatives/) · [Cross-Platform Guide (RN / Expo / Flutter / KMP)](./docs/cross-platform.md) · [Verified Footprint & Release Benchmarks](./docs/benchmarks.md).*
 
 ---
 
@@ -197,7 +197,7 @@ Yes. Local SQLite (`AsyncStorage` `RKStorage`, `WatermelonDB`, `sqflite`, `SQLDe
 
 ### Will DroidXRay bloat my Release APK or cause dependency conflicts?
 
-No. In Release builds, `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")` strips away every socket, thread, manifest entry, and internal class — CI measures **`+392 B` DEX** on `:sample-app` and **`0 B` DEX** on `:sample-barebone` after R8 (hard limit `< 2 KB`; see [verified benchmarks](./docs/benchmarks.md)). In Debug builds, every optional integration (OkHttp, Room/SQLite, DataStore, MMKV, Compose) is `compileOnly` behind a class-presence gate, so missing libraries never cause `NoClassDefFoundError` or version clashes.
+No. In Release builds, `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")` strips away every socket, thread, manifest entry, and internal class — CI measures **`+392 B` DEX** on `:sample-app` and **`0 B` DEX** on `:sample-barebone` after R8 (hard limit `< 2 KB`; see [verified benchmarks](./docs/benchmarks.md)). In Debug builds, every optional integration (OkHttp, Room/SQLite, DataStore, MMKV, Compose) is `compileOnly` behind a class-presence gate, so missing libraries never cause `NoClassDefFoundError` or version clashes.
 
 ### What happens when my Android app crashes or restarts mid-session?
 
@@ -220,7 +220,7 @@ Vote with **👍** on [GitHub Issues](https://github.com/XueHua-s/DroidXRay/issu
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **More docs:** [Docs Site](https://xhblog.top/DroidXRay/) · [Verified Benchmarks](./docs/benchmarks.md) · [Cross-Platform Guide (RN / Expo / Flutter / KMP)](./docs/cross-platform.md) · [Agent Skill (`droidxray-debug`)](./skills/droidxray-debug/SKILL.md) · [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) ([Web](https://xhblog.top/DroidXRay/llms.txt)) · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
+- **More docs:** [Docs Site](https://droidxray.pages.dev/) · [Verified Benchmarks](./docs/benchmarks.md) · [Cross-Platform Guide (RN / Expo / Flutter / KMP)](./docs/cross-platform.md) · [Agent Skill (`droidxray-debug`)](./skills/droidxray-debug/SKILL.md) · [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) ([Web](https://droidxray.pages.dev/llms.txt)) · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## License
 

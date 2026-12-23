@@ -13,8 +13,8 @@ body:
     id: version
     attributes:
       label: DroidXRay version or commit SHA
-      description: Maven / npm release version (e.g., 0.1.1) or exact Git commit hash if building from source.
-      placeholder: "0.1.1 (or commit 2f1aa3c)"
+      description: Maven / npm release version (e.g., 0.1.2) or exact Git commit hash if building from source.
+      placeholder: "0.1.2 (or commit 2f1aa3c)"
     validations:
       required: true
 

@@ -38,6 +38,7 @@ dist/
 **/dist/
 dist-ssr/
 **/dist-ssr/
+_site/
 .pnpm-store/
 .vite/
 coverage/

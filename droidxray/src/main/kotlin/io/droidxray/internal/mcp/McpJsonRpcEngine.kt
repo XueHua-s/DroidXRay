@@ -361,7 +361,7 @@ internal class McpJsonRpcEngine(
     internal companion object {
         const val JSON_RPC_VERSION: String = "2.0"
         const val DEFAULT_SERVER_NAME: String = "DroidXRay"
-        const val DEFAULT_SERVER_VERSION: String = "0.1.1"
+        const val DEFAULT_SERVER_VERSION: String = "0.1.2"
         const val DEFAULT_SERVER_INSTRUCTIONS: String =
             "DroidXRay in-process Android debugger. " +
                 "Start with app_get_overview for foreground Activity, DB/KV stores, active probes, " +

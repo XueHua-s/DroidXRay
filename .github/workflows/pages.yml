@@ -8,7 +8,6 @@ on:
       - "llms.txt"
       - "llms-full.txt"
       - "server.json"
-      - "docs/assets/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -23,7 +22,7 @@ concurrency:
 
 jobs:
   build:
-    name: Assemble & Validate Static Site
+    name: Assemble Legacy Redirect Stubs for GitHub Pages
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -35,120 +34,76 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Assemble _site artifact from single sources of truth
-        run: |
-          set -euo pipefail
-          rm -rf _site
-          mkdir -p _site/assets
-          cp -R site/. _site/
-          cp llms.txt llms-full.txt server.json _site/
-          cp docs/assets/icon.svg docs/assets/demo.gif _site/assets/
-          touch _site/.nojekyll
-
-      - name: Validate required assets, JSON-LD blocks, and internal links
+      - name: Generate lightweight canonical redirect stubs & AI feed files
         run: |
           python3 - <<'PY'
-          import html.parser
           import json
           import pathlib
-          import struct
+          import shutil
           import sys
-          import urllib.parse
 
-          root = pathlib.Path("_site")
-          required_files = [
-              "index.html",
-              "alternatives/index.html",
-              "guides/ai-agents/index.html",
-              "guides/cross-platform/index.html",
-              "benchmarks/index.html",
-              "styles.css",
-              "llms.txt",
-              "llms-full.txt",
-              "server.json",
-              "robots.txt",
-              "sitemap.xml",
-              "assets/demo.gif",
-              "assets/icon.svg",
-              "assets/og-card.png",
-          ]
-          missing = [p for p in required_files if not (root / p).is_file() or (root / p).stat().st_size == 0]
+          target_origin = "https://droidxray.pages.dev"
+          out_root = pathlib.Path("_site")
+          if out_root.exists():
+              shutil.rmtree(out_root)
+          out_root.mkdir(parents=True, exist_ok=True)
+
+          routes = {
+              "index.html": f"{target_origin}/",
+              "alternatives/index.html": f"{target_origin}/alternatives/",
+              "guides/ai-agents/index.html": f"{target_origin}/guides/ai-agents/",
+              "guides/cross-platform/index.html": f"{target_origin}/guides/cross-platform/",
+              "benchmarks/index.html": f"{target_origin}/benchmarks/",
+          }
+
+          template = """<!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1" />
+              <title>DroidXRay Documentation Moved</title>
+              <link rel="canonical" href="{url}" />
+              <meta http-equiv="refresh" content="0; url={url}" />
+              <script>
+                window.location.replace({js_url} + window.location.hash);
+              </script>
+            </head>
+            <body>
+              <p>
+                DroidXRay documentation has moved to
+                <a href="{url}">{url}</a>.
+              </p>
+            </body>
+          </html>
+          """
+
+          for rel_path, dest_url in routes.items():
+              dest_file = out_root / rel_path
+              dest_file.parent.mkdir(parents=True, exist_ok=True)
+              dest_file.write_text(
+                  template.format(url=dest_url, js_url=json.dumps(dest_url)),
+                  encoding="utf-8",
+              )
+
+          for root_file in ("llms.txt", "llms-full.txt", "server.json"):
+              shutil.copy2(root_file, out_root / root_file)
+          (out_root / ".nojekyll").write_text("", encoding="utf-8")
+
+          # Validate all redirect stubs and root AI/MCP manifests
+          required = [*routes.keys(), "llms.txt", "llms-full.txt", "server.json"]
+          missing = [p for p in required if not (out_root / p).is_file() or (out_root / p).stat().st_size == 0]
           if missing:
-              sys.exit(f"Missing or empty required _site files: {missing}")
+              sys.exit(f"Missing or empty redirect bundle files: {missing}")
 
-          # Verify server.json parses cleanly
-          json.loads((root / "server.json").read_text(encoding="utf-8"))
+          for rel_path, dest_url in routes.items():
+              text = (out_root / rel_path).read_text(encoding="utf-8")
+              if f'rel="canonical" href="{dest_url}"' not in text:
+                  sys.exit(f"Missing canonical link in {rel_path}")
+              if f'content="0; url={dest_url}"' not in text:
+                  sys.exit(f"Missing meta refresh in {rel_path}")
 
-          # Verify og-card.png PNG magic header and 1280x640 IHDR dimensions
-          png_head = (root / "assets/og-card.png").read_bytes()[:24]
-          if png_head[:8] != b"\x89PNG\r\n\x1a\n":
-              sys.exit("assets/og-card.png is not a valid PNG file")
-          width, height = struct.unpack(">II", png_head[16:24])
-          if (width, height) != (1280, 640):
-              sys.exit(f"assets/og-card.png dimensions must be 1280x640, got {width}x{height}")
-
-          class SiteAuditParser(html.parser.HTMLParser):
-              def __init__(self) -> None:
-                  super().__init__()
-                  self.in_jsonld = False
-                  self.buf: list[str] = []
-                  self.jsonld_blocks: list[str] = []
-                  self.local_refs: list[str] = []
-
-              def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-                  attr_map = dict(attrs)
-                  if tag == "script" and attr_map.get("type") == "application/ld+json":
-                      self.in_jsonld = True
-                      self.buf = []
-                  for key in ("href", "src"):
-                      val = attr_map.get(key)
-                      if not val:
-                          continue
-                      if val.startswith(("http://", "https://", "mailto:", "tel:", "#", "data:")):
-                          continue
-                      self.local_refs.append(val)
-
-              def handle_data(self, data: str) -> None:
-                  if self.in_jsonld:
-                      self.buf.append(data)
-
-              def handle_endtag(self, tag: str) -> None:
-                  if tag == "script" and self.in_jsonld:
-                      self.in_jsonld = False
-                      self.jsonld_blocks.append("".join(self.buf).strip())
-
-          html_files = sorted(root.rglob("*.html"))
-          if len(html_files) < 5:
-              sys.exit(f"Expected at least 5 HTML pages, found {len(html_files)}")
-
-          total_jsonld = 0
-          for page in html_files:
-              parser = SiteAuditParser()
-              parser.feed(page.read_text(encoding="utf-8"))
-              if not parser.jsonld_blocks:
-                  sys.exit(f"No JSON-LD script blocks found in {page}")
-              for idx, raw in enumerate(parser.jsonld_blocks, start=1):
-                  try:
-                      parsed = json.loads(raw)
-                  except json.JSONDecodeError as exc:
-                      sys.exit(f"Invalid JSON-LD block #{idx} in {page}: {exc}")
-                  if not isinstance(parsed, dict) or "@context" not in parsed:
-                      sys.exit(f"JSON-LD block #{idx} in {page} missing @context object")
-                  total_jsonld += 1
-
-              for ref in parser.local_refs:
-                  path_part = urllib.parse.urlsplit(ref).path
-                  if not path_part:
-                      continue
-                  target = (page.parent / path_part).resolve()
-                  if not target.is_relative_to(root.resolve()):
-                      sys.exit(f"Local link escapes _site root in {page}: {ref}")
-                  if target.is_dir():
-                      target = target / "index.html"
-                  if not target.is_file():
-                      sys.exit(f"Broken local link in {page}: {ref} -> {target}")
-
-          print(f"OK: validated {len(html_files)} HTML pages, {total_jsonld} JSON-LD blocks, og-card.png (1280x640), and all local links.")
+          json.loads((out_root / "server.json").read_text(encoding="utf-8"))
+          print(f"OK: generated {len(routes)} redirect stubs -> {target_origin} plus llms.txt, llms-full.txt, and server.json.")
           PY
 
       - name: Upload Pages artifact
@@ -157,7 +112,7 @@ jobs:
           path: _site
 
   deploy:
-    name: Deploy to GitHub Pages
+    name: Deploy Redirect Stubs to GitHub Pages
     needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 10

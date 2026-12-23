@@ -28,7 +28,8 @@ DroidXRay separates daily integration from published stable releases so `main` a
 | `io.github.xuehua-s:droidxray` / `com.github.XueHua-s.DroidXRay:droidxray` | **Maven Central** + **JitPack** + **GitHub Releases** | Android Debug runtime AAR (`<= 350 KB`) embedding the MCP Streamable HTTP server (`/mcp`) and single-file Web Console (`index.html.gzip <= 180 KB`). |
 | `io.github.xuehua-s:droidxray-noop` / `com.github.XueHua-s.DroidXRay:droidxray-noop` | **Maven Central** + **JitPack** + **GitHub Releases** | Zero-footprint Android Release stub AAR (`< 2 KB` R8 DEX delta, 100% byte-identical `.api` surface, zero permissions/components). |
 | `droidxray-mcp-bridge` | **npm Registry** + **GitHub Releases** | Zero-dependency Node.js (`>= 22.12.0`) ESM CLI (`~23 KB`) bridging MCP `stdio` to DroidXRay's Streamable HTTP endpoint. |
-| `io.github.xuehua-s/droidxray` ([`server.json`](../server.json)) | **Official MCP Registry** | Canonical MCP server metadata linking `droidxray-mcp-bridge` (`mcpName`) to the Official Model Context Protocol Registry (`registry.modelcontextprotocol.io`). |
+| `io.github.XueHua-s/droidxray` ([`server.json`](../server.json)) | **Official MCP Registry** | Canonical MCP server metadata linking `droidxray-mcp-bridge` (`mcpName`) to the Official Model Context Protocol Registry (`registry.modelcontextprotocol.io`). Note: Official MCP Registry enforces exact GitHub username casing (`io.github.XueHua-s/*`), whereas Maven Central `groupId` (`io.github.xuehua-s`) remains strictly lowercase. |
+| [`site/`](../site/) (`https://droidxray.pages.dev/`) | **Cloudflare Pages** *(+ legacy GitHub Pages redirects)* | Standalone static documentation site built via `node scripts/build-site.mjs` (`_site/`), serving root `/llms.txt`, `/llms-full.txt`, `/server.json`, and `site/_headers`. Legacy GitHub Pages ([`.github/workflows/pages.yml`](../.github/workflows/pages.yml)) deploys lightweight canonical redirect stubs to `https://droidxray.pages.dev/`. |
 
 ### Why publish `droidxray-mcp-bridge` to npm while `:droidxray` ships via Maven Central?
 
@@ -120,8 +121,8 @@ pnpm install --frozen-lockfile
 # 2. Verify cross-manifest version & mcpName parity
 pnpm release:bump:check
 
-# 3. Biome lint, TypeScript typecheck, Vite single-file build, and stdio-bridge tests
-pnpm check
+# 3. Biome lint, TypeScript typecheck, Vite single-file build, stdio-bridge tests & static site build
+pnpm check && pnpm site:build
 
 # 4. Inspect exact npm tarball contents & size (~16 KB packed, zero runtime dependencies)
 (cd tools/mcp-stdio-bridge && npm pack --dry-run)

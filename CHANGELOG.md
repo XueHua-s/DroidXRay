@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-23
+
+### Added
+
+- **Standalone Cloudflare Pages Documentation Site (`https://droidxray.pages.dev/`)**:
+  - Added zero-dependency static site builder (`scripts/build-site.mjs`, wired to `pnpm site:build`) assembling `_site/` from single sources of truth (`site/`, root `llms.txt`, `llms-full.txt`, `server.json`, and `docs/assets/{icon.svg,demo.gif}`) with built-in PNG dimension, JSON-LD, `server.json`, and local-link validation.
+  - Added Cloudflare Pages `site/_headers` serving root `/llms.txt` and `/llms-full.txt` as `text/plain; charset=utf-8` (`Cache-Control: public, max-age=3600`) and `/server.json` as `application/json; charset=utf-8` with CORS (`Access-Control-Allow-Origin: *`).
+- **Plan A `develop` / `main` Auto-Release CI/CD Pipeline & Lockstep Version Bumper**:
+  - Upgraded `.github/workflows/release.yml` for zero-click releases when bumping `VERSION_NAME` on `main`, adding automated Sonatype Maven Central Portal REST API (`publish-maven-central`) and Official MCP Registry GitHub OIDC (`publish-mcp-registry`) publishing jobs alongside npm OIDC provenance and JitPack warm-up.
+  - Added zero-dependency lockstep version bumper (`scripts/bump-version.mjs`, wired to `pnpm release:bump` and `pnpm release:bump:check`) keeping Gradle, npm, `server.json`, `.claude-plugin/`, Kotlin defaults, and docs strictly synchronized.
+
+### Changed
+
+- **Migrated Canonical Documentation URL to `https://droidxray.pages.dev/`**:
+  - Updated all documentation, `site/` canonical/OG/JSON-LD/sitemap/robots metadata, `server.json`, `llms.txt`, `llms-full.txt`, READMEs, `droidxray-debug` skill, and Claude Code plugin manifests to `https://droidxray.pages.dev/`.
+  - Converted legacy GitHub Pages workflow (`.github/workflows/pages.yml`) to deploy lightweight `<meta http-equiv="refresh">` + `<link rel="canonical">` redirect stubs plus root `llms.txt`, `llms-full.txt`, and `server.json` so existing external links continue working seamlessly.
+- Updated runtime MCP `serverInfo.version`, `droidxray-mcp-bridge`, Maven coordinates, plugin manifests, and documentation to `0.1.2`.
+
+### Fixed
+
+- **Official MCP Registry Case-Sensitive Namespace (`io.github.XueHua-s/droidxray`)**:
+  - Aligned `server.json` (`name`), `tools/mcp-stdio-bridge/package.json` (`mcpName`), CI/Release assertions, and docs to the exact GitHub username casing required by the Official MCP Registry (`io.github.XueHua-s/droidxray`) while keeping Maven Central coordinates (`io.github.xuehua-s:droidxray` / `droidxray-noop`) strictly lowercase.
+
 ## [0.1.1] - 2026-12-23
 
 ### Added
@@ -56,6 +79,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Auto-Reconnecting MCP Stdio Bridge CLI (`droidxray-mcp-bridge`)**:
   - Zero-dependency Node.js 22.12+ ESM CLI (`droidxray-bridge.mjs`) bridging `stdio`-only MCP hosts to `/mcp` with automatic `adb forward` refresh, LAN Bearer token forwarding (`--token` / `DROIDXRAY_TOKEN`), and transparent MCP session re-handshake across Android app restarts and crashes.
 
-[Unreleased]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/XueHua-s/DroidXRay/releases/tag/v0.1.0

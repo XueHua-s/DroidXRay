@@ -504,7 +504,7 @@ jobs:
           tar -xzf "$OUT_DIR/$NPM_TARBALL" -C "$SMOKE_DIR"
           jq -e --arg v "$VERSION" '
             .name == "droidxray-mcp-bridge" and
-            .mcpName == "io.github.xuehua-s/droidxray" and
+            .mcpName == "io.github.XueHua-s/droidxray" and
             .version == $v and
             .dependencies == null and
             .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}
@@ -796,7 +796,7 @@ jobs:
 
           tar -xOzf "$TARBALL" package/package.json | jq -e --arg v "$VERSION" '
             .name == "droidxray-mcp-bridge" and
-            .mcpName == "io.github.xuehua-s/droidxray" and
+            .mcpName == "io.github.XueHua-s/droidxray" and
             .version == $v and
             .dependencies == null and
             .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}
@@ -1069,6 +1069,10 @@ jobs:
           set -euo pipefail
           SERVER_NAME="$(jq -r '.name // empty' server.json)"
           SERVER_VERSION="$(jq -r '.version // empty' server.json)"
+          if [ "$SERVER_NAME" != "io.github.XueHua-s/droidxray" ]; then
+            echo "server.json name ($SERVER_NAME) != expected io.github.XueHua-s/droidxray" >&2
+            exit 1
+          fi
           if [ "$SERVER_VERSION" != "$VERSION" ]; then
             echo "server.json version ($SERVER_VERSION) != release version ($VERSION)" >&2
             exit 1
