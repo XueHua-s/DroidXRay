@@ -50,7 +50,6 @@ class SqliteFileDiscoveryTest {
         dbName: String,
         databaseNames: Array<String>? = null,
         maxDepth: Int = SqliteFileDiscovery.DEFAULT_MAX_DEPTH,
-        maxEntriesPerRoot: Int = SqliteFileDiscovery.DEFAULT_MAX_ENTRIES_PER_ROOT,
     ): File? =
         SqliteFileDiscovery.resolve(
             databasesDir = databasesDir,
@@ -59,7 +58,6 @@ class SqliteFileDiscoveryTest {
             dbName = dbName,
             databaseNames = databaseNames,
             maxDepth = maxDepth,
-            maxEntriesPerRoot = maxEntriesPerRoot,
         )
 
     @Test
@@ -86,7 +84,7 @@ class SqliteFileDiscoveryTest {
     }
 
     @Test
-    fun `ignores SQLite sidecar files across databases, files, and app_flutter`() {
+    fun `ignores SQLite sidecar files and sidecar symlinks across all roots`() {
         val appData = tempFolder.newFolder("app_sidecars")
         val dbDir = File(appData, "databases").apply { mkdirs() }
         val filesDir = File(appData, "files").apply { mkdirs() }
@@ -114,6 +112,8 @@ class SqliteFileDiscoveryTest {
             writeSqliteFile(File(filesDir, sidecar))
             writeSqliteFile(File(flutterDir, sidecar))
         }
+        // Symlink inside /databases/ whose canonical target is a sidecar must also be rejected.
+        Files.createSymbolicLink(File(dbDir, "sneaky.db").toPath(), File(dbDir, "main.db-wal").toPath())
 
         val discovered = discover(databasesDir = dbDir, filesDir = filesDir, appFlutterDir = flutterDir)
         assertEquals(
@@ -121,6 +121,7 @@ class SqliteFileDiscoveryTest {
             discovered.keys.toList(),
         )
         assertNull(resolve(dbDir, filesDir, flutterDir, "main.db-wal"))
+        assertNull(resolve(dbDir, filesDir, flutterDir, "sneaky.db"))
         assertNull(resolve(dbDir, filesDir, flutterDir, "files/main.db.journal"))
     }
 
@@ -191,18 +192,12 @@ class SqliteFileDiscoveryTest {
         val outsideDb = writeSqliteFile(File(outsideDir, "secret.db"))
         val safeDb = writeSqliteFile(File(filesDir, "safe.db"))
 
-        // File symlink escaping filesDir
         Files.createSymbolicLink(File(filesDir, "escape_file.db").toPath(), outsideDb.toPath())
-        // Directory symlink escaping filesDir
         Files.createSymbolicLink(File(filesDir, "escape_dir").toPath(), outsideDir.toPath())
-        // Dangling symlink pointing outside
         Files.createSymbolicLink(File(filesDir, "dangling.db").toPath(), File(outsideDir, "missing.db").toPath())
-        // Symlink inside databases/ pointing outside
         Files.createSymbolicLink(File(dbDir, "db_escape.db").toPath(), outsideDb.toPath())
-        // Symlink cycle inside filesDir (must terminate cleanly)
         val nested = File(filesDir, "nested").apply { mkdirs() }
         Files.createSymbolicLink(File(nested, "loop").toPath(), filesDir.toPath())
-        // Top-level app_flutter symlink escaping dataDir
         Files.createSymbolicLink(File(appData, "app_flutter").toPath(), outsideDir.toPath())
 
         val resolvedFlutter = SqliteFileDiscovery.resolveExistingAppFlutterDir(appData)
@@ -218,7 +213,7 @@ class SqliteFileDiscoveryTest {
     }
 
     @Test
-    fun `enforces max traversal depth and max visited entries per root without starving app_flutter`() {
+    fun `enforces max depth against direct paths and intra-root symlinks, and resolves O(1) past entry cap`() {
         val appData = tempFolder.newFolder("bounds_app")
         val filesDir = File(appData, "files").apply { mkdirs() }
         val flutterDir = File(appData, "app_flutter").apply { mkdirs() }
@@ -227,7 +222,10 @@ class SqliteFileDiscoveryTest {
         writeSqliteFile(File(filesDir, "l1/d1.db"))
         writeSqliteFile(File(filesDir, "l1/l2/d2.db"))
         writeSqliteFile(File(filesDir, "l1/l2/l3/l4/d4.db"))
-        writeSqliteFile(File(filesDir, "l1/l2/l3/l4/l5/d5_too_deep.db"))
+        val tooDeepDb = writeSqliteFile(File(filesDir, "l1/l2/l3/l4/l5/d5_too_deep.db"))
+        // Intra-root file and directory symlinks at depth 0 must NOT bypass maxDepth.
+        Files.createSymbolicLink(File(filesDir, "shortcut_deep.db").toPath(), tooDeepDb.toPath())
+        Files.createSymbolicLink(File(filesDir, "shortcut_l4").toPath(), File(filesDir, "l1/l2/l3/l4").toPath())
 
         val defaultDepth = discover(filesDir = filesDir)
         assertEquals(
@@ -235,27 +233,29 @@ class SqliteFileDiscoveryTest {
             defaultDepth.keys.toList(),
         )
         assertNull(resolve(filesDir = filesDir, dbName = "files/l1/l2/l3/l4/l5/d5_too_deep.db"))
+        assertNull(resolve(filesDir = filesDir, dbName = "files/shortcut_deep.db"))
 
         val shallowDepth = discover(filesDir = filesDir, maxDepth = 1)
         assertEquals(listOf("files/d0.db", "files/l1/d1.db"), shallowDepth.keys.toList())
         assertNull(resolve(filesDir = filesDir, dbName = "files/l1/l2/d2.db", maxDepth = 1))
 
-        // Entry cap: 20 files in filesDir with maxEntriesPerRoot = 5 must cap filesDir yet still discover app_flutter.
+        // Entry cap: 20 files in filesDir with maxEntriesPerRoot = 5 caps discover() yet never starves app_flutter,
+        // and O(1) resolve() still finds known files sorting past the discovery cap.
         val crowdedFiles = tempFolder.newFolder("crowded_files")
         for (i in 1..20) {
-            writeSqliteFile(File(crowdedFiles, "db_${i.toString().padStart(2, '0')}.db"))
+            writeSqliteFile(File(crowdedFiles, "a_${i.toString().padStart(2, '0')}.db"))
         }
+        val lateDb = writeSqliteFile(File(crowdedFiles, "z_target.db"))
         writeSqliteFile(File(flutterDir, "flutter_main.db"))
 
         val bounded = discover(filesDir = crowdedFiles, appFlutterDir = flutterDir, maxEntriesPerRoot = 5)
-        val fromFiles = bounded.keys.filter { it.startsWith("files/") }
-        val fromFlutter = bounded.keys.filter { it.startsWith("app_flutter/") }
-        assertEquals(5, fromFiles.size)
-        assertEquals(listOf("app_flutter/flutter_main.db"), fromFlutter)
+        assertEquals(5, bounded.keys.count { it.startsWith("files/") })
+        assertEquals(listOf("app_flutter/flutter_main.db"), bounded.keys.filter { it.startsWith("app_flutter/") })
+        assertEquals(lateDb.canonicalFile, resolve(filesDir = crowdedFiles, dbName = "files/z_target.db"))
     }
 
     @Test
-    fun `handles duplicate basenames across roots, duplicate databaseList names, and intra-root aliases`() {
+    fun `handles duplicate basenames across roots, deduplicates aliases, and rejects alias resolve`() {
         val appData = tempFolder.newFolder("dup_app")
         val dbDir = File(appData, "databases").apply { mkdirs() }
         val filesDir = File(appData, "files").apply { mkdirs() }
@@ -266,7 +266,8 @@ class SqliteFileDiscoveryTest {
         val nestedFilesDb = writeSqliteFile(File(filesDir, "SQLite/app.db"), extraText = "FILES_NESTED")
         val flutterDb = writeSqliteFile(File(flutterDir, "app.db"), extraText = "FLUTTER")
 
-        // Intra-root symlink pointing to the same physical file inside filesDir must deduplicate.
+        // Intra-root symlink pointing to the same physical file inside filesDir must deduplicate in discover()
+        // and be rejected by canonical-path-matching resolve().
         Files.createSymbolicLink(File(filesDir, "alias_app.db").toPath(), filesDb.toPath())
 
         val discovered =
@@ -284,6 +285,7 @@ class SqliteFileDiscoveryTest {
         assertEquals(filesDb.canonicalFile, resolve(dbDir, filesDir, flutterDir, "files/app.db"))
         assertEquals(nestedFilesDb.canonicalFile, resolve(dbDir, filesDir, flutterDir, "files/SQLite/app.db"))
         assertEquals(flutterDb.canonicalFile, resolve(dbDir, filesDir, flutterDir, "app_flutter/app.db"))
+        assertNull(resolve(dbDir, filesDir, flutterDir, "files/alias_app.db"))
     }
 
     @Test
@@ -332,7 +334,6 @@ class SqliteFileDiscoveryTest {
             assertFalse("Expected invalid dbName: '$name'", SqliteFileDiscovery.isSafeDatabaseName(name))
         }
 
-        // Smoke-check non-null canonical path resolution for valid prefixed names.
         val root = tempFolder.newFolder("smoke")
         val f = writeSqliteFile(File(root, "core.db"))
         assertNotNull(resolve(filesDir = root, dbName = "files/core.db"))

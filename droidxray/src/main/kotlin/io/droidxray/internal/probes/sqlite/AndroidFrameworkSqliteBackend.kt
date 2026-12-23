@@ -38,7 +38,8 @@ internal class AndroidFrameworkSqliteBackend(
 
     override fun inspectSchema(dbName: String): SqliteSchemaSnapshot {
         val dbFile = requireExistingFile(dbName)
-        SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+        val flags = openFlags(dbName, writable = false, schemaOnly = true)
+        SQLiteDatabase.openDatabase(dbFile.path, null, flags).use { db ->
             val version = readUserVersion(db)
             return SqliteCursorReader.readSchema(
                 dbName = dbName,
@@ -57,7 +58,8 @@ internal class AndroidFrameworkSqliteBackend(
         offset: Int,
     ): SqliteQueryResult {
         val dbFile = requireExistingFile(dbName)
-        SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+        val flags = openFlags(dbName, writable = false, schemaOnly = false)
+        SQLiteDatabase.openDatabase(dbFile.path, null, flags).use { db ->
             openTypedCursor(db, sql, bindArgs).use { cursor ->
                 return SqliteCursorReader.readPaginatedQuery(cursor, limit = limit, offset = offset)
             }
@@ -71,7 +73,8 @@ internal class AndroidFrameworkSqliteBackend(
         mutationKind: SqlSecurityGuard.SqlMutationKind,
     ): SqliteMutationResult {
         val dbFile = requireExistingFile(dbName)
-        SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+        val flags = openFlags(dbName, writable = true, schemaOnly = false)
+        SQLiteDatabase.openDatabase(dbFile.path, null, flags).use { db ->
             db.beginTransaction()
             try {
                 val result = runMutationStatement(db, sql, bindArgs, mutationKind)
@@ -172,6 +175,27 @@ internal class AndroidFrameworkSqliteBackend(
                 is Double -> program.bindDouble(slot, arg)
                 is ByteArray -> program.bindBlob(slot, arg)
                 else -> program.bindString(slot, arg.toString())
+            }
+        }
+    }
+
+    internal companion object {
+        internal const val READ_ONLY_NO_LOCALIZED_FLAGS: Int =
+            SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+        internal const val READ_WRITE_NO_LOCALIZED_FLAGS: Int =
+            SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+
+        internal fun openFlags(
+            dbName: String,
+            writable: Boolean,
+            schemaOnly: Boolean,
+        ): Int {
+            val noLocalized = schemaOnly || '/' in dbName
+            return when {
+                writable && noLocalized -> READ_WRITE_NO_LOCALIZED_FLAGS
+                writable -> SQLiteDatabase.OPEN_READWRITE
+                noLocalized -> READ_ONLY_NO_LOCALIZED_FLAGS
+                else -> SQLiteDatabase.OPEN_READONLY
             }
         }
     }

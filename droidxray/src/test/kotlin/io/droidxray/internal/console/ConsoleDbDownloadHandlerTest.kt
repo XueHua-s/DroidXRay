@@ -1,5 +1,6 @@
 package io.droidxray.internal.console
 
+import android.database.sqlite.SQLiteDatabase
 import io.droidxray.internal.mcp.McpToolRegistry
 import io.droidxray.internal.probes.sqlite.SqliteFileDiscovery
 import io.droidxray.internal.server.ConsoleAssetSource
@@ -134,7 +135,6 @@ class ConsoleDbDownloadHandlerTest {
                     dbName = dbName,
                     databaseNames = null,
                     maxDepth = SqliteFileDiscovery.DEFAULT_MAX_DEPTH,
-                    maxEntriesPerRoot = SqliteFileDiscovery.DEFAULT_MAX_ENTRIES_PER_ROOT,
                 )
             }
 
@@ -205,7 +205,6 @@ class ConsoleDbDownloadHandlerTest {
                     dbName = dbName,
                     databaseNames = null,
                     maxDepth = SqliteFileDiscovery.DEFAULT_MAX_DEPTH,
-                    maxEntriesPerRoot = SqliteFileDiscovery.DEFAULT_MAX_ENTRIES_PER_ROOT,
                 )
             }
         val dispatchers = DroidXRayDispatchers.createIsolated("test-prefixed-db-download")
@@ -239,6 +238,46 @@ class ConsoleDbDownloadHandlerTest {
             assertTrue(badHeaders.startsWith("HTTP/1.1 403 Forbidden"))
         } finally {
             host.stop()
+        }
+    }
+
+    @Test
+    fun `checkpoints WAL only when writable with non-empty wal sidecar and uses NO_LOCALIZED_COLLATORS`() {
+        assertEquals(
+            SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+            ConsoleDbDownloadHandler.WAL_CHECKPOINT_OPEN_FLAGS,
+        )
+
+        val dir = tempFolder.newFolder("wal_gate")
+        val dbFile = File(dir, "flutter.db").apply { writeBytes("SQLite format 3\u0000DATA".toByteArray()) }
+        val walFile = File("${dbFile.path}-wal")
+
+        assertFalse(
+            "Must skip WAL checkpoint when no -wal sidecar exists",
+            ConsoleDbDownloadHandler.shouldCheckpointWal(dbFile),
+        )
+
+        walFile.writeBytes(ByteArray(0))
+        assertFalse(
+            "Must skip WAL checkpoint when -wal sidecar is empty",
+            ConsoleDbDownloadHandler.shouldCheckpointWal(dbFile),
+        )
+
+        walFile.writeBytes(byteArrayOf(1, 2, 3, 4))
+        assertTrue(
+            "Must checkpoint WAL when writable DB has non-empty -wal sidecar",
+            ConsoleDbDownloadHandler.shouldCheckpointWal(dbFile),
+        )
+
+        try {
+            if (dbFile.setWritable(false)) {
+                assertFalse(
+                    "Must skip WAL checkpoint when DB file is read-only",
+                    ConsoleDbDownloadHandler.shouldCheckpointWal(dbFile),
+                )
+            }
+        } finally {
+            dbFile.setWritable(true)
         }
     }
 

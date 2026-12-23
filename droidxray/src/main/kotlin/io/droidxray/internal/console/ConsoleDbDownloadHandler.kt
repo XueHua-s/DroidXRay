@@ -87,17 +87,27 @@ internal class ConsoleDbDownloadHandler(
     internal companion object {
         private const val PARAM_DB_NAME: String = "dbName"
         private const val FALLBACK_DB_NAME: String = "database.db"
+        internal const val WAL_CHECKPOINT_OPEN_FLAGS: Int =
+            SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
 
         internal fun isSafeDatabaseName(dbName: String): Boolean = SqliteFileDiscovery.isSafeDatabaseName(dbName)
+
+        internal fun shouldCheckpointWal(dbFile: File): Boolean {
+            if (!dbFile.canWrite()) {
+                return false
+            }
+            val walFile = File("${dbFile.path}-wal")
+            return walFile.isFile && walFile.length() > 0L
+        }
 
         internal fun resolveAndroidDatabaseFile(
             appContext: Context,
             dbName: String,
         ): File? {
             val canonicalTarget = SqliteFileDiscovery.resolve(appContext, dbName) ?: return null
-            if (canonicalTarget.canWrite()) {
+            if (shouldCheckpointWal(canonicalTarget)) {
                 SafeCatcher.runIsolated {
-                    SQLiteDatabase.openDatabase(canonicalTarget.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                    SQLiteDatabase.openDatabase(canonicalTarget.path, null, WAL_CHECKPOINT_OPEN_FLAGS).use { db ->
                         db.rawQuery("PRAGMA wal_checkpoint(PASSIVE)", null).use { cursor ->
                             cursor.moveToFirst()
                         }

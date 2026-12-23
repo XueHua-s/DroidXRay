@@ -64,7 +64,7 @@ internal object SqliteFileDiscovery {
     internal fun discover(context: Context): Map<String, File> =
         discover(
             databasesDir = safeDatabasesDir(context),
-            filesDir = safeFilesDir(context),
+            filesDir = SafeCatcher.runIsolatedOrNull { context.filesDir },
             appFlutterDir = resolveAppFlutterDir(context),
             databaseNames = safeDatabaseList(context),
             maxDepth = DEFAULT_MAX_DEPTH,
@@ -82,8 +82,8 @@ internal object SqliteFileDiscovery {
         val results = TreeMap<String, File>()
         val seenPaths = HashSet<String>()
         collectStandardDatabases(databasesDir, databaseNames, seenPaths, results)
-        RootScanner(PREFIX_FILES, maxDepth, maxEntriesPerRoot, null, seenPaths, results).scan(filesDir)
-        RootScanner(PREFIX_APP_FLUTTER, maxDepth, maxEntriesPerRoot, null, seenPaths, results).scan(appFlutterDir)
+        RootScanner(PREFIX_FILES, maxDepth, maxEntriesPerRoot, seenPaths, results).scan(filesDir)
+        RootScanner(PREFIX_APP_FLUTTER, maxDepth, maxEntriesPerRoot, seenPaths, results).scan(appFlutterDir)
         return results
     }
 
@@ -94,20 +94,16 @@ internal object SqliteFileDiscovery {
         if (!isSafeDatabaseName(dbName) || SqliteValueFormatter.isAuxDatabaseFile(dbName)) {
             return null
         }
-        return if ('/' !in dbName) {
-            resolveStandardDatabase(safeDatabasesDir(context), safeDatabaseList(context), dbName)
-        } else {
-            val isFiles = dbName.startsWith("$PREFIX_FILES/")
-            resolve(
-                databasesDir = null,
-                filesDir = if (isFiles) safeFilesDir(context) else null,
-                appFlutterDir = if (isFiles) null else resolveAppFlutterDir(context),
-                dbName = dbName,
-                databaseNames = null,
-                maxDepth = DEFAULT_MAX_DEPTH,
-                maxEntriesPerRoot = DEFAULT_MAX_ENTRIES_PER_ROOT,
-            )
-        }
+        val isBare = '/' !in dbName
+        val isFiles = dbName.startsWith("$PREFIX_FILES/")
+        return resolve(
+            databasesDir = if (isBare) safeDatabasesDir(context) else null,
+            filesDir = if (isFiles) SafeCatcher.runIsolatedOrNull { context.filesDir } else null,
+            appFlutterDir = if (!isBare && !isFiles) resolveAppFlutterDir(context) else null,
+            dbName = dbName,
+            databaseNames = if (isBare) safeDatabaseList(context) else null,
+            maxDepth = DEFAULT_MAX_DEPTH,
+        )
     }
 
     internal fun resolve(
@@ -117,30 +113,18 @@ internal object SqliteFileDiscovery {
         dbName: String,
         databaseNames: Array<String>?,
         maxDepth: Int,
-        maxEntriesPerRoot: Int,
     ): File? {
         if (!isSafeDatabaseName(dbName) || SqliteValueFormatter.isAuxDatabaseFile(dbName)) {
             return null
         }
-        if ('/' !in dbName) {
-            return resolveStandardDatabase(databasesDir, databaseNames, dbName)
+        return when {
+            '/' !in dbName -> resolveStandardDatabase(databasesDir, databaseNames, dbName)
+            dbName.startsWith("$PREFIX_FILES/") ->
+                resolvePrefixedDatabase(filesDir, PREFIX_FILES, dbName, maxDepth)
+            dbName.startsWith("$PREFIX_APP_FLUTTER/") ->
+                resolvePrefixedDatabase(appFlutterDir, PREFIX_APP_FLUTTER, dbName, maxDepth)
+            else -> null
         }
-        val rootDir: File?
-        val prefix: String
-        when {
-            dbName.startsWith("$PREFIX_FILES/") -> {
-                rootDir = filesDir
-                prefix = PREFIX_FILES
-            }
-            dbName.startsWith("$PREFIX_APP_FLUTTER/") -> {
-                rootDir = appFlutterDir
-                prefix = PREFIX_APP_FLUTTER
-            }
-            else -> return null
-        }
-        val matches = HashMap<String, File>(1)
-        RootScanner(prefix, maxDepth, maxEntriesPerRoot, dbName, HashSet(), matches).scan(rootDir)
-        return matches[dbName]
     }
 
     internal fun resolveExistingAppFlutterDir(dataDir: File?): File? {
@@ -173,8 +157,6 @@ internal object SqliteFileDiscovery {
             context.databaseList()
         }
 
-    private fun safeFilesDir(context: Context): File? = SafeCatcher.runIsolatedOrNull { context.filesDir }
-
     private fun collectStandardDatabases(
         databasesDir: File?,
         databaseNames: Array<String>?,
@@ -182,7 +164,7 @@ internal object SqliteFileDiscovery {
         results: MutableMap<String, File>,
     ) {
         val dbRoot = canonicalDirectoryOrNull(databasesDir) ?: return
-        val names = databaseNames ?: safeListNames(dbRoot) ?: return
+        val names = databaseNames ?: SafeCatcher.runIsolatedOrNull { dbRoot.list() } ?: return
         val rootPrefix = canonicalDirPrefix(dbRoot)
         for (name in names) {
             val canonical = resolveStandardCandidate(dbRoot, rootPrefix, name)
@@ -198,7 +180,7 @@ internal object SqliteFileDiscovery {
         dbName: String,
     ): File? {
         val dbRoot = canonicalDirectoryOrNull(databasesDir) ?: return null
-        val names = databaseNames ?: safeListNames(dbRoot) ?: return null
+        val names = databaseNames ?: SafeCatcher.runIsolatedOrNull { dbRoot.list() } ?: return null
         if (dbName !in names) {
             return null
         }
@@ -214,7 +196,30 @@ internal object SqliteFileDiscovery {
             return null
         }
         val canonical = canonicalFileOrNull(File(dbRoot, name)) ?: return null
-        return canonical.takeIf { it.isFile && it.path.startsWith(rootPrefix) }
+        val valid =
+            canonical.isFile &&
+                canonical.path.startsWith(rootPrefix) &&
+                !SqliteValueFormatter.isAuxDatabaseFile(canonical.name)
+        return canonical.takeIf { valid }
+    }
+
+    private fun resolvePrefixedDatabase(
+        rootDir: File?,
+        prefixName: String,
+        dbName: String,
+        maxDepth: Int,
+    ): File? {
+        val relPath = dbName.substring(prefixName.length + 1)
+        val depthAllowed = maxDepth >= 0 && relPath.count { it == '/' } <= maxDepth
+        val rootCanonical = if (depthAllowed) canonicalDirectoryOrNull(rootDir) else null
+        val canonical = if (rootCanonical != null) canonicalFileOrNull(File(rootCanonical, relPath)) else null
+        if (rootCanonical == null || canonical == null) {
+            return null
+        }
+        val rootPrefix = canonicalDirPrefix(rootCanonical)
+        val inRoot = canonical.isFile && canonical.path.startsWith(rootPrefix)
+        val nonAux = inRoot && !SqliteValueFormatter.isAuxDatabaseFile(canonical.name)
+        return canonical.takeIf { nonAux && normalizedRelativePath(rootPrefix, it) == relPath && hasSqliteHeader(it) }
     }
 
     private fun canonicalFileOrNull(file: File): File? = SafeCatcher.runIsolatedOrNull { file.canonicalFile }
@@ -223,8 +228,6 @@ internal object SqliteFileDiscovery {
         val file = dir ?: return null
         return canonicalFileOrNull(file)?.takeIf { it.isDirectory }
     }
-
-    private fun safeListNames(dir: File): Array<String>? = SafeCatcher.runIsolatedOrNull { dir.list() }
 
     private fun isSafePrefixedPath(dbName: String): Boolean {
         val relStart =
@@ -254,20 +257,24 @@ internal object SqliteFileDiscovery {
         return if (path.endsWith(File.separator)) path else path + File.separator
     }
 
+    private fun normalizedRelativePath(
+        rootPrefix: String,
+        canonicalEntry: File,
+    ): String {
+        val rawRelative = canonicalEntry.path.substring(rootPrefix.length)
+        return if (File.separatorChar == '/') rawRelative else rawRelative.replace(File.separatorChar, '/')
+    }
+
     private class RootScanner(
         private val prefixName: String,
         private val maxDepth: Int,
         private val maxEntries: Int,
-        private val targetName: String?,
         private val seenPaths: MutableSet<String>,
         private val results: MutableMap<String, File>,
     ) {
         private val queue: ArrayDeque<File> = ArrayDeque()
         private val visitedDirs: HashSet<String> = HashSet()
         private var visitedEntries: Int = 0
-        private var foundTarget: Boolean = false
-        private val stopped: Boolean
-            get() = foundTarget || visitedEntries >= maxEntries
 
         fun scan(rootDir: File?) {
             val rootCanonical = canonicalDirectoryOrNull(rootDir) ?: return
@@ -278,37 +285,26 @@ internal object SqliteFileDiscovery {
             queue.addLast(rootCanonical)
             visitedDirs.add(rootCanonical.path)
             var depth = 0
-            while (queue.isNotEmpty() && depth <= maxDepth && !stopped) {
-                scanLevel(depth, rootPrefix)
+            while (queue.isNotEmpty() && depth <= maxDepth && visitedEntries < maxEntries) {
+                val levelCount = queue.size
+                for (i in 0 until levelCount) {
+                    if (visitedEntries < maxEntries) {
+                        inspectDir(queue.removeFirst(), depth, rootPrefix)
+                    }
+                }
                 depth++
             }
         }
 
-        private fun scanLevel(
+        private fun inspectDir(
+            dir: File,
             depth: Int,
             rootPrefix: String,
         ) {
-            val levelCount = queue.size
-            for (i in 0 until levelCount) {
-                if (stopped) {
-                    return
-                }
-                val dir = queue.removeFirst()
-                val children = SafeCatcher.runIsolatedOrNull { dir.listFiles() }
-                if (children != null) {
-                    Arrays.sort(children)
-                    inspectChildren(children, depth, rootPrefix)
-                }
-            }
-        }
-
-        private fun inspectChildren(
-            children: Array<File>,
-            depth: Int,
-            rootPrefix: String,
-        ) {
+            val children = SafeCatcher.runIsolatedOrNull { dir.listFiles() } ?: return
+            Arrays.sort(children)
             for (child in children) {
-                if (stopped) {
+                if (visitedEntries >= maxEntries) {
                     return
                 }
                 visitedEntries++
@@ -325,19 +321,24 @@ internal object SqliteFileDiscovery {
             if (!canonical.path.startsWith(rootPrefix)) {
                 return
             }
+            val normalized = normalizedRelativePath(rootPrefix, canonical)
+            val slashDepth = normalized.count { it == '/' }
             if (canonical.isDirectory) {
-                if (depth < maxDepth && visitedDirs.add(canonical.path)) {
+                val canonicalDirDepth = slashDepth + 1
+                if (depth < maxDepth && canonicalDirDepth <= maxDepth && visitedDirs.add(canonical.path)) {
                     queue.addLast(canonical)
                 }
                 return
             }
-            tryRecordFile(child, canonical, rootPrefix)
+            if (slashDepth <= maxDepth) {
+                tryRecordFile(child, canonical, normalized)
+            }
         }
 
         private fun tryRecordFile(
             child: File,
             canonical: File,
-            rootPrefix: String,
+            normalizedRelPath: String,
         ) {
             if (!canonical.isFile ||
                 SqliteValueFormatter.isAuxDatabaseFile(child.name) ||
@@ -345,19 +346,12 @@ internal object SqliteFileDiscovery {
             ) {
                 return
             }
-            val rawRelative = canonical.path.substring(rootPrefix.length)
-            val normalized =
-                if (File.separatorChar == '/') rawRelative else rawRelative.replace(File.separatorChar, '/')
-            val dbName = "$prefixName/$normalized"
-            val matchesTarget = targetName == null || dbName == targetName
-            if (!matchesTarget || !isSafeDatabaseName(dbName) || !hasSqliteHeader(canonical)) {
+            val dbName = "$prefixName/$normalizedRelPath"
+            if (!isSafeDatabaseName(dbName) || !hasSqliteHeader(canonical)) {
                 return
             }
             if (seenPaths.add(canonical.path) && dbName !in results) {
                 results[dbName] = canonical
-                if (targetName != null) {
-                    foundTarget = true
-                }
             }
         }
     }

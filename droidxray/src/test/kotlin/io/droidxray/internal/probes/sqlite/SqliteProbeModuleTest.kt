@@ -1,5 +1,6 @@
 package io.droidxray.internal.probes.sqlite
 
+import android.database.sqlite.SQLiteDatabase
 import io.droidxray.internal.mcp.McpTool
 import org.json.JSONArray
 import org.json.JSONObject
@@ -256,6 +257,42 @@ class SqliteProbeModuleTest {
         assertFalse(insertRes.isError)
         assertEquals(1, JSONObject(insertRes.text).getInt("affectedRows"))
         assertEquals(2, discovered.cartRowCount("files/SQLite/expo.db"))
+    }
+
+    @Test
+    fun androidFrameworkOpenFlagsAvoidLocalizedMetadataMutationOnPrefixedAndSchemaOpens() {
+        val roNoLocalized = SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+        val rwNoLocalized = SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+
+        // Schema inspection always uses NO_LOCALIZED_COLLATORS.
+        assertEquals(
+            roNoLocalized,
+            AndroidFrameworkSqliteBackend.openFlags("app.db", writable = false, schemaOnly = true),
+        )
+        assertEquals(
+            roNoLocalized,
+            AndroidFrameworkSqliteBackend.openFlags("files/core.db", writable = false, schemaOnly = true),
+        )
+
+        // Prefixed files/ and app_flutter/ DBs always use NO_LOCALIZED_COLLATORS for queries and mutations.
+        assertEquals(
+            roNoLocalized,
+            AndroidFrameworkSqliteBackend.openFlags("files/SQLite/expo.db", writable = false, schemaOnly = false),
+        )
+        assertEquals(
+            rwNoLocalized,
+            AndroidFrameworkSqliteBackend.openFlags("app_flutter/drift.db", writable = true, schemaOnly = false),
+        )
+
+        // Legacy /databases/ bare DBs preserve Android COLLATE LOCALIZED on queries and mutations.
+        assertEquals(
+            SQLiteDatabase.OPEN_READONLY,
+            AndroidFrameworkSqliteBackend.openFlags("app.db", writable = false, schemaOnly = false),
+        )
+        assertEquals(
+            SQLiteDatabase.OPEN_READWRITE,
+            AndroidFrameworkSqliteBackend.openFlags("app.db", writable = true, schemaOnly = false),
+        )
     }
 
     private fun findTool(
