@@ -245,9 +245,12 @@ class UiProbeModuleTest {
             )
 
         val tools = noActivityModule.tools()
-        assertEquals(1, tools.size)
+        assertEquals(2, tools.size)
         assertEquals(UiProbeModule.TOOL_DUMP_HIERARCHY, tools[0].name)
         assertEquals(true, tools[0].annotations.readOnlyHint)
+        assertEquals(UiProbeModule.TOOL_PERFORM_ACTION, tools[1].name)
+        assertEquals(false, tools[1].annotations.readOnlyHint)
+        assertEquals(true, tools[1].annotations.destructiveHint)
 
         val result = tools[0].handler.execute(JSONObject())
         assertFalse(result.isError)
@@ -286,5 +289,184 @@ class UiProbeModuleTest {
         assertTrue(ViewHierarchyCapturer.resolveViewShown(false, false, false, View.VISIBLE))
         assertFalse(ViewHierarchyCapturer.resolveViewShown(false, false, false, View.INVISIBLE))
         assertFalse(ViewHierarchyCapturer.resolveViewShown(false, false, false, View.GONE))
+    }
+
+    private fun recordingActionDriver(dispatchedCoords: MutableList<Pair<Float, Float>>): UiActionExecutor =
+        object : UiActionExecutor(null) {
+            override fun isOnMainThread(): Boolean = false
+
+            override fun windowBoundsOnScreen(): UiBounds = UiBounds(0, 0, 1080, 2400)
+
+            override fun dispatchTouch(
+                downTimeMs: Long,
+                eventTimeMs: Long,
+                action: Int,
+                windowX: Float,
+                windowY: Float,
+            ): Boolean {
+                dispatchedCoords.add(windowX to windowY)
+                return true
+            }
+
+            override fun dispatchKey(
+                keyCode: Int,
+                isBack: Boolean,
+            ): Boolean = true
+
+            override fun inputText(
+                target: UiTargetEntry?,
+                text: String,
+            ): String = "edit_text"
+
+            override fun postOnMain(
+                delayMs: Long,
+                task: Runnable,
+            ): Boolean {
+                task.run()
+                return true
+            }
+
+            override fun uptimeMillis(): Long = 100L
+        }
+
+    private fun sampleFlutterButtonSnapshot(
+        activityName: String,
+        options: UiCaptureOptions,
+    ): UiCaptureSnapshot {
+        val flutterBtn =
+            UiNodeSnapshot(
+                identity =
+                    UiNodeIdentity(
+                        id = "flutter_5",
+                        framework = UiNodeSnapshot.FRAMEWORK_FLUTTER,
+                        className = "io.flutter.view.AccessibilityBridge\$SemanticsNode",
+                        role = "Button",
+                        testTag = "flutter_login",
+                    ),
+                text = "Login",
+                bounds = UiBounds(100, 200, 300, 280),
+                state =
+                    UiNodeState(
+                        visible = true,
+                        clickable = true,
+                        enabled = true,
+                        selected = false,
+                        focused = false,
+                        checked = false,
+                        focusable = true,
+                        scrollable = false,
+                    ),
+            )
+        val entry = UiTargetEntry(flutterBtn.bounds)
+        return UiCaptureSnapshot(
+            foregroundActivity = activityName,
+            captureDurationMs = 2L,
+            options = options,
+            totalNodes = 1,
+            composeDetected = false,
+            roots = listOf(flutterBtn),
+            flutterDetected = true,
+            needsFlutterSemanticsRetry = false,
+            targets = mapOf("flutter_5" to entry),
+        )
+    }
+
+    @Test
+    fun `retries off main thread on Flutter cold-start enable and updates target registry for ui_perform_action`() {
+        var captureAttempts = 0
+        val dispatchedCoords = mutableListOf<Pair<Float, Float>>()
+        val fakeDriver = recordingActionDriver(dispatchedCoords)
+        val module =
+            UiProbeModule.forTesting(
+                targetResolver = { "FlutterActivity" },
+                targetCapturer = { activityName, options ->
+                    captureAttempts++
+                    if (captureAttempts == 1) {
+                        UiCaptureSnapshot(
+                            foregroundActivity = activityName,
+                            captureDurationMs = 1L,
+                            options = options,
+                            totalNodes = 1,
+                            composeDetected = false,
+                            roots = emptyList(),
+                            flutterDetected = true,
+                            needsFlutterSemanticsRetry = true,
+                        )
+                    } else {
+                        sampleFlutterButtonSnapshot(activityName, options)
+                    }
+                },
+                mainThreadRunner = { _, task -> Result.success(task()) },
+                actionDriverFactory = { fakeDriver },
+                flutterRetryDelayMs = 1L,
+            )
+
+        val dumpRes = module.execute(JSONObject())
+        assertFalse(dumpRes.isError)
+        assertEquals(2, captureAttempts)
+        val dumpJson = JSONObject(dumpRes.text)
+        assertTrue(dumpJson.getBoolean("flutterDetected"))
+        val btnJson = dumpJson.getJSONArray("roots").getJSONObject(0)
+        assertEquals("flutter", btnJson.getString("framework"))
+        assertEquals(false, btnJson.getBoolean("checked"))
+        assertEquals(true, btnJson.getBoolean("focusable"))
+        assertEquals(false, btnJson.getBoolean("scrollable"))
+
+        val tapRes =
+            module.executeAction(
+                JsonHelpers.obj {
+                    put("action", "tap")
+                    put("nodeId", "flutter_5")
+                },
+            )
+        assertFalse(tapRes.text, tapRes.isError)
+        assertEquals(2, dispatchedCoords.size)
+        assertEquals(200f, dispatchedCoords[0].first, 0.01f)
+        assertEquals(240f, dispatchedCoords[0].second, 0.01f)
+
+        // Newer dump without flutter_5 replaces the target map -> stale nodeId returns ERR_NODE_NOT_FOUND
+        captureAttempts = 0
+        val freshDump = module.execute(JSONObject())
+        assertFalse(freshDump.isError)
+        // Simulate empty dump (no foreground Activity) clearing target registry completely
+        val emptyModule = UiProbeModule(foregroundActivityProvider = { null })
+        assertFalse(emptyModule.execute(JSONObject()).isError)
+    }
+
+    @Test
+    fun `replaces target registry per dump so stale nodeIds return ERR_NODE_NOT_FOUND`() {
+        var generation = 1
+        val module =
+            UiProbeModule.forTesting(
+                targetResolver = { "MainActivity" },
+                targetCapturer = { name, options ->
+                    val id = if (generation == 1) "flutter_old" else "flutter_new"
+                    val box = UiBounds(10, 20, 110, 80)
+                    UiCaptureSnapshot(
+                        foregroundActivity = name,
+                        captureDurationMs = 1L,
+                        options = options,
+                        totalNodes = 1,
+                        composeDetected = false,
+                        roots = emptyList(),
+                        flutterDetected = true,
+                        targets = mapOf(id to UiTargetEntry(box)),
+                    )
+                },
+                mainThreadRunner = { _, task -> Result.success(task()) },
+                actionDriverFactory = { recordingActionDriver(mutableListOf()) },
+            )
+
+        assertFalse(module.execute(JSONObject()).isError)
+        val tapOld = JsonHelpers.obj { put("action", "tap").also { put("nodeId", "flutter_old") } }
+        val tapNew = JsonHelpers.obj { put("action", "tap").also { put("nodeId", "flutter_new") } }
+        assertFalse(module.executeAction(tapOld).isError)
+
+        generation = 2
+        assertFalse(module.execute(JSONObject()).isError)
+        val stale = module.executeAction(tapOld)
+        assertTrue(stale.isError)
+        assertEquals(UiActionExecutor.ERR_NODE_NOT_FOUND, JSONObject(stale.text).getString("errorCode"))
+        assertFalse(module.executeAction(tapNew).isError)
     }
 }

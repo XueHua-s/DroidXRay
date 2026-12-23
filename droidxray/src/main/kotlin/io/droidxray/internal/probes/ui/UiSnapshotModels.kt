@@ -1,8 +1,9 @@
 package io.droidxray.internal.probes.ui
 
-import io.droidxray.internal.util.JsonHelpers
+import android.view.View
 import org.json.JSONArray
 import org.json.JSONObject
+import java.lang.ref.WeakReference
 
 internal class UiCaptureOptions(
     val maxDepth: Int = DEFAULT_MAX_DEPTH,
@@ -30,6 +31,12 @@ internal class UiBounds(
 
     val isNonEmpty: Boolean
         get() = width > 0 && height > 0
+
+    val centerX: Int
+        get() = (left + right) / 2
+
+    val centerY: Int
+        get() = (top + bottom) / 2
 }
 
 internal class UiNodeIdentity(
@@ -47,6 +54,20 @@ internal class UiNodeState(
     val enabled: Boolean,
     val selected: Boolean,
     val focused: Boolean,
+    val checked: Boolean? = null,
+    val focusable: Boolean? = null,
+    val scrollable: Boolean? = null,
+)
+
+/**
+ * Leak-free target reference captured alongside a UI snapshot so `ui_perform_action` can resolve
+ * `nodeId` targets without retaining strong references to Activities, Views, or Flutter bridges.
+ */
+internal class UiTargetEntry(
+    val bounds: UiBounds,
+    val viewRef: WeakReference<View>? = null,
+    val flutterBridgeRef: WeakReference<Any>? = null,
+    val flutterVirtualId: Int = -1,
 )
 
 /**
@@ -63,6 +84,7 @@ internal class UiNodeSnapshot(
     companion object {
         const val FRAMEWORK_VIEW: String = "view"
         const val FRAMEWORK_COMPOSE: String = "compose"
+        const val FRAMEWORK_FLUTTER: String = "flutter"
     }
 }
 
@@ -73,7 +95,55 @@ internal class UiCaptureSnapshot(
     val totalNodes: Int,
     val composeDetected: Boolean,
     val roots: List<UiNodeSnapshot>,
+    val flutterDetected: Boolean = false,
+    val needsFlutterSemanticsRetry: Boolean = false,
+    val targets: Map<String, UiTargetEntry> = emptyMap(),
 ) {
+    internal fun toJson(): JSONObject {
+        val rootsArray = JSONArray()
+        for (root in roots) rootsArray.put(nodeToJson(root))
+        return JSONObject()
+            .put("foregroundActivity", foregroundActivity ?: JSONObject.NULL)
+            .put("captureDurationMs", captureDurationMs)
+            .put("maxDepth", options.maxDepth)
+            .put("onlyVisible", options.onlyVisible)
+            .put("includeComposeUnmerged", options.includeComposeUnmerged)
+            .put("totalNodes", totalNodes)
+            .put("composeDetected", composeDetected)
+            .put("flutterDetected", flutterDetected)
+            .put("roots", rootsArray)
+    }
+
+    private fun nodeToJson(node: UiNodeSnapshot): JSONObject {
+        val childrenArray = JSONArray()
+        for (child in node.children) childrenArray.put(nodeToJson(child))
+        val boundsArray =
+            JSONArray()
+                .put(node.bounds.left)
+                .put(node.bounds.top)
+                .put(node.bounds.right)
+                .put(node.bounds.bottom)
+        return JSONObject()
+            .put("id", node.identity.id)
+            .put("framework", node.identity.framework)
+            .put("className", node.identity.className)
+            .putOpt("role", node.identity.role)
+            .putOpt("resourceId", node.identity.resourceId)
+            .putOpt("testTag", node.identity.testTag)
+            .putOpt("text", node.text)
+            .putOpt("contentDescription", node.contentDescription)
+            .put("bounds", boundsArray)
+            .put("visible", node.state.visible)
+            .put("clickable", node.state.clickable)
+            .put("enabled", node.state.enabled)
+            .put("selected", node.state.selected)
+            .put("focused", node.state.focused)
+            .putOpt("checked", node.state.checked)
+            .putOpt("focusable", node.state.focusable)
+            .putOpt("scrollable", node.state.scrollable)
+            .put("children", childrenArray)
+    }
+
     companion object {
         internal fun empty(
             foregroundActivity: String?,
@@ -163,51 +233,5 @@ internal object UiSnapshotTreeOps {
  * MUST ONLY be called off the Android main thread (on `DroidXRayDispatchers.io`).
  */
 internal object UiSnapshotJsonSerializer {
-    internal fun toJson(snapshot: UiCaptureSnapshot): JSONObject {
-        val rootsArray = JSONArray()
-        for (root in snapshot.roots) {
-            rootsArray.put(nodeToJson(root))
-        }
-        return JsonHelpers.obj {
-            put("foregroundActivity", snapshot.foregroundActivity)
-            put("captureDurationMs", snapshot.captureDurationMs)
-            put("maxDepth", snapshot.options.maxDepth)
-            put("onlyVisible", snapshot.options.onlyVisible)
-            put("includeComposeUnmerged", snapshot.options.includeComposeUnmerged)
-            put("totalNodes", snapshot.totalNodes)
-            put("composeDetected", snapshot.composeDetected)
-            put("roots", rootsArray)
-        }
-    }
-
-    private fun nodeToJson(node: UiNodeSnapshot): JSONObject {
-        val childrenArray = JSONArray()
-        for (child in node.children) {
-            childrenArray.put(nodeToJson(child))
-        }
-        val boundsArray =
-            JSONArray()
-                .put(node.bounds.left)
-                .put(node.bounds.top)
-                .put(node.bounds.right)
-                .put(node.bounds.bottom)
-
-        return JsonHelpers.obj {
-            put("id", node.identity.id)
-            put("framework", node.identity.framework)
-            put("className", node.identity.className)
-            putIfNotNull("role", node.identity.role)
-            putIfNotNull("resourceId", node.identity.resourceId)
-            putIfNotNull("testTag", node.identity.testTag)
-            putIfNotNull("text", node.text)
-            putIfNotNull("contentDescription", node.contentDescription)
-            put("bounds", boundsArray)
-            put("visible", node.state.visible)
-            put("clickable", node.state.clickable)
-            put("enabled", node.state.enabled)
-            put("selected", node.state.selected)
-            put("focused", node.state.focused)
-            put("children", childrenArray)
-        }
-    }
+    internal fun toJson(snapshot: UiCaptureSnapshot): JSONObject = snapshot.toJson()
 }

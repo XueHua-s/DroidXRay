@@ -15,7 +15,7 @@ import io.droidxray.internal.probes.overview.OverviewRuntimeState
 import io.droidxray.internal.server.ConsoleHttpHandlers
 
 /**
- * Assembles the 14 built-in MCP probe tools (Domains 1–6) and Web Console HTTP handlers for a
+ * Assembles the 15 built-in MCP probe tools (Domains 1–6) and Web Console HTTP handlers for a
  * bound [DroidXRayRuntimeEngine.RuntimeEnvironment].
  *
  * Threading invariant: all methods are invoked exclusively while holding
@@ -37,7 +37,7 @@ internal class BuiltInProbeAssembler(
     private var boundCrashStore: CrashSnapshotStore? = null
 
     /**
-     * Registers all 14 built-in MCP tools into [toolRegistry] once per `(environment, crashStore)`
+     * Registers all 15 built-in MCP tools into [toolRegistry] once per `(environment, crashStore)`
      * identity pair so live config rebinds and foreground self-healing do not re-register tools.
      */
     internal fun ensureRegistered(
@@ -105,6 +105,6 @@ internal class BuiltInProbeAssembler(
     }
 
     private companion object {
-        private const val BUILT_IN_TOOL_COUNT: Int = 14
+        private const val BUILT_IN_TOOL_COUNT: Int = 15
     }
 }

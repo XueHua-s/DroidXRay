@@ -16,10 +16,11 @@ import android.widget.Switch
 import android.widget.TextView
 import io.droidxray.internal.util.ClassPresenceGate
 import io.droidxray.internal.util.SafeCatcher
+import java.lang.ref.WeakReference
 
 /**
  * Main-thread Android `View`/`ViewGroup` hierarchy capturer with optional isolated handoff to
- * [ComposeSemanticsBridge].
+ * [ComposeSemanticsBridge] and [FlutterSemanticsBridge].
  *
  * Intentionally has ZERO `org.json.*` imports so JSON serialization can never run on the main thread.
  */
@@ -50,10 +51,19 @@ internal object ViewHierarchyCapturer {
             foregroundActivity = activityName,
             captureDurationMs = elapsedMillis(startNs),
             options = options,
-            totalNodes = UiSnapshotTreeOps.countNodes(roots),
+            totalNodes = if (rootNode != null) countSubtree(rootNode) else 0,
             composeDetected = context.composeDetected,
             roots = roots,
+            flutterDetected = context.flutterDetected,
+            needsFlutterSemanticsRetry = context.needsFlutterSemanticsRetry,
+            targets = context.targets,
         )
+    }
+
+    private fun countSubtree(node: UiNodeSnapshot): Int {
+        var count = 1
+        for (child in node.children) count += countSubtree(child)
+        return count
     }
 
     private fun captureView(
@@ -84,6 +94,7 @@ internal object ViewHierarchyCapturer {
         }
 
         val nodeId = "view_${context.nextViewIndex()}"
+        context.targets[nodeId] = UiTargetEntry(bounds = bounds, viewRef = WeakReference(view))
         val identity =
             UiNodeIdentity(
                 id = nodeId,
@@ -119,11 +130,34 @@ internal object ViewHierarchyCapturer {
         context: CaptureContext,
     ): List<UiNodeSnapshot> {
         if (currentDepth >= context.options.maxDepth) {
-            detectComposeEvenAtMaxDepth(view, context)
+            detectFrameworksAtMaxDepth(view, context)
             return emptyList()
         }
 
         val collected = ArrayList<UiNodeSnapshot>()
+        captureEmbeddedFrameworkChildren(view, screenX, screenY, currentDepth, context, collected)
+
+        if (view is ViewGroup) {
+            val childCount = view.childCount
+            for (index in 0 until childCount) {
+                val child = view.getChildAt(index) ?: continue
+                val childSnapshot = captureView(child, currentDepth + 1, context)
+                if (childSnapshot != null) {
+                    collected.add(childSnapshot)
+                }
+            }
+        }
+        return collected
+    }
+
+    private fun captureEmbeddedFrameworkChildren(
+        view: View,
+        screenX: Int,
+        screenY: Int,
+        currentDepth: Int,
+        context: CaptureContext,
+        collected: MutableList<UiNodeSnapshot>,
+    ) {
         if (view.javaClass.name == ANDROID_COMPOSE_VIEW_CLASS) {
             context.composeDetected = true
             // Cross-module ART/R8 isolation invariant: ComposeSemanticsBridge is only entered
@@ -142,29 +176,72 @@ internal object ViewHierarchyCapturer {
                                 windowShown = context.windowShown,
                             )
                         }.getOrDefault(emptyList())
+                registerSubtreeTargets(composeNodes, view, context.targets)
                 collected.addAll(composeNodes)
             }
         }
 
-        if (view is ViewGroup) {
-            val childCount = view.childCount
-            for (index in 0 until childCount) {
-                val child = view.getChildAt(index) ?: continue
-                val childSnapshot = captureView(child, currentDepth + 1, context)
-                if (childSnapshot != null) {
-                    collected.add(childSnapshot)
+        if (FlutterSemanticsBridge.isFlutterView(view)) {
+            context.flutterDetected = true
+            val metrics =
+                intArrayOf(
+                    screenX,
+                    screenY,
+                    currentDepth + 1,
+                    context.nextFlutterViewIndex(),
+                    if (context.windowShown) 1 else 0,
+                )
+            val enableFlag = BooleanArray(1)
+            val flutterNodes =
+                try {
+                    FlutterSemanticsBridge.captureFlutterChildren(
+                        flutterView = view,
+                        metrics = metrics,
+                        options = context.options,
+                        targetCollector = context.targets,
+                        enableTriggeredOut = enableFlag,
+                    )
+                } catch (_: Exception) {
+                    emptyList()
                 }
+            if (enableFlag[0]) {
+                context.needsFlutterSemanticsRetry = true
             }
+            collected.addAll(flutterNodes)
         }
-        return collected
     }
 
-    private fun detectComposeEvenAtMaxDepth(
+    private fun registerSubtreeTargets(
+        nodes: List<UiNodeSnapshot>,
+        hostView: View,
+        targets: MutableMap<String, UiTargetEntry>,
+    ) {
+        if (nodes.isEmpty()) return
+        registerSubtreeNodes(nodes, WeakReference(hostView), targets)
+    }
+
+    private fun registerSubtreeNodes(
+        nodes: List<UiNodeSnapshot>,
+        ref: WeakReference<View>,
+        targets: MutableMap<String, UiTargetEntry>,
+    ) {
+        for (node in nodes) {
+            targets[node.identity.id] = UiTargetEntry(bounds = node.bounds, viewRef = ref)
+            if (node.children.isNotEmpty()) {
+                registerSubtreeNodes(node.children, ref, targets)
+            }
+        }
+    }
+
+    private fun detectFrameworksAtMaxDepth(
         view: View,
         context: CaptureContext,
     ) {
         if (view.javaClass.name == ANDROID_COMPOSE_VIEW_CLASS) {
             context.composeDetected = true
+        }
+        if (FlutterSemanticsBridge.isFlutterView(view)) {
+            context.flutterDetected = true
         }
     }
 
@@ -227,9 +304,15 @@ internal object ViewHierarchyCapturer {
         val windowShown: Boolean,
     ) {
         val locationScratch: IntArray = IntArray(2)
+        val targets: HashMap<String, UiTargetEntry> = HashMap()
         var composeDetected: Boolean = false
+        var flutterDetected: Boolean = false
+        var needsFlutterSemanticsRetry: Boolean = false
         private var viewCounter: Int = 0
+        private var flutterViewCounter: Int = 0
 
         fun nextViewIndex(): Int = viewCounter++
+
+        fun nextFlutterViewIndex(): Int = flutterViewCounter++
     }
 }

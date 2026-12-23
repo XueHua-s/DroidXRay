@@ -45,7 +45,9 @@ function UiTreeItem({
   const isSelected = nodeKey === selectedKey;
   const isHovered = nodeKey === hoveredKey;
   const isSearchHit = Boolean(matchedKeys?.has(nodeKey));
-  const isCompose = node.framework === "compose";
+  const fw = node.framework;
+  const fwTone = fw === "compose" ? "info" : fw === "flutter" ? "purple" : "success";
+  const fwLabel = fw === "compose" || fw === "flutter" ? fw : "view";
 
   return (
     <div>
@@ -91,7 +93,7 @@ function UiTreeItem({
           onMouseLeave={() => onHover(null)}
           class="flex flex-1 items-center gap-1.5 py-0.5 text-left focus:outline-none"
         >
-          <Badge tone={isCompose ? "info" : "success"}>{isCompose ? "compose" : "view"}</Badge>
+          <Badge tone={fwTone}>{fwLabel}</Badge>
           <span class="shrink-0 font-semibold dm-text">{nodeLabel(node)}</span>
           {node.testTag && <Badge tone="purple">#{node.testTag}</Badge>}
           {node.resourceId && <Badge tone="neutral">@id/{node.resourceId}</Badge>}

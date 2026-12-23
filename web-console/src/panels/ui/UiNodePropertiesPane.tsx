@@ -104,7 +104,15 @@ export function UiNodePropertiesPane({ node }: { node: UiNode | null }) {
             <div>
               <dt class="text-[10px] font-medium dm-text-muted">{t("ui.frameworkType")}</dt>
               <dd class="mt-0.5 flex flex-wrap items-center gap-1.5 dm-text">
-                <Badge tone={node.framework === "compose" ? "info" : "success"}>
+                <Badge
+                  tone={
+                    node.framework === "compose"
+                      ? "info"
+                      : node.framework === "flutter"
+                        ? "purple"
+                        : "success"
+                  }
+                >
                   {node.framework}
                 </Badge>
                 <span class="break-all font-medium">{node.role || node.className || "—"}</span>

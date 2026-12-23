@@ -59,7 +59,12 @@ export function UiScreenSvgOverlay({
           paintOrdered.map(({ key, node, l, t: top, w, h }) => {
             if (key === selectedKey || key === hoveredKey) return null;
             const isCompose = node.framework === "compose";
-            const strokeColor = isCompose ? "var(--dm-info-dot)" : "var(--dm-success-dot)";
+            const isFlutter = node.framework === "flutter";
+            const strokeColor = isCompose
+              ? "var(--dm-info-dot)"
+              : isFlutter
+                ? "var(--dm-purple-dot)"
+                : "var(--dm-success-dot)";
             return (
               <rect
                 key={key}

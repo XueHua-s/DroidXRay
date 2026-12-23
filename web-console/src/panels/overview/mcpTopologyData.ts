@@ -150,7 +150,7 @@ export const PROBE_NODE_SPECS: readonly ProbeNodeSpec[] = [
     probeKey: "ui_tree",
     labelKey: "overview.probeUiTree",
     panelId: "ui",
-    toolNames: ["ui_dump_hierarchy"],
+    toolNames: ["ui_dump_hierarchy", "ui_perform_action"],
   },
 ];
 
@@ -166,6 +166,7 @@ export const MUTATING_TOOL_SET = new Set<string>([
   "db_execute_mutation",
   "kv_mutate_entry",
   "fs_write_or_delete",
+  "ui_perform_action",
 ]);
 
 export function buildSchemaDefaultArgs(

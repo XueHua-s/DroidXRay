@@ -78,6 +78,10 @@ internal object UiScreenCapturer {
     internal const val DRAW_STATE_ABORTED: Int = 3
     internal const val DRAW_STATE_TIMED_OUT: Int = 4
 
+    private const val PIXEL_COPY_SUCCESS: Int = 0
+    private const val PIXEL_COPY_FAILED: Int = 1
+    private const val PIXEL_COPY_TIMED_OUT: Int = 2
+
     private val pixelCopyLock = Any()
 
     @Volatile
@@ -118,13 +122,15 @@ internal object UiScreenCapturer {
 
         val target = readWindowTargetOnMain(activity) ?: return null
         val scaled = computeScaledDimensions(target.screenWidth, target.screenHeight, clampedMaxWidth) ?: return null
-        val captured = captureBitmap(target, scaled) ?: return null
+        val modeOut = arrayOfNulls<String>(1)
+        val bitmap = captureBitmap(target, scaled, modeOut) ?: return null
+        val captureMode = modeOut[0] ?: CAPTURE_MODE_SOFTWARE_CANVAS
 
         val encodedBytes =
             try {
-                encodeWebp(captured.bitmap, clampedQuality)
+                encodeWebp(bitmap, clampedQuality)
             } finally {
-                SafeCatcher.runIsolated { captured.bitmap.recycle() }
+                SafeCatcher.runIsolated { bitmap.recycle() }
             }
         return encodedBytes?.let { bytes ->
             UiScreenshotPayload(
@@ -134,7 +140,7 @@ internal object UiScreenCapturer {
                 screenHeight = target.screenHeight,
                 scaledWidth = scaled.width,
                 scaledHeight = scaled.height,
-                captureMode = captured.captureMode,
+                captureMode = captureMode,
                 durationMs = elapsedMillis(startNs),
             )
         }
@@ -143,7 +149,8 @@ internal object UiScreenCapturer {
     private fun captureBitmap(
         target: WindowCaptureTarget,
         scaled: ScaledDimensions,
-    ): CapturedBitmap? {
+        modeOut: Array<String?>,
+    ): Bitmap? {
         var reusableBitmap: Bitmap? = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && target.isShown) {
             val pixelCopyBitmap =
@@ -151,9 +158,12 @@ internal object UiScreenCapturer {
                     Bitmap.createBitmap(scaled.width, scaled.height, Bitmap.Config.ARGB_8888)
                 } ?: return null
             when (captureViaPixelCopy(target.window, pixelCopyBitmap)) {
-                PixelCopyOutcome.SUCCESS -> return CapturedBitmap(pixelCopyBitmap, CAPTURE_MODE_PIXEL_COPY)
-                PixelCopyOutcome.FAILED -> reusableBitmap = pixelCopyBitmap
-                PixelCopyOutcome.TIMED_OUT -> reusableBitmap = null
+                PIXEL_COPY_SUCCESS -> {
+                    modeOut[0] = CAPTURE_MODE_PIXEL_COPY
+                    return pixelCopyBitmap
+                }
+                PIXEL_COPY_FAILED -> reusableBitmap = pixelCopyBitmap
+                else -> reusableBitmap = null
             }
         }
 
@@ -165,7 +175,10 @@ internal object UiScreenCapturer {
                 ?: return null
 
         return when (captureViaSoftwareCanvas(target, softwareBitmap, scaled)) {
-            SoftwareCanvasOutcome.SUCCESS -> CapturedBitmap(softwareBitmap, CAPTURE_MODE_SOFTWARE_CANVAS)
+            SoftwareCanvasOutcome.SUCCESS -> {
+                modeOut[0] = CAPTURE_MODE_SOFTWARE_CANVAS
+                softwareBitmap
+            }
             SoftwareCanvasOutcome.FAILED_CALLER_OWNS -> {
                 SafeCatcher.runIsolated { softwareBitmap.recycle() }
                 null
@@ -222,14 +235,14 @@ internal object UiScreenCapturer {
      * Native crash invariant: recycling [bitmap] on the caller thread after a timeout while
      * `libhwui`/`PixelCopy` is still writing into its native pixel buffer triggers `SIGSEGV`.
      * When the caller times out first (`ownershipSettled`: `false -> true`), it returns
-     * [PixelCopyOutcome.TIMED_OUT] without touching [bitmap] and transfers disposal to the
+     * [PIXEL_COPY_TIMED_OUT] without touching [bitmap] and transfers disposal to the
      * late callback, which observes CAS failure and safely recycles [bitmap] once PixelCopy exits.
      */
     @TargetApi(Build.VERSION_CODES.O)
     private fun captureViaPixelCopy(
         window: Window,
         bitmap: Bitmap,
-    ): PixelCopyOutcome {
+    ): Int {
         val latch = CountDownLatch(1)
         val copyResult = AtomicInteger(PixelCopy.ERROR_UNKNOWN)
         val ownershipSettled = AtomicBoolean(false)
@@ -249,16 +262,16 @@ internal object UiScreenCapturer {
                     true
                 }.getOrDefault(false)
         if (!requested) {
-            return PixelCopyOutcome.FAILED
+            return PIXEL_COPY_FAILED
         }
         val completed = awaitLatch(latch, PIXEL_COPY_TIMEOUT_MS)
         if (!completed && ownershipSettled.compareAndSet(false, true)) {
-            return PixelCopyOutcome.TIMED_OUT
+            return PIXEL_COPY_TIMED_OUT
         }
         return if (copyResult.get() == PixelCopy.SUCCESS) {
-            PixelCopyOutcome.SUCCESS
+            PIXEL_COPY_SUCCESS
         } else {
-            PixelCopyOutcome.FAILED
+            PIXEL_COPY_FAILED
         }
     }
 
@@ -418,17 +431,6 @@ internal object UiScreenCapturer {
         val isShown: Boolean,
         val baseBackgroundColor: Int,
     )
-
-    private class CapturedBitmap(
-        val bitmap: Bitmap,
-        val captureMode: String,
-    )
-
-    private enum class PixelCopyOutcome {
-        SUCCESS,
-        FAILED,
-        TIMED_OUT,
-    }
 
     internal enum class SoftwareCanvasOutcome {
         SUCCESS,
