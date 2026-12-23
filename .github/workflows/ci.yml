@@ -2,8 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop, "release/*"]
   pull_request:
+    branches: [main, develop, "release/*"]
     types: [opened, edited, synchronize, reopened]
   workflow_dispatch:
 
@@ -12,7 +13,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' && !startsWith(github.ref, 'refs/heads/release/') }}
 
 jobs:
   web-and-bridge:
@@ -50,6 +51,9 @@ jobs:
 
       - name: Run web & tooling checks
         run: pnpm check
+
+      - name: Verify lockstep version parity across manifests & code
+        run: pnpm release:bump:check
 
       - name: Pack droidxray-mcp-bridge & verify version/manifest lockstep
         run: |

@@ -2,12 +2,19 @@ name: Release
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - "gradle.properties"
+      - "tools/mcp-stdio-bridge/package.json"
+      - "server.json"
+      - "CHANGELOG.md"
     tags:
       - "v*"
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Verify release gates and build staging artifacts without creating a GitHub Release or publishing to npm"
+        description: "Verify release gates and build staging artifacts without creating a GitHub Release or publishing"
         required: false
         default: true
         type: boolean
@@ -20,10 +27,181 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect-release:
+    name: Detect Release Trigger & Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      should_run: ${{ steps.detect.outputs.should_run }}
+      should_publish: ${{ steps.detect.outputs.should_publish }}
+      create_tag: ${{ steps.detect.outputs.create_tag }}
+      version: ${{ steps.detect.outputs.version }}
+      tag: ${{ steps.detect.outputs.tag }}
+      dist_tag: ${{ steps.detect.outputs.dist_tag }}
+    steps:
+      - name: Checkout gradle.properties
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            gradle.properties
+          sparse-checkout-cone-mode: false
+
+      - name: Evaluate release trigger, canonical repository & SemVer tag state
+        id: detect
+        env:
+          CANONICAL_REPO: ${{ vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay' }}
+          IS_FORK: ${{ github.event.repository.fork }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          DRY_RUN_EVENT_INPUT: ${{ github.event.inputs.dry_run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          VERSION="$(awk -F= '$1 == "VERSION_NAME" { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit }' gradle.properties)"
+          if [ -z "$VERSION" ]; then
+            echo "Missing VERSION_NAME in gradle.properties" >&2
+            exit 1
+          fi
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$ ]]; then
+            echo "Invalid SemVer release version in gradle.properties: $VERSION" >&2
+            exit 1
+          fi
+          DIST_TAG="${BASH_REMATCH[2]:-latest}"
+          TAG="v${VERSION}"
+
+          IS_CANONICAL="false"
+          if [ "${IS_FORK:-false}" != "true" ] && [ "$GITHUB_REPOSITORY" = "$CANONICAL_REPO" ]; then
+            IS_CANONICAL="true"
+          fi
+
+          AUTH_B64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$AUTH_B64"
+
+          ls_remote_tag() {
+            local ref_spec="$1"
+            GIT_CONFIG_COUNT=1 \
+              GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${AUTH_B64}" \
+              git ls-remote --tags origin "$ref_spec"
+          }
+
+          SHOULD_RUN="false"
+          SHOULD_PUBLISH="false"
+          CREATE_TAG="false"
+
+          if [ "$EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            if [ "$IS_CANONICAL" != "true" ]; then
+              {
+                echo "### Release Skipped (\`${TAG}\`)"
+                echo "Non-canonical repository (\`${GITHUB_REPOSITORY}\`) or fork; skipping auto-release on \`main\`."
+              } >> "$GITHUB_STEP_SUMMARY"
+            else
+              EXISTING_TAG="$(ls_remote_tag "refs/tags/${TAG}")"
+              if [ -n "$EXISTING_TAG" ]; then
+                {
+                  echo "### Release Skipped (\`${TAG}\`)"
+                  echo "Tag ${TAG} already exists; skipping auto-release."
+                } >> "$GITHUB_STEP_SUMMARY"
+              else
+                SHOULD_RUN="true"
+                SHOULD_PUBLISH="true"
+                CREATE_TAG="true"
+                {
+                  echo "### Auto-Release Armed (\`${TAG}\`)"
+                  echo "Push to \`main\` introduced untagged SemVer \`${VERSION}\`. Proceeding to verify, tag \`${TAG}\` at \`${GITHUB_SHA}\`, and publish."
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          elif [ "$EVENT_NAME" = "push" ] && [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG_NAME="${GITHUB_REF#refs/tags/}"
+            TAG_VERSION="${TAG_NAME#v}"
+            if [ "$TAG_VERSION" != "$VERSION" ]; then
+              echo "Git tag ($TAG_NAME) does not match gradle.properties VERSION_NAME ($VERSION)" >&2
+              exit 1
+            fi
+            TAG="$TAG_NAME"
+            SHOULD_RUN="true"
+            CREATE_TAG="false"
+            if [ "$IS_CANONICAL" = "true" ]; then
+              SHOULD_PUBLISH="true"
+            else
+              SHOULD_PUBLISH="false"
+              echo "::warning::Non-canonical repository or fork detected; running tag verification only (should_publish=false)."
+            fi
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            IS_DRY_RUN="true"
+            if [ "${DRY_RUN_INPUT:-true}" = "false" ] && [ "${DRY_RUN_EVENT_INPUT:-true}" = "false" ]; then
+              IS_DRY_RUN="false"
+            fi
+            SHOULD_RUN="true"
+            if [ "$IS_DRY_RUN" = "true" ]; then
+              SHOULD_PUBLISH="false"
+              CREATE_TAG="false"
+              {
+                echo "### Manual Dry-Run (\`${TAG}\`)"
+                echo "Running full verification & staging packaging without publishing (\`dry_run=true\`)."
+              } >> "$GITHUB_STEP_SUMMARY"
+            else
+              if [ "$IS_CANONICAL" != "true" ]; then
+                SHOULD_PUBLISH="false"
+                CREATE_TAG="false"
+                echo "::warning::Non-canonical repository or fork detected; forcing dry-run (should_publish=false)."
+              elif [ "$GITHUB_REF" != "refs/heads/main" ] && [[ "$GITHUB_REF" != refs/tags/v* ]] && [[ "$GITHUB_REF" != refs/heads/release/* ]]; then
+                echo "Non-dry-run workflow_dispatch is only permitted on main, release/*, or v* tags (got $GITHUB_REF)" >&2
+                exit 1
+              else
+                if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+                  TAG_NAME="${GITHUB_REF#refs/tags/}"
+                  if [ "${TAG_NAME#v}" != "$VERSION" ]; then
+                    echo "Git tag ($TAG_NAME) does not match gradle.properties VERSION_NAME ($VERSION)" >&2
+                    exit 1
+                  fi
+                  TAG="$TAG_NAME"
+                  CREATE_TAG="false"
+                else
+                  EXISTING_TAG="$(ls_remote_tag "refs/tags/${TAG}")"
+                  if [ -n "$EXISTING_TAG" ]; then
+                    TAG_SHA="$(ls_remote_tag "refs/tags/${TAG}^{}" | awk '{print $1}' | head -n 1)"
+                    if [ -z "$TAG_SHA" ]; then
+                      TAG_SHA="$(printf '%s\n' "$EXISTING_TAG" | awk '{print $1}' | head -n 1)"
+                    fi
+                    if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+                      echo "Tag $TAG already exists on commit $TAG_SHA (HEAD is $GITHUB_SHA); bump VERSION_NAME or dispatch on refs/tags/$TAG." >&2
+                      exit 1
+                    fi
+                    CREATE_TAG="false"
+                  else
+                    CREATE_TAG="true"
+                  fi
+                fi
+                SHOULD_PUBLISH="true"
+                {
+                  echo "### Manual Release Dispatch (\`${TAG}\`)"
+                  echo "Running verification & publishing (\`dry_run=false\`, \`create_tag=${CREATE_TAG}\`)."
+                } >> "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          fi
+
+          echo "should_run=$SHOULD_RUN" >> "$GITHUB_OUTPUT"
+          echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "create_tag=$CREATE_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "dist_tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
+
   verify-and-build:
     name: Verify Gates & Package Release Artifacts
+    needs: [detect-release]
+    if: needs.detect-release.outputs.should_run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: read
     outputs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
@@ -33,6 +211,9 @@ jobs:
       npm_publish_enabled: ${{ steps.gates.outputs.npm_publish_enabled }}
       npm_tarball: ${{ steps.collect.outputs.npm_tarball }}
       npm_tarball_sha256: ${{ steps.collect.outputs.npm_tarball_sha256 }}
+      maven_zip: ${{ steps.collect.outputs.maven_zip }}
+      maven_zip_sha256: ${{ steps.collect.outputs.maven_zip_sha256 }}
+      maven_group_id: ${{ steps.collect.outputs.maven_group_id }}
       artifact_id: ${{ steps.upload.outputs.artifact-id }}
     env:
       LEFTHOOK: "0"
@@ -47,8 +228,7 @@ jobs:
         env:
           CANONICAL_REPO: ${{ vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay' }}
           IS_FORK: ${{ github.event.repository.fork }}
-          DRY_RUN_INPUT: ${{ inputs.dry_run }}
-          DRY_RUN_EVENT_INPUT: ${{ github.event.inputs.dry_run }}
+          DETECTED_SHOULD_PUBLISH: ${{ needs.detect-release.outputs.should_publish }}
           ENABLE_NPM_PUBLISH_VAR: ${{ vars.ENABLE_NPM_PUBLISH }}
           REQUIRE_MAVEN_SIGNING_VAR: ${{ vars.REQUIRE_MAVEN_SIGNING }}
           NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
@@ -57,11 +237,9 @@ jobs:
           set -euo pipefail
 
           SHOULD_PUBLISH="false"
-          if [[ "$GITHUB_REF" == refs/tags/v* ]] && \
+          if [ "${DETECTED_SHOULD_PUBLISH:-false}" = "true" ] && \
              [ "${IS_FORK:-false}" != "true" ] && \
-             [ "$GITHUB_REPOSITORY" = "$CANONICAL_REPO" ] && \
-             [ "${DRY_RUN_INPUT:-false}" != "true" ] && \
-             [ "${DRY_RUN_EVENT_INPUT:-false}" != "true" ]; then
+             [ "$GITHUB_REPOSITORY" = "$CANONICAL_REPO" ]; then
             SHOULD_PUBLISH="true"
           fi
 
@@ -79,7 +257,7 @@ jobs:
 
           if [ "$SHOULD_PUBLISH" = "true" ] && [ "$MAVEN_SIGNED" != "true" ]; then
             if [ "${REQUIRE_MAVEN_SIGNING_VAR:-true}" != "false" ]; then
-              echo "MAVEN_GPG_PRIVATE_KEY is required on non-dry-run v* tag releases so immutable GitHub/npm releases never ship an unsigned Maven Central bundle. Configure MAVEN_GPG_PRIVATE_KEY + MAVEN_GPG_PASSPHRASE secrets (see docs/releasing.md) or set repository variable REQUIRE_MAVEN_SIGNING=false to explicitly allow an unsigned bundle." >&2
+              echo "MAVEN_GPG_PRIVATE_KEY is required on non-dry-run releases so immutable GitHub/npm releases never ship an unsigned Maven Central bundle. Configure MAVEN_GPG_PRIVATE_KEY + MAVEN_GPG_PASSPHRASE secrets (see docs/releasing.md) or set repository variable REQUIRE_MAVEN_SIGNING=false to explicitly allow an unsigned bundle." >&2
               exit 1
             fi
             echo "::warning::REQUIRE_MAVEN_SIGNING=false and MAVEN_GPG_PRIVATE_KEY is unset: maven-central-staging-<ver>.zip will NOT contain PGP .asc signatures and cannot be uploaded to Sonatype Central Portal."
@@ -91,8 +269,12 @@ jobs:
           echo "npm_publish_enabled=$NPM_ENABLED" >> "$GITHUB_OUTPUT"
           echo "maven_signed=$MAVEN_SIGNED" >> "$GITHUB_OUTPUT"
 
-      - name: Validate tag & manifest version parity
+      - name: Validate tag, manifest version parity & CHANGELOG entry
         id: meta
+        env:
+          DETECTED_VERSION: ${{ needs.detect-release.outputs.version }}
+          DETECTED_TAG: ${{ needs.detect-release.outputs.tag }}
+          SHOULD_PUBLISH: ${{ steps.gates.outputs.should_publish }}
         run: |
           set -euo pipefail
           GRADLE_VERSION="$(awk -F= '$1 == "VERSION_NAME" { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit }' gradle.properties)"
@@ -104,6 +286,11 @@ jobs:
 
           if [ -z "$GRADLE_VERSION" ] || [ -z "$NPM_VERSION" ] || [ -z "$SERVER_VERSION" ] || [ -z "$SERVER_PKG_VERSION" ]; then
             echo "Missing version field in gradle.properties, tools/mcp-stdio-bridge/package.json, or server.json" >&2
+            exit 1
+          fi
+
+          if [ "$GRADLE_VERSION" != "$DETECTED_VERSION" ]; then
+            echo "Version mismatch: gradle.properties VERSION_NAME=$GRADLE_VERSION vs detect-release=$DETECTED_VERSION" >&2
             exit 1
           fi
 
@@ -136,8 +323,44 @@ jobs:
               exit 1
             fi
           else
-            TAG_NAME="v${GRADLE_VERSION}"
+            TAG_NAME="${DETECTED_TAG:-v${GRADLE_VERSION}}"
           fi
+
+          python3 - "$GRADLE_VERSION" "$SHOULD_PUBLISH" <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          version = sys.argv[1]
+          should_publish = sys.argv[2] == "true"
+          changelog = pathlib.Path("CHANGELOG.md")
+          notes = ""
+
+          if changelog.is_file():
+              lines = changelog.read_text(encoding="utf-8").splitlines()
+              header_re = re.compile(r"^##\s+\[?v?" + re.escape(version) + r"\]?(?:\s+[-—–].*|\s*)$")
+              link_def_re = re.compile(r"^\[[^\]]+\]:\s+\S+")
+              capturing = False
+              collected = []
+              for line in lines:
+                  if not capturing:
+                      if header_re.match(line):
+                          capturing = True
+                  else:
+                      if line.startswith("## ") or link_def_re.match(line):
+                          break
+                      collected.append(line)
+              raw = "\n".join(collected)
+              cleaned = re.sub(r"<!--.*?-->", "", raw, flags=re.S).strip()
+              notes = cleaned
+
+          if not notes:
+              msg = f"CHANGELOG.md is missing a non-empty '## [{version}]' release notes section."
+              if should_publish:
+                  print(msg, file=sys.stderr)
+                  sys.exit(1)
+              print(f"::warning::{msg}")
+          PY
 
           echo "version=$GRADLE_VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG_NAME" >> "$GITHUB_OUTPUT"
@@ -189,6 +412,9 @@ jobs:
       - name: Install JS dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify lockstep version parity across all manifests & code
+        run: pnpm release:bump:check
+
       - name: Check atomic file line limits (<= 500 LOC)
         run: python3 .agents/skills/atomic-development/scripts/check_file_lines.py
 
@@ -235,7 +461,8 @@ jobs:
             cp "$ARTIFACT_DIR/$artifact-$VERSION.pom" "$OUT_DIR/"
           done
 
-          ZIP_PATH="$OUT_DIR/maven-central-staging-$VERSION.zip"
+          MAVEN_ZIP="maven-central-staging-$VERSION.zip"
+          ZIP_PATH="$OUT_DIR/$MAVEN_ZIP"
           (
             cd "$STAGING_ROOT"
             zip -r "$ZIP_PATH" \
@@ -296,20 +523,24 @@ jobs:
               "droidxray-$VERSION.pom" \
               "droidxray-noop-$VERSION.aar" \
               "droidxray-noop-$VERSION.pom" \
-              "maven-central-staging-$VERSION.zip" \
+              "$MAVEN_ZIP" \
               "droidxray-bridge.mjs" \
               "$NPM_TARBALL" > SHA256SUMS.txt
             sha256sum --check SHA256SUMS.txt
           )
 
           NPM_SHA256="$(sha256sum "$OUT_DIR/$NPM_TARBALL" | awk '{print $1}')"
+          MAVEN_ZIP_SHA256="$(sha256sum "$ZIP_PATH" | awk '{print $1}')"
           echo "npm_tarball=$NPM_TARBALL" >> "$GITHUB_OUTPUT"
           echo "npm_tarball_sha256=$NPM_SHA256" >> "$GITHUB_OUTPUT"
+          echo "maven_zip=$MAVEN_ZIP" >> "$GITHUB_OUTPUT"
+          echo "maven_zip_sha256=$MAVEN_ZIP_SHA256" >> "$GITHUB_OUTPUT"
+          echo "maven_group_id=$GROUP_ID" >> "$GITHUB_OUTPUT"
 
           {
             echo "### Packaged Release Assets (\`v$VERSION\`, \`maven_signed=$MAVEN_SIGNED\`)"
             if [ "$MAVEN_SIGNED" != "true" ]; then
-              echo "> **Warning**: \`maven_signed=false\` — \`maven-central-staging-$VERSION.zip\` is unsigned (no PGP \`.asc\` files) and cannot be uploaded to Sonatype Central Portal."
+              echo "> **Warning**: \`maven_signed=false\` — \`$MAVEN_ZIP\` is unsigned (no PGP \`.asc\` files) and cannot be uploaded to Sonatype Central Portal."
               echo ""
             fi
             echo '```text'
@@ -356,11 +587,11 @@ jobs:
 
   github-release:
     name: Create GitHub Release
-    needs: [verify-and-build]
+    needs: [detect-release, verify-and-build]
     if: >-
       !github.event.repository.fork &&
       github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay') &&
-      startsWith(github.ref, 'refs/tags/v') &&
+      needs.detect-release.outputs.should_publish == 'true' &&
       needs.verify-and-build.outputs.should_publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -440,6 +671,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ needs.verify-and-build.outputs.version }}
           RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
+          CREATE_TAG: ${{ needs.detect-release.outputs.create_tag }}
           NPM_TARBALL: ${{ needs.verify-and-build.outputs.npm_tarball }}
         run: |
           set -euo pipefail
@@ -478,24 +710,39 @@ jobs:
               --clobber
           else
             CREATE_FLAGS=()
+            if [ "$CREATE_TAG" = "true" ]; then
+              CREATE_FLAGS+=(--target "$GITHUB_SHA")
+            else
+              CREATE_FLAGS+=(--verify-tag)
+            fi
             if [[ "$RELEASE_VERSION" == *-* ]]; then
               CREATE_FLAGS+=(--prerelease)
             fi
             gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
               --repo "$GITHUB_REPOSITORY" \
-              --verify-tag \
               --title "DroidXRay $RELEASE_TAG" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
               "${CREATE_FLAGS[@]}"
           fi
 
+      - name: Warm up JitPack multi-module build (non-blocking)
+        env:
+          RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for artifact in droidxray droidxray-noop; do
+            URL="https://jitpack.io/com/github/${GITHUB_REPOSITORY}/${artifact}/${RELEASE_TAG}/${artifact}-${RELEASE_TAG}.pom"
+            echo "Triggering JitPack warm-up: $URL"
+            curl -fsS --max-time 30 -o /dev/null "$URL" || true
+          done
+
   publish-npm:
     name: Publish droidxray-mcp-bridge to npm
-    needs: [verify-and-build]
+    needs: [detect-release, verify-and-build, github-release]
     if: >-
       !github.event.repository.fork &&
       github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay') &&
-      startsWith(github.ref, 'refs/tags/v') &&
+      needs.detect-release.outputs.should_publish == 'true' &&
       needs.verify-and-build.outputs.should_publish == 'true' &&
       (vars.ENABLE_NPM_PUBLISH == 'true' || needs.verify-and-build.outputs.npm_publish_enabled == 'true')
     runs-on: ubuntu-latest
@@ -517,6 +764,21 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
+
+      - name: Ensure npm >= 11.5.1 for OIDC Trusted Publishing
+        run: |
+          set -euo pipefail
+          NPM_VER="$(npm --version)"
+          echo "Detected npm version: $NPM_VER"
+          if ! node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map((n) => Number.parseInt(n, 10) || 0);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
+            process.exit(ok ? 0 : 1);
+          ' "$NPM_VER"; then
+            echo "Upgrading npm from $NPM_VER to >= 11.5.1 for OIDC Trusted Publishing..."
+            npm install -g npm@^11.5.1
+            npm --version
+          fi
 
       - name: Publish verified tarball to npm with provenance
         working-directory: ${{ runner.temp }}/release-assets
@@ -614,3 +876,228 @@ jobs:
           for flag in "--url" "--serial" "--token" "--no-adb" "--retry-window-ms" "--adb-bin"; do
             printf '%s\n' "$HELP_OUT" | grep -q -- "$flag"
           done
+
+  publish-maven-central:
+    name: Publish Android Artifacts to Maven Central
+    needs: [detect-release, verify-and-build, github-release]
+    if: >-
+      !github.event.repository.fork &&
+      github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay') &&
+      needs.detect-release.outputs.should_publish == 'true' &&
+      needs.verify-and-build.outputs.should_publish == 'true' &&
+      needs.verify-and-build.outputs.maven_signed == 'true' &&
+      vars.ENABLE_MAVEN_CENTRAL_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Download verified release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.verify-and-build.outputs.artifact_id }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/release-assets
+
+      - name: Upload signed bundle to Sonatype Central Portal & poll status
+        working-directory: ${{ runner.temp }}/release-assets
+        env:
+          VERSION: ${{ needs.verify-and-build.outputs.version }}
+          MAVEN_ZIP: ${{ needs.verify-and-build.outputs.maven_zip }}
+          EXPECTED_SHA256: ${{ needs.verify-and-build.outputs.maven_zip_sha256 }}
+          MAVEN_GROUP_ID: ${{ needs.verify-and-build.outputs.maven_group_id }}
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CENTRAL_USERNAME:-}" ] || [ -z "${CENTRAL_TOKEN:-}" ]; then
+            echo "ENABLE_MAVEN_CENTRAL_PUBLISH is true, but CENTRAL_USERNAME or CENTRAL_TOKEN repository secret is unset. Configure both Sonatype Central Portal User Token secrets before publishing." >&2
+            exit 1
+          fi
+
+          GROUP_ID="${MAVEN_GROUP_ID:-io.github.xuehua-s}"
+          GROUP_PATH="${GROUP_ID//.//}"
+
+          DX_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -I --retry 3 --max-time 20 "https://repo1.maven.org/maven2/${GROUP_PATH}/droidxray/${VERSION}/droidxray-${VERSION}.pom" || true)"
+          NOOP_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -I --retry 3 --max-time 20 "https://repo1.maven.org/maven2/${GROUP_PATH}/droidxray-noop/${VERSION}/droidxray-noop-${VERSION}.pom" || true)"
+          if [ "$DX_CODE" = "200" ] && [ "$NOOP_CODE" = "200" ]; then
+            echo "Maven Central already contains ${GROUP_ID}:droidxray:${VERSION} and ${GROUP_ID}:droidxray-noop:${VERSION}; skipping upload."
+            {
+              echo "### Maven Central Publish (\`${VERSION}\`)"
+              echo "- Status: **Already Published (Skipped)**"
+              echo "- Coordinates: \`${GROUP_ID}:droidxray:${VERSION}\`, \`${GROUP_ID}:droidxray-noop:${VERSION}\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          [[ -f "$MAVEN_ZIP" && ! -L "$MAVEN_ZIP" ]] || exit 1
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$MAVEN_ZIP" | sha256sum --check -
+
+          ASC_COUNT="$(unzip -Z1 "$MAVEN_ZIP" | grep -Ec '\.asc$' || true)"
+          if [ "$ASC_COUNT" -ne 10 ]; then
+            echo "Expected 10 PGP .asc signature entries in $MAVEN_ZIP, found $ASC_COUNT" >&2
+            exit 1
+          fi
+
+          AUTH_CFG="$(mktemp "$RUNNER_TEMP/central-auth-XXXXXX")"
+          RESP_FILE="$(mktemp "$RUNNER_TEMP/central-resp-XXXXXX")"
+          trap 'rm -f "$AUTH_CFG" "$RESP_FILE"' EXIT
+          chmod 600 "$AUTH_CFG"
+
+          BEARER_TOKEN="$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$BEARER_TOKEN"
+          printf 'header = "Authorization: Bearer %s"\n' "$BEARER_TOKEN" > "$AUTH_CFG"
+          unset BEARER_TOKEN
+
+          UPLOAD_HTTP="$(curl -sS -o "$RESP_FILE" -w '%{http_code}' \
+            -K "$AUTH_CFG" \
+            -X POST \
+            -F "bundle=@${MAVEN_ZIP};type=application/octet-stream" \
+            "https://central.sonatype.com/api/v1/publisher/upload?name=droidxray-${VERSION}&publishingType=AUTOMATIC")"
+
+          if [ "$UPLOAD_HTTP" != "201" ] && [ "$UPLOAD_HTTP" != "200" ]; then
+            echo "Sonatype Central Portal upload failed with HTTP $UPLOAD_HTTP" >&2
+            cat "$RESP_FILE" >&2
+            exit 1
+          fi
+
+          DEPLOYMENT_ID="$(tr -d '"\r\n ' < "$RESP_FILE")"
+          if [ -z "$DEPLOYMENT_ID" ]; then
+            echo "Sonatype Central Portal returned an empty deployment ID" >&2
+            exit 1
+          fi
+          echo "Central Portal Deployment ID: $DEPLOYMENT_ID"
+
+          FINAL_STATE="UNKNOWN"
+          for attempt in $(seq 1 60); do
+            STATUS_HTTP="$(curl -sS -o "$RESP_FILE" -w '%{http_code}' \
+              -K "$AUTH_CFG" \
+              -X POST \
+              "https://central.sonatype.com/api/v1/publisher/status?id=${DEPLOYMENT_ID}" || true)"
+
+            if [ "$STATUS_HTTP" != "200" ]; then
+              echo "Poll #${attempt}: Central Portal status returned HTTP ${STATUS_HTTP}; retrying in 15s..."
+              sleep 15
+              continue
+            fi
+
+            STATE="$(jq -r '.deploymentState // "UNKNOWN"' "$RESP_FILE")"
+            echo "Poll #${attempt}: deploymentState=${STATE}"
+            FINAL_STATE="$STATE"
+
+            case "$STATE" in
+              PUBLISHED|PUBLISHING)
+                break
+                ;;
+              FAILED)
+                echo "Maven Central deployment ${DEPLOYMENT_ID} FAILED:" >&2
+                jq -r '.errors // .' "$RESP_FILE" >&2
+                {
+                  echo "### Maven Central Publish (\`${VERSION}\`)"
+                  echo "- Deployment ID: \`${DEPLOYMENT_ID}\`"
+                  echo "- Final State: **FAILED**"
+                } >> "$GITHUB_STEP_SUMMARY"
+                exit 1
+                ;;
+            esac
+            sleep 15
+          done
+
+          {
+            echo "### Maven Central Publish (\`${VERSION}\`)"
+            echo "- Deployment ID: \`${DEPLOYMENT_ID}\`"
+            echo "- Final State: **${FINAL_STATE}**"
+            echo "- Coordinates: \`${GROUP_ID}:droidxray:${VERSION}\`, \`${GROUP_ID}:droidxray-noop:${VERSION}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$FINAL_STATE" != "PUBLISHED" ] && [ "$FINAL_STATE" != "PUBLISHING" ]; then
+            echo "Timed out waiting for Maven Central deployment ${DEPLOYMENT_ID} to reach PUBLISHING/PUBLISHED (last state: ${FINAL_STATE})" >&2
+            exit 1
+          fi
+
+  publish-mcp-registry:
+    name: Publish server.json to Official MCP Registry
+    needs: [detect-release, verify-and-build, publish-npm]
+    if: >-
+      !github.event.repository.fork &&
+      github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay') &&
+      needs.detect-release.outputs.should_publish == 'true' &&
+      needs.verify-and-build.outputs.should_publish == 'true' &&
+      vars.ENABLE_MCP_REGISTRY_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout server.json
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            server.json
+          sparse-checkout-cone-mode: false
+
+      - name: Download & verify pinned mcp-publisher v1.8.41
+        env:
+          MCP_PUBLISHER_VERSION: "v1.8.41"
+          MCP_PUBLISHER_ASSET: "mcp-publisher_linux_amd64.tar.gz"
+          MCP_PUBLISHER_SHA256: "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821"
+        run: |
+          set -euo pipefail
+          BIN_DIR="$RUNNER_TEMP/mcp-publisher-bin"
+          rm -rf "$BIN_DIR"
+          mkdir -p "$BIN_DIR"
+          TARBALL="$BIN_DIR/$MCP_PUBLISHER_ASSET"
+
+          curl -fsSL --retry 3 --max-time 60 \
+            -o "$TARBALL" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/${MCP_PUBLISHER_ASSET}"
+          printf '%s  %s\n' "$MCP_PUBLISHER_SHA256" "$TARBALL" | sha256sum --check -
+
+          tar -xzf "$TARBALL" -C "$BIN_DIR" mcp-publisher
+          chmod 0755 "$BIN_DIR/mcp-publisher"
+          rm -f "$TARBALL"
+          echo "$BIN_DIR" >> "$GITHUB_PATH"
+
+      - name: Validate & publish server.json via GitHub OIDC
+        env:
+          VERSION: ${{ needs.verify-and-build.outputs.version }}
+        run: |
+          set -euo pipefail
+          SERVER_NAME="$(jq -r '.name // empty' server.json)"
+          SERVER_VERSION="$(jq -r '.version // empty' server.json)"
+          if [ "$SERVER_VERSION" != "$VERSION" ]; then
+            echo "server.json version ($SERVER_VERSION) != release version ($VERSION)" >&2
+            exit 1
+          fi
+
+          mcp-publisher validate server.json
+          mcp-publisher login github-oidc
+          mcp-publisher publish --skip-existing --retry-timeout 5m server.json
+
+          VERIFIED=0
+          for delay in 2 5 10 15 20 30; do
+            RESP="$(curl -fsS --max-time 20 "https://registry.modelcontextprotocol.io/v0.1/servers?search=droidxray" || true)"
+            if printf '%s\n' "$RESP" | jq -e --arg name "$SERVER_NAME" --arg ver "$VERSION" '
+              any(.servers[]?; (.server.name // .name) == $name and (.server.version // .version) == $ver)
+            ' >/dev/null 2>&1; then
+              VERIFIED=1
+              break
+            fi
+            sleep "$delay"
+          done
+
+          if [ "$VERIFIED" -ne 1 ]; then
+            echo "Timed out verifying ${SERVER_NAME}@${VERSION} on https://registry.modelcontextprotocol.io/v0.1/servers?search=droidxray" >&2
+            exit 1
+          fi
+
+          {
+            echo "### Official MCP Registry Publish (\`${VERSION}\`)"
+            echo "- Server: \`${SERVER_NAME}\`"
+            echo "- Version: \`${VERSION}\`"
+            echo "- Readback: Verified on \`https://registry.modelcontextprotocol.io/v0.1/servers?search=droidxray\`"
+          } >> "$GITHUB_STEP_SUMMARY"
