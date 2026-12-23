@@ -20,6 +20,7 @@
 [![内置网页调试台](https://img.shields.io/badge/Web_UI-113_KB_gzip-0EA5E9?style=flat-square)](./web-console)
 [![MCP 协议直连](https://img.shields.io/badge/MCP-Claude_%2F_Cursor-6366F1?style=flat-square)](./docs/06-Domain-Contracts-Spec.md)
 [![新手友好 Issue](https://img.shields.io/github/issues/XueHua-s/DroidXRay/good%20first%20issue?style=flat-square&label=good%20first%20issues&color=7c3aed)](https://github.com/XueHua-s/DroidXRay/labels/good%20first%20issue)
+[![已收录于 TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-xuehua-s-droidxray-dda6ea04/badge.svg)](https://www.tensorblock.co/mcp/servers/github-xuehua-s-droidxray-dda6ea04)
 
 <br>
 
