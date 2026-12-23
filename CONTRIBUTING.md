@@ -19,7 +19,7 @@ DroidXRay is built under a **Spec-Driven Single Source of Truth (SSOT)** archite
 | **New MCP tool, probe, or DX proposal** | [Feature Request form](.github/ISSUE_TEMPLATE/feature_request.yml) | Check [docs/01-PRD-and-Scope.md](docs/01-PRD-and-Scope.md) Non-Goals and `DroidXRay.registerCustomTool(...)` first, and note AAR / Release DEX footprint impact. |
 | **Usage question or custom tool showcase** | [README](README.md) & [GitHub Discussions](https://github.com/XueHua-s/DroidXRay/discussions) | Search existing docs and Discussions first; open a documentation issue only when a specification needs correction. |
 
-> **Maintainer review & triage note**: Maintainers review scope, architectural boundaries, test coverage, and actual verification results before merging. Passing CI is required input, not automatic approval, and this guide does not imply guaranteed response timelines or specific GitHub branch-protection settings.
+> **Maintainer review & triage note**: Maintainers review scope, architectural boundaries, test coverage, and actual verification results before merging. Passing CI is required input, not automatic approval, and this guide does not imply guaranteed response timelines. All contributor PRs must target **`develop`** (`main` is strictly protected for verified release merges).
 
 ---
 
@@ -67,6 +67,7 @@ Run the full verification suite from the repository root before opening a pull r
 
 | Command | What It Verifies |
 | :--- | :--- |
+| `pnpm release:bump:check` | Verifies cross-manifest version and `mcpName` lockstep parity across `gradle.properties`, `tools/mcp-stdio-bridge`, `server.json`, `.claude-plugin/`, runtime defaults, and docs (also enforced by CI). |
 | `pnpm check` | Runs `biome check .` (format + lint), `pnpm -r typecheck` (`tsc`), `pnpm -r build` (Vite single-file Web Console + `tsdown` stdio bridge), and `pnpm -r verify` (`index.html.gz <= 180 KB` bundle budget + bridge unit/integration tests). |
 | `./gradlew check` | Compiles Kotlin with `explicitApi()` strict mode, runs Spotless (`ktlint`), Detekt, all JVM unit & golden test suites (`G-MCP`, `G-SEC`, `G-SQL`, `G-MASK`), Binary Compatibility Validator `apiCheck`, and `verifyNoopApiParity`. |
 | `./gradlew verifyReleaseZeroFootprint` | Builds `integratedRelease` and `baselineRelease` R8 APKs for `:sample-app` and `:sample-barebone`, asserting `< 2048 B` (`< 2 KB`) DEX delta, zero `io.droidxray.internal.*` classes in Release mappings/DEX, clean merged `AndroidManifest.xml`, and AAR sizes `<= 350 KB`. |
@@ -76,7 +77,8 @@ Run the full verification suite from the repository root before opening a pull r
 One-liner pre-PR preflight:
 
 ```bash
-pnpm check && \
+pnpm release:bump:check && \
+  pnpm check && \
   python3 .agents/skills/atomic-development/scripts/check_file_lines.py && \
   ./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity
 ```
@@ -117,7 +119,25 @@ Every pull request is gated against the **5 Engineering Red Lines** in [AGENTS.m
 
 ---
 
-## 5. Git Hooks, Commit Conventions & Pull Requests
+## 5. Branching Strategy, Git Hooks, Commit Conventions & Pull Requests
+
+### Plan A Branching Model & Target Branches
+
+DroidXRay uses a **stable-`main` / integration-`develop`** branching workflow so `main` always matches the latest released stable version:
+
+| Branch | Role | Contributor Workflow |
+| :--- | :--- | :--- |
+| **`develop`** | **Default integration branch** for daily development and automated Dependabot updates. | **Branch off `develop` and target `develop`** for all normal `feat/*`, `fix/*`, `docs/*`, `refactor/*`, `test/*`, and `chore/*` pull requests. |
+| **`main`** | **Strictly protected, release-only stable branch.** | Reserved exclusively for verified Release PRs merged from `develop` by maintainers (using **Merge Commit**, never Squash). **Do not** open feature or bugfix PRs against `main`. |
+| **`release/0.x`** | **On-demand maintenance branches** created from a past `v0.x.y` tag. | Used only when backporting critical security or compatibility fixes to an older minor release line after `develop` has moved on. |
+
+Quick contributor branch setup:
+
+```bash
+git checkout develop && git pull --ff-only
+git checkout -b feat/short-topic-name
+# ... implement, verify locally, commit with Conventional Commits, and open your PR targeting `develop`
+```
 
 ### Lefthook Git Hooks (`lefthook.yml`)
 `pnpm install` automatically installs three fast local hooks (bypassable only in emergencies; CI re-runs every check):
@@ -148,8 +168,9 @@ Both commit messages and **Pull Request titles** must follow [Conventional Commi
   - `docs(community): add GitHub community health files, templates, and dependabot`
 
 ### Pull Request Checklist
-1. **Contract-first**: If you change public Kotlin signatures, HTTP routes, or MCP tool schemas, update [docs/02-Public-API-and-DX.md](docs/02-Public-API-and-DX.md) or [docs/06-Domain-Contracts-Spec.md](docs/06-Domain-Contracts-Spec.md) first (and add an ADR in [docs/05-ADR-Log.md](docs/05-ADR-Log.md) if amending an architectural decision).
-2. **Focused diff**: Keep each PR scoped to one logical vertical slice. Do not commit `local.properties`, `.gradle/`, `build/`, `dist/`, `node_modules/`, tarballs, or real credentials/device tokens.
-3. **Regression coverage**: Cover bug fixes and new probe/MCP behaviors with deterministic JUnit 4 tests (`droidxray/src/test/`), bridge tests (`tools/mcp-stdio-bridge/test/`), or bundle assertions (`web-console/scripts/`), and test optional-dependency absence against `:sample-barebone` when touching `compileOnly` bridges.
-4. **Documentation & Changelog**: Update `README.md`, `README.zh-CN.md` (keeping English and Simplified Chinese in parity), and `CHANGELOG.md` under `## [Unreleased]` for user-visible changes.
-5. **Complete the PR template**: Record the exact verification commands you ran (and clearly note any device/emulator checks skipped or run manually). Do not request credentials, bump release versions, push git tags, publish packages, or change remote repository/registry settings in contributor PRs — see [docs/releasing.md](docs/releasing.md) for maintainer release procedures.
+1. **Target `develop`**: Branch from up-to-date `develop` and set your PR base branch to **`develop`** (never `main`; see the branching table above).
+2. **Contract-first**: If you change public Kotlin signatures, HTTP routes, or MCP tool schemas, update [docs/02-Public-API-and-DX.md](docs/02-Public-API-and-DX.md) or [docs/06-Domain-Contracts-Spec.md](docs/06-Domain-Contracts-Spec.md) first (and add an ADR in [docs/05-ADR-Log.md](docs/05-ADR-Log.md) if amending an architectural decision).
+3. **Focused diff**: Keep each PR scoped to one logical vertical slice. Do not commit `local.properties`, `.gradle/`, `build/`, `dist/`, `node_modules/`, tarballs, or real credentials/device tokens.
+4. **Regression coverage**: Cover bug fixes and new probe/MCP behaviors with deterministic JUnit 4 tests (`droidxray/src/test/`), bridge tests (`tools/mcp-stdio-bridge/test/`), or bundle assertions (`web-console/scripts/`), and test optional-dependency absence against `:sample-barebone` when touching `compileOnly` bridges.
+5. **Documentation & Changelog**: Update `README.md`, `README.zh-CN.md` (keeping English and Simplified Chinese in parity), and `CHANGELOG.md` under `## [Unreleased]` for user-visible changes.
+6. **Complete the PR template**: Record the exact verification commands you ran (and clearly note any device/emulator checks skipped or run manually). Do not request credentials, bump release versions, push git tags, publish packages, or change remote repository/registry settings in contributor PRs — see [docs/releasing.md](docs/releasing.md) for maintainer release procedures.

@@ -60,7 +60,7 @@ dependencies {
 }
 ```
 
-*（想直接通过 JitPack 拉取 GitHub 最新 `main` 构建？在 `settings.gradle.kts` 的 `repositories` 中加上 `maven("https://jitpack.io")`，再改用 `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` 与 `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT` 即可。）*
+*（想直接通过 JitPack 拉取 GitHub 最新 `develop` 开发构建？在 `settings.gradle.kts` 的 `repositories` 中加上 `maven("https://jitpack.io")`，再改用 `com.github.XueHua-s.DroidXRay:droidxray:develop-SNAPSHOT` 与 `com.github.XueHua-s.DroidXRay:droidxray-noop:develop-SNAPSHOT` 即可。）*
 
 如果想同时开启 **OkHttp 网络抓包与在线改接口返回（Mock）**，给 `OkHttpClient` 加一行拦截器即可（正式包里会自动变成空操作）：
 

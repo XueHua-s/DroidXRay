@@ -60,7 +60,7 @@ dependencies {
 }
 ```
 
-*(Want to pull the latest `main` build directly from GitHub via JitPack instead? Add `maven("https://jitpack.io")` to `repositories` in `settings.gradle.kts`, then use `com.github.XueHua-s.DroidXRay:droidxray:main-SNAPSHOT` and `com.github.XueHua-s.DroidXRay:droidxray-noop:main-SNAPSHOT`.)*
+*(Want to pull the latest bleeding-edge `develop` build directly from GitHub via JitPack instead? Add `maven("https://jitpack.io")` to `repositories` in `settings.gradle.kts`, then use `com.github.XueHua-s.DroidXRay:droidxray:develop-SNAPSHOT` and `com.github.XueHua-s.DroidXRay:droidxray-noop:develop-SNAPSHOT`.)*
 
 Want **OkHttp network capture & live API mocking** too? Add one interceptor line to your `OkHttpClient` (it becomes a no-op in Release builds):
 
