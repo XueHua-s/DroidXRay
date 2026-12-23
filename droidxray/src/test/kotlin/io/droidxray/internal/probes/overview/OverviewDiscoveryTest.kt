@@ -1,6 +1,7 @@
 package io.droidxray.internal.probes.overview
 
 import io.droidxray.internal.probes.logcat.CrashSnapshot
+import io.droidxray.internal.probes.sqlite.SqliteFileDiscovery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -21,6 +22,53 @@ class OverviewDiscoveryTest {
             )
 
         assertEquals(listOf("app.db", "cache.db", "cipher_db"), names)
+    }
+
+    @Test
+    fun `merges discovered files and app_flutter SQLite databases into overview list`() {
+        val appData = tempFolder.newFolder("overview_sqlite_app")
+        val dbDir = File(appData, "databases").apply { mkdirs() }
+        val filesDir = File(appData, "files").apply { mkdirs() }
+        val flutterDir = File(appData, "app_flutter").apply { mkdirs() }
+        val sqliteHeader = "SQLite format 3\u0000DATA".toByteArray(Charsets.US_ASCII)
+
+        File(dbDir, "app.db").writeBytes(sqliteHeader)
+        File(dbDir, "app.db-wal").writeBytes(sqliteHeader)
+        File(filesDir, "go_core.db").writeBytes(sqliteHeader)
+        File(filesDir, "SQLite/expo.db").apply {
+            parentFile?.mkdirs()
+            writeBytes(sqliteHeader)
+        }
+        File(filesDir, "plain.txt").writeText("ignored non-sqlite content")
+        File(flutterDir, "drift.db").writeBytes(sqliteHeader)
+
+        val discoveredNames =
+            SqliteFileDiscovery
+                .discover(
+                    databasesDir = dbDir,
+                    filesDir = filesDir,
+                    appFlutterDir = SqliteFileDiscovery.resolveExistingAppFlutterDir(appData),
+                    databaseNames = null,
+                    maxDepth = SqliteFileDiscovery.DEFAULT_MAX_DEPTH,
+                    maxEntriesPerRoot = SqliteFileDiscovery.DEFAULT_MAX_ENTRIES_PER_ROOT,
+                ).keys
+                .toTypedArray()
+        val merged =
+            OverviewDiscovery.filterSqliteDatabaseNames(
+                discoveredNames = discoveredNames,
+                registeredNames = listOf("cipher_db", "app.db"),
+            )
+
+        assertEquals(
+            listOf(
+                "app.db",
+                "app_flutter/drift.db",
+                "cipher_db",
+                "files/SQLite/expo.db",
+                "files/go_core.db",
+            ),
+            merged,
+        )
     }
 
     @Test

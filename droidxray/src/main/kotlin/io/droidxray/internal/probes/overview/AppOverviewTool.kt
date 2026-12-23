@@ -10,6 +10,7 @@ import io.droidxray.internal.mcp.McpTool
 import io.droidxray.internal.mcp.McpToolAnnotations
 import io.droidxray.internal.mcp.McpToolResult
 import io.droidxray.internal.probes.logcat.CrashSnapshot
+import io.droidxray.internal.probes.sqlite.SqliteFileDiscovery
 import io.droidxray.internal.startup.ProcessDetector
 import io.droidxray.internal.util.ClassPresenceGate
 import io.droidxray.internal.util.SafeCatcher
@@ -84,7 +85,7 @@ internal class AppOverviewTool(
                 }
             val sqliteList =
                 OverviewDiscovery.filterSqliteDatabaseNames(
-                    discoveredNames = SafeCatcher.runIsolatedOrNull { context.databaseList() },
+                    discoveredNames = SqliteFileDiscovery.discover(context).keys.toTypedArray(),
                     registeredNames = state.registeredSqliteNames,
                 )
             val sharedPrefs = OverviewDiscovery.discoverSharedPreferencesNames(sharedPrefsDir)

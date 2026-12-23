@@ -145,13 +145,19 @@ internal interface SqliteBackend {
 internal object SqliteValueFormatter {
     private const val MAX_BLOB_PREVIEW_BYTES: Int = 16
     private val HEX_CHARS: CharArray = "0123456789abcdef".toCharArray()
-    private val AUX_DB_SUFFIXES: List<String> = listOf("-journal", "-wal", "-shm", "-mj")
+    private val AUX_DB_SUFFIXES: Array<String> =
+        arrayOf("-journal", "-wal", "-shm", "-mj", ".journal", ".wal", ".shm")
 
     internal fun isAuxDatabaseFile(name: String): Boolean {
         if (name.isBlank()) {
             return true
         }
-        return AUX_DB_SUFFIXES.any { suffix -> name.endsWith(suffix) }
+        for (suffix in AUX_DB_SUFFIXES) {
+            if (name.endsWith(suffix, ignoreCase = true)) {
+                return true
+            }
+        }
+        return false
     }
 
     internal fun quoteIdentifier(identifier: String): String = "\"${identifier.replace("\"", "\"\"")}\""
