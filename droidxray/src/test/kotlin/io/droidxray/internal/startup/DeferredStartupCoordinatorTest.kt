@@ -3,7 +3,9 @@ package io.droidxray.internal.startup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+import java.util.Locale
 
 class DeferredStartupCoordinatorTest {
     @Test
@@ -81,25 +83,76 @@ class DeferredStartupCoordinatorTest {
 
     @Test
     fun `cold start main-thread scheduling completes well within 3ms budget`() {
-        val coordinator = DeferredStartupCoordinator()
-        // Warm up JIT once before measuring.
-        coordinator.scheduleAutoStart(
-            isMainProcess = true,
-            postEndOfFrame = {},
-            onLaunchBackground = {},
-        )
-        coordinator.reset()
+        var postedCount = 0
+        // Hoist lambdas outside the timed block so invokedynamic/LambdaMetafactory bootstrap
+        // completes during warmup rather than inflating measured samples on a cold CI JVM.
+        val postEndOfFrame: (() -> Unit) -> Unit = { postedCount += 1 }
+        val onLaunchBackground: () -> Unit = {
+            fail("Deferred launch callback must not execute synchronously during scheduleAutoStart")
+        }
 
-        val startNs = System.nanoTime()
-        val scheduled =
-            coordinator.scheduleAutoStart(
-                isMainProcess = true,
-                postEndOfFrame = {},
-                onLaunchBackground = {},
+        // Warm up classloading, invokedynamic call sites, and HotSpot C1 JIT before measuring,
+        // capped in wall-clock time so a genuine blocking regression still fails fast.
+        val warmupDeadlineNs = System.nanoTime() + WARMUP_TIME_CAP_NS
+        var warmupRuns = 0
+        while (
+            warmupRuns < WARMUP_ITERATIONS &&
+            (warmupRuns < MIN_WARMUP_ITERATIONS || System.nanoTime() < warmupDeadlineNs)
+        ) {
+            val warmupCoordinator = DeferredStartupCoordinator()
+            assertTrue(
+                warmupCoordinator.scheduleAutoStart(
+                    isMainProcess = true,
+                    postEndOfFrame = postEndOfFrame,
+                    onLaunchBackground = onLaunchBackground,
+                ),
             )
-        val elapsedMs = (System.nanoTime() - startNs) / 1_000_000.0
+            warmupRuns += 1
+        }
 
-        assertTrue(scheduled)
-        assertTrue("Expected startup scheduling < 3ms, took ${elapsedMs}ms", elapsedMs < 3.0)
+        // Measure steady-state wall-clock latency across independent samples and check the median
+        // against the 3ms budget: real regressions (blocking I/O, sleep, heavy sync work) slow
+        // every call and fail the median, while isolated CI GC or scheduler pauses do not flake.
+        val sampleDurationsNs = LongArray(MEASURED_SAMPLES)
+        for (i in 0 until MEASURED_SAMPLES) {
+            val coordinator = DeferredStartupCoordinator()
+            val startNs = System.nanoTime()
+            val scheduled =
+                coordinator.scheduleAutoStart(
+                    isMainProcess = true,
+                    postEndOfFrame = postEndOfFrame,
+                    onLaunchBackground = onLaunchBackground,
+                )
+            sampleDurationsNs[i] = System.nanoTime() - startNs
+            assertTrue(scheduled)
+        }
+
+        assertEquals(warmupRuns + MEASURED_SAMPLES, postedCount)
+
+        sampleDurationsNs.sort()
+        val medianNs = sampleDurationsNs[MEASURED_SAMPLES / 2]
+        val minNs = sampleDurationsNs.first()
+        val maxNs = sampleDurationsNs.last()
+        val medianMs = medianNs / NANOS_PER_MS
+        assertTrue(
+            String.format(
+                Locale.US,
+                "Expected median startup scheduling < %.1fms, got median=%.4fms (min=%.4fms, max=%.4fms)",
+                STARTUP_BUDGET_MS,
+                medianMs,
+                minNs / NANOS_PER_MS,
+                maxNs / NANOS_PER_MS,
+            ),
+            medianMs < STARTUP_BUDGET_MS,
+        )
+    }
+
+    private companion object {
+        const val WARMUP_ITERATIONS: Int = 500
+        const val MIN_WARMUP_ITERATIONS: Int = 3
+        const val WARMUP_TIME_CAP_NS: Long = 500_000_000L
+        const val MEASURED_SAMPLES: Int = 21
+        const val STARTUP_BUDGET_MS: Double = 3.0
+        const val NANOS_PER_MS: Double = 1_000_000.0
     }
 }
