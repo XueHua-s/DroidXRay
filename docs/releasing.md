@@ -197,7 +197,7 @@ git push origin v0.1.<patch>                    # Triggers release.yml via push:
 
 - **`push` to `main`** (path-filtered to `gradle.properties`, `tools/mcp-stdio-bridge/package.json`, `server.json`, `CHANGELOG.md`): Zero-click path after merging a Release PR from `develop` → `main`.
 - **`push` of `v*` tags**: Manual tag releases and `release/0.x` maintenance branch hotfixes.
-- **`workflow_dispatch`** (`dry_run: true` by default): Safe manual build & asset verification without publishing.
+- **`workflow_dispatch`** (`dry_run: true`, `skip_maven_central: false` by default): Safe manual build & asset verification without publishing, manual tag recovery (`dry_run=false` on `refs/tags/vX.Y.Z`), or explicit GitHub/npm-only release opt-out (`dry_run=false` + `skip_maven_central=true`).
 
 ### Job Dependency Graph
 
@@ -214,11 +214,12 @@ detect-release
 
 1. **`detect-release` (`contents: read`)**:
    - Validates canonical repository (`!github.event.repository.fork` and `github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay')`) and validates `VERSION_NAME` SemVer format (`^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$`).
-   - On **`push` to `main`**: runs `git ls-remote --tags origin "refs/tags/v${VERSION_NAME}"`. If `vX.Y.Z` **already exists**, outputs `should_run=false` and exits cleanly (preventing non-release edits on `main` from re-running releases). If untagged, outputs `should_run=true`, `should_publish=true`, `create_tag=true`, `tag=vX.Y.Z`.
-   - On **`push` tags `v*`**: asserts tag equals `v${VERSION_NAME}`, outputs `should_run=true`, `should_publish=true`, `create_tag=false`.
-   - On **`workflow_dispatch`**: outputs `should_run=true`, `should_publish=false` when `dry_run=true`.
+   - On **`push` to `main`**: runs `git ls-remote --tags origin "refs/tags/v${VERSION_NAME}"`. If `vX.Y.Z` **already exists**, outputs `should_run=false` and exits cleanly (preventing non-release edits on `main` from re-running releases). If untagged, outputs `should_run=true`, `should_publish=true`, `create_tag=true`, `skip_maven_central=false`, `tag=vX.Y.Z`.
+   - On **`push` tags `v*`**: asserts tag equals `v${VERSION_NAME}`, outputs `should_run=true`, `should_publish=true`, `create_tag=false`, `skip_maven_central=false`.
+   - On **`workflow_dispatch`**: outputs `should_run=true`, `should_publish=false`, `skip_maven_central=false` when `dry_run=true`. When `dry_run=false` on `main`, `release/*`, or `v*` tags in the canonical repo, outputs `should_publish=true` (and sets `skip_maven_central=true` **only** if explicitly passed).
+   - **Fail-closed Maven Central preflight**: whenever `should_publish == 'true'` and `skip_maven_central != 'true'`, immediately verifies that repository variable `ENABLE_MAVEN_CENTRAL_PUBLISH` equals `'true'` and repository secrets `CENTRAL_USERNAME`, `CENTRAL_TOKEN`, and `MAVEN_GPG_PRIVATE_KEY` are all set. If any are missing, `detect-release` fails fast (~10 seconds) **before** `verify-and-build`, tag creation, or publishing to GitHub Release, npm, or the Official MCP Registry — eliminating silent green-CI Maven Central skips. On canonical dry runs (`dry_run=true`), missing Maven Central configuration emits a non-blocking warning instead of failing.
 2. **`verify-and-build` (`contents: read`, `needs: [detect-release]`)**:
-   - Enforces fail-closed PGP signing: on non-dry-run releases (`should_publish == 'true'`), `MAVEN_GPG_PRIVATE_KEY` is required by default (`vars.REQUIRE_MAVEN_SIGNING != 'false'`) so immutable GitHub/npm releases never ship alongside an unsigned Maven Central bundle.
+   - Enforces fail-closed PGP signing: on non-dry-run releases (`should_publish == 'true'`), `MAVEN_GPG_PRIVATE_KEY` is required whenever Maven Central publishing is active (`skip_maven_central != 'true'`, regardless of `REQUIRE_MAVEN_SIGNING`) and by default when `vars.REQUIRE_MAVEN_SIGNING != 'false'`, so immutable GitHub/npm releases never ship alongside an unsigned Maven Central bundle unless both `skip_maven_central=true` (manual dispatch) and `REQUIRE_MAVEN_SIGNING=false` are explicitly set.
    - Runs `pnpm release:bump:check`, asserts a non-empty `## [X.Y.Z]` section in [`CHANGELOG.md`](../CHANGELOG.md) on non-dry-run releases, runs `check_file_lines.py`, `pnpm check`, and `./gradlew check verifyReleaseZeroFootprint publishAllPublicationsToLocalStagingRepository verifyMavenPomPurity --no-daemon`.
    - Asserts all 10 Maven Central files (`.aar`, `.pom`, `-sources.jar`, `-javadoc.jar`, `.module` for both `:droidxray` and `:droidxray-noop`) plus `.md5`/`.sha1` sidecars and all 10 `.asc` PGP signatures (when `maven_signed=true`), builds `maven-central-staging-<ver>.zip` (excluding `maven-metadata.xml*` and `*.asc.{md5,sha1,sha256,sha512}`), runs the Node 22 (`>= 22.12.0`) consumer install check on `droidxray-mcp-bridge-<ver>.tgz`, generates `SHA256SUMS.txt`, and uploads all 8 verified release assets passing immutable `artifact-id` (`digest-mismatch: error`) downstream:
      - `droidxray-<ver>.aar` & `droidxray-<ver>.pom`
@@ -228,15 +229,20 @@ detect-release
      - `droidxray-mcp-bridge-<ver>.tgz`
      - `SHA256SUMS.txt`
 3. **`github-release` (`contents: write`, `actions: read`, `needs: [detect-release, verify-and-build]`)**:
-   - Verifies artifact digest and `SHA256SUMS.txt`, extracts `## [X.Y.Z]` notes from [`CHANGELOG.md`](../CHANGELOG.md), marks `-alpha`/`-beta`/`-rc` versions as prereleases automatically, and publishes via first-party `gh release` CLI (`GH_TOKEN: ${{ github.token }}`).
-   - When `create_tag == 'true'` (`push` to `main`), atomically creates tag `vX.Y.Z` on `$GITHUB_SHA` via `gh release create ... --target "$GITHUB_SHA"` (zero PAT needed, avoids recursive `GITHUB_TOKEN` tag triggers). When `create_tag == 'false'`, verifies the existing tag with `--verify-tag`.
+   - Inspects existing release state first (`gh release view "$RELEASE_TAG" --json isDraft,isPrerelease,url,assets`):
+     - **No release exists**: verifies artifact digest and `SHA256SUMS.txt`, extracts `## [X.Y.Z]` notes from [`CHANGELOG.md`](../CHANGELOG.md), marks `-alpha`/`-beta`/`-rc` versions as prereleases automatically, and publishes via `gh release create` (`--target "$GITHUB_SHA"` when `create_tag == 'true'`, or `--verify-tag` when `create_tag == 'false'`; outputs `existing_published_release=false`).
+     - **Draft release exists (`isDraft == true`)**: uploads verified assets with `--clobber` first, then publishes the draft via `gh release edit --draft=false` (outputs `existing_published_release=false`).
+     - **Published non-draft release exists (`isDraft == false`) with all 8 expected assets**: **never** calls `gh release edit` or `gh release upload --clobber` — preserves the existing immutable release notes, assets, and `SHA256SUMS.txt` untouched, and outputs `existing_published_release=true` so downstream publishers reuse the already-published assets.
+     - **Published non-draft release exists (`isDraft == false`) with missing assets**: fails fast rather than mutating or mixing newly rebuilt assets with an existing published `SHA256SUMS.txt`.
    - Fires a non-blocking **JitPack warm-up** request against `jitpack.io` for both `droidxray` and `droidxray-noop` POMs so JitPack starts building `vX.Y.Z` immediately.
 4. **`publish-maven-central` (`actions: read`, `contents: read`, `needs: [detect-release, verify-and-build, github-release]`)**:
-   - Runs in parallel with `publish-npm` when `should_publish == 'true'`, `maven_signed == 'true'`, and `vars.ENABLE_MAVEN_CENTRAL_PUBLISH == 'true'` (fails fast with a clear message if `CENTRAL_USERNAME` or `CENTRAL_TOKEN` is unset when enabled).
+   - Runs in parallel with `publish-npm` on every canonical non-dry-run release **unless** `skip_maven_central == 'true'` was explicitly passed via `workflow_dispatch`. Performs defense-in-depth checks on `vars.ENABLE_MAVEN_CENTRAL_PUBLISH == 'true'`, `secrets.CENTRAL_USERNAME`, `secrets.CENTRAL_TOKEN`, and PGP signatures (never silently skips).
    - **Idempotent pre-check**: sends `HEAD` requests to `repo1.maven.org` for both `droidxray` and `droidxray-noop` POMs; exits `0` cleanly if both already exist (`200`).
-   - Downloads `maven-central-staging-<ver>.zip` by immutable `artifact-id`, verifies SHA-256 and 10 `.asc` entries, uploads via `POST https://central.sonatype.com/api/v1/publisher/upload?name=droidxray-<ver>&publishingType=AUTOMATIC` (credentials never logged), and polls **`POST`** `https://central.sonatype.com/api/v1/publisher/status?id=<deploymentId>` every 15 seconds (up to 15 minutes) until `deploymentState` reaches `PUBLISHED` or `PUBLISHING` (failing fast on `FAILED` with `.errors`), writing the Deployment ID and final state to `$GITHUB_STEP_SUMMARY`.
+   - **Asset source**: on fresh/draft releases (`existing_published_release != 'true'`), downloads `maven-central-staging-<ver>.zip` by immutable `artifact-id`; on recovery runs against an already-published GitHub Release (`existing_published_release == 'true'`), downloads `maven-central-staging-<ver>.zip` and `SHA256SUMS.txt` directly from GitHub Release `vX.Y.Z` so Maven Central receives the exact signed bundle already published on GitHub.
+   - Verifies SHA-256, exact 10 expected artifacts (`.aar`, `.pom`, `-sources.jar`, `-javadoc.jar`, `.module` × `droidxray` & `droidxray-noop` with `.md5`/`.sha1`/`.asc`), 10 `.asc` entries, and zero forbidden `maven-metadata.xml` / `.asc.*` sidecars; uploads via `POST https://central.sonatype.com/api/v1/publisher/upload?name=droidxray-<ver>&publishingType=AUTOMATIC` (credentials never logged); and polls **`POST`** `https://central.sonatype.com/api/v1/publisher/status?id=<deploymentId>` every 15 seconds (up to 15 minutes) until `deploymentState` reaches `PUBLISHED` or `PUBLISHING` (failing fast on `FAILED` with `.errors`), writing the bundle source, Deployment ID, and final state to `$GITHUB_STEP_SUMMARY`.
 5. **`publish-npm` (`id-token: write`, `actions: read`, `contents: read`, `needs: [detect-release, verify-and-build, github-release]`)**:
    - Runs in parallel with `publish-maven-central` when `should_publish == 'true'` and `vars.ENABLE_NPM_PUBLISH == 'true'` (OIDC Trusted Publishing) or `secrets.NPM_TOKEN` is set.
+   - On recovery runs against an already-published GitHub Release (`existing_published_release == 'true'`), downloads `droidxray-mcp-bridge-<ver>.tgz` and `SHA256SUMS.txt` directly from GitHub Release `vX.Y.Z` (verifying SHA-256 against the published `SHA256SUMS.txt`) so `sha512` registry integrity checks match live npm byte-for-byte without tar-timestamp drift; on fresh releases, downloads by immutable `artifact-id`.
    - Ensures npm `>= 11.5.1` on Node 24 for OIDC Trusted Publishing, verifies tarball SHA-256, `publishConfig`, and `sha512` registry idempotency, publishes with `--provenance --access public --ignore-scripts` (automatically falling back to `--no-provenance` if the repository is private) to the matching dist-tag (`latest`, `alpha`, `beta`, or `rc`), and runs a live consumer `npm install` verification on **Node.js 22**.
 6. **`publish-mcp-registry` (`id-token: write`, `contents: read`, `needs: [detect-release, verify-and-build, publish-npm]`)**:
    - Runs after `publish-npm` succeeds when `should_publish == 'true'` and `vars.ENABLE_MCP_REGISTRY_PUBLISH == 'true'`.
@@ -252,33 +258,33 @@ Configure these under **GitHub Repository Settings → Secrets and variables →
 
 | Secret | Required? | Used By | Purpose |
 | :--- | :--- | :--- | :--- |
-| `MAVEN_GPG_PRIVATE_KEY` | **Required** on releases *(unless `REQUIRE_MAVEN_SIGNING=false`)* | `verify-and-build` | ASCII-armored PGP private key (`gpg --armor --export-secret-keys <KEY_ID>`) passed as `ORG_GRADLE_PROJECT_signingInMemoryKey`. Publish the corresponding public key to `keys.openpgp.org` and `keyserver.ubuntu.com`. |
+| `MAVEN_GPG_PRIVATE_KEY` | **Required** on non-dry-run releases *(unless manual dispatch sets `skip_maven_central=true` AND `REQUIRE_MAVEN_SIGNING=false`)* | `detect-release` (preflight), `verify-and-build` | ASCII-armored PGP private key (`gpg --armor --export-secret-keys <KEY_ID>`) passed as `ORG_GRADLE_PROJECT_signingInMemoryKey`. Publish the corresponding public key to `keys.openpgp.org` and `keyserver.ubuntu.com`. |
 | `MAVEN_GPG_PASSPHRASE` | **Required** with `MAVEN_GPG_PRIVATE_KEY` | `verify-and-build` | Passphrase unlocking the PGP private key (`ORG_GRADLE_PROJECT_signingInMemoryKeyPassword`). |
 | `MAVEN_GPG_KEY_ID` | Optional | `verify-and-build` | PGP key ID (`ORG_GRADLE_PROJECT_signingInMemoryKeyId`). Accepts 8-char short IDs, `0x`-prefixed IDs, 16-char long IDs, or 40-char V4 fingerprints (normalized automatically by `DroidXRayMavenPublishPlugin`). |
-| `CENTRAL_USERNAME` | **Required** when `ENABLE_MAVEN_CENTRAL_PUBLISH=true` | `publish-maven-central` | Sonatype Central Portal User Token **username** (generated at `https://central.sonatype.com/account` → *Generate User Token*). Never printed in logs. |
-| `CENTRAL_TOKEN` | **Required** when `ENABLE_MAVEN_CENTRAL_PUBLISH=true` | `publish-maven-central` | Sonatype Central Portal User Token **password/secret** paired with `CENTRAL_USERNAME` for Bearer upload & status polling. Never printed in logs. |
+| `CENTRAL_USERNAME` | **Required** on non-dry-run releases *(unless manual dispatch sets `skip_maven_central=true`)* | `detect-release` (preflight), `publish-maven-central` | Sonatype Central Portal User Token **username** (generated at `https://central.sonatype.com/account` → *Generate User Token*). Must be a **repository-level** secret so `detect-release` can fail fast before tag creation. Never printed in logs. |
+| `CENTRAL_TOKEN` | **Required** on non-dry-run releases *(unless manual dispatch sets `skip_maven_central=true`)* | `detect-release` (preflight), `publish-maven-central` | Sonatype Central Portal User Token **password/secret** paired with `CENTRAL_USERNAME` for Bearer upload & status polling. Must be a **repository-level** secret. Never printed in logs. |
 | `NPM_TOKEN` | *Optional legacy fallback* | `publish-npm` | Only needed if not using passwordless npm OIDC Trusted Publishing (`ENABLE_NPM_PUBLISH=true`). Granular automation token scoped strictly to `droidxray-mcp-bridge`. |
 
 ### Repository Variables
 
 | Variable | Default | Used By | Purpose |
 | :--- | :--- | :--- | :--- |
-| `REQUIRE_MAVEN_SIGNING` | `true` | `verify-and-build` | Fail-closed guard requiring `MAVEN_GPG_PRIVATE_KEY` on non-dry-run releases. Set to `false` only if intentionally cutting an unsigned GitHub/npm-only preview. |
+| `ENABLE_MAVEN_CENTRAL_PUBLISH` | `false` *(must be `true` on canonical repo for releases)* | `detect-release` (preflight), `publish-maven-central` | **Required to be `true`** for all automated (`push` to `main` / `v*` tags) and standard manual releases so Maven Central is never silently skipped. `detect-release` fails fast before creating any tag or GitHub Release if unset or not `'true'` (unless manually overridden via `workflow_dispatch` `skip_maven_central=true`). |
+| `REQUIRE_MAVEN_SIGNING` | `true` | `verify-and-build` | Fail-closed guard requiring `MAVEN_GPG_PRIVATE_KEY` on non-dry-run releases. Only allows an unsigned GitHub/npm-only preview when combined with manual `workflow_dispatch` `skip_maven_central=true`. |
 | `ENABLE_NPM_PUBLISH` | `false` | `publish-npm` | Set to `true` to enable passwordless **npm Trusted Publishing (OIDC)** with `--provenance` (`XueHua-s/DroidXRay` + workflow `release.yml` configured on npmjs.com). |
-| `ENABLE_MAVEN_CENTRAL_PUBLISH` | `false` | `publish-maven-central` | Set to `true` to enable automated Sonatype Central Portal `AUTOMATIC` upload and status polling using `CENTRAL_USERNAME` / `CENTRAL_TOKEN`. |
 | `ENABLE_MCP_REGISTRY_PUBLISH` | `false` | `publish-mcp-registry` | Set to `true` to enable automated Official MCP Registry publishing via `mcp-publisher login github-oidc` after `publish-npm` completes. |
 | `CANONICAL_REPOSITORY` | `XueHua-s/DroidXRay` | `detect-release` & publish jobs | Canonical `owner/repo` slug permitted to execute publish jobs (prevents accidental publishing from forks). Update if transferred to a GitHub organization. |
 
 ### One-Time Registry Bootstrap & Manual Fallbacks
 
 - **npm dist-tag mapping**: `0.1.1-alpha.1` → `alpha`, `0.1.1-beta.1` → `beta`, `0.1.1-rc.1` → `rc`, `0.1.1` → `latest`. To enable zero-token OIDC Trusted Publishing on npmjs.com (`droidxray-mcp-bridge` → Settings → Trusted Publishers), bind **Repository** `XueHua-s/DroidXRay` and **Workflow filename** `release.yml`, then set `ENABLE_NPM_PUBLISH=true`.
-- **Sonatype Central Portal manual fallback**: If `ENABLE_MAVEN_CENTRAL_PUBLISH` is disabled, download `maven-central-staging-0.1.1.zip` and `SHA256SUMS.txt` from the GitHub Release, verify checksums and 10 `.asc` entries (`unzip -Z1 maven-central-staging-0.1.1.zip | grep '\.asc$' | wc -l`), and upload via `https://central.sonatype.com/publishing` Web UI or:
+- **Sonatype Central Portal manual fallback**: If Maven Central was skipped on a historical release or intentionally opted out via `skip_maven_central=true`, download the already-signed `maven-central-staging-<ver>.zip` and `SHA256SUMS.txt` from the GitHub Release, verify checksums (`sha256sum --check`) and 10 `.asc` entries (`unzip -Z1 maven-central-staging-<ver>.zip | grep '\.asc$' | wc -l`), and upload via `https://central.sonatype.com/publishing` Web UI or:
   ```bash
-  BEARER="$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_TOKEN" | base64)"
+  BEARER="$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_TOKEN" | base64 | tr -d '\n')"
   curl --fail --show-error -X POST \
     -H "Authorization: Bearer $BEARER" \
-    -F "bundle=@maven-central-staging-0.1.1.zip;type=application/octet-stream" \
-    "https://central.sonatype.com/api/v1/publisher/upload?name=droidxray-0.1.1&publishingType=AUTOMATIC"
+    -F "bundle=@maven-central-staging-<ver>.zip;type=application/octet-stream" \
+    "https://central.sonatype.com/api/v1/publisher/upload?name=droidxray-<ver>&publishingType=AUTOMATIC"
   ```
 - **Official MCP Registry local CLI fallback**: If running manually after npm publication, install `mcp-publisher` and run:
   ```bash
@@ -333,6 +339,18 @@ dependencies {
 
 ### Immutability & Partial Failure Recovery
 
-- **Never mutate or force-move a published `vX.Y.Z` tag**: Maven Central and npm versions are strictly immutable.
-- **Idempotent job re-runs**: If a downstream job fails transiently after `verify-and-build` succeeds, re-running failed jobs in GitHub Actions is safe across all four publishers: `github-release` (`gh release view` / `edit` + `upload --clobber`), `publish-maven-central` (`HEAD` check on `repo1.maven.org`), `publish-npm` (`sha512` registry integrity check), and `publish-mcp-registry` (`--skip-existing`).
+- **Never mutate or force-move a published `vX.Y.Z` tag**: Maven Central and npm versions are strictly immutable, and published non-draft GitHub Releases are treated as immutable once all 8 assets and `SHA256SUMS.txt` are live.
+- **Re-running failed downstream jobs (`gh run rerun <run-id> --failed`)**: If a downstream publisher fails transiently after `verify-and-build` and `github-release` succeed, re-running failed jobs reuses the exact original `verify-and-build` artifact (`existing_published_release=false`) and stays idempotent across `publish-maven-central` (`HEAD` check on `repo1.maven.org`), `publish-npm` (`sha512` registry integrity check), and `publish-mcp-registry` (`--skip-existing`).
+- **Safe manual recovery on an existing published tag (`vX.Y.Z`)**: Dispatch strictly on the existing tag (never `--ref main` if `main` has moved past the tag):
+  ```bash
+  gh workflow run release.yml --ref vX.Y.Z -f dry_run=false
+  ```
+  - `github-release` detects the existing published non-draft release with all 8 assets, skips `gh release edit` and `gh release upload --clobber` (leaving existing assets and `SHA256SUMS.txt` untouched), and outputs `existing_published_release=true`.
+  - `publish-maven-central` and `publish-npm` download and SHA-256-verify the already-published `maven-central-staging-X.Y.Z.zip` and `droidxray-mcp-bridge-X.Y.Z.tgz` directly from GitHub Release `vX.Y.Z` (so Maven Central receives the exact published signed bundle and npm's `sha512` integrity check never hits rebuild timestamp drift).
+  - If a published non-draft release is missing one or more expected assets, `github-release` fails fast rather than mixing rebuilt artifacts with an existing `SHA256SUMS.txt`. Draft releases (`isDraft == true`) are safely finalized via `--clobber` upload followed by `gh release edit --draft=false`.
+- **Intentional GitHub/npm-only dispatch without Maven Central**: Only when deliberately opting out of Maven Central on a manual dispatch, pass `-f dry_run=false -f skip_maven_central=true`:
+  ```bash
+  gh workflow run release.yml --ref main -f dry_run=false -f skip_maven_central=true
+  ```
+  This bypasses the fail-closed Maven Central preflight with an explicit warning and skips `publish-maven-central`. Automated `push` triggers on `main` and `v*` tags never opt out.
 - **Fix forward**: If a defect is discovered in already-published artifacts, fix it on `develop` (or `release/0.x`) and release `X.Y.(Z+1)`.
