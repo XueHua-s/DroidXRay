@@ -55,6 +55,9 @@ jobs:
       - name: Verify lockstep version parity across manifests & code
         run: pnpm release:bump:check
 
+      - name: Build & validate static docs site
+        run: pnpm site:build
+
       - name: Pack droidxray-mcp-bridge & verify version/manifest lockstep
         run: |
           set -euo pipefail
@@ -97,7 +100,7 @@ jobs:
           jq -e --arg v "$EXPECTED_VERSION" --arg mcp "$SERVER_NAME" '
             .name == "droidxray-mcp-bridge" and
             .mcpName == $mcp and
-            .mcpName == "io.github.xuehua-s/droidxray" and
+            .mcpName == "io.github.XueHua-s/droidxray" and
             .version == $v and
             .dependencies == null and
             .publishConfig == {access: "public", registry: "https://registry.npmjs.org/"}

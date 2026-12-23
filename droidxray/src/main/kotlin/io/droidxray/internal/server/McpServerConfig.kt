@@ -50,6 +50,6 @@ internal data class McpServerConfig(
         const val DEFAULT_SSE_KEEPALIVE_MS: Long = 15_000L
         const val DEFAULT_MAX_SSE_CLIENTS: Int = 4
         const val DEFAULT_SERVER_NAME: String = "DroidXRay"
-        const val DEFAULT_SERVER_VERSION: String = "0.1.1"
+        const val DEFAULT_SERVER_VERSION: String = "0.1.2"
     }
 }

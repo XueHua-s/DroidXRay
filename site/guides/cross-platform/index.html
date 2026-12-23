@@ -8,7 +8,7 @@
       name="description"
       content="Debug React Native, Expo, Flutter, Kotlin Multiplatform (KMP), and Capacitor Android apps with DroidXRay MCP and browser workbench. Verified capability matrix and copy-paste Gradle &amp; OkHttp recipes."
     />
-    <link rel="canonical" href="https://xhblog.top/DroidXRay/guides/cross-platform/" />
+    <link rel="canonical" href="https://droidxray.pages.dev/guides/cross-platform/" />
     <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
     <meta property="og:site_name" content="DroidXRay" />
     <meta
@@ -20,8 +20,8 @@
       content="Capability matrix and 60-second Android setup recipes for React Native OkHttpClientProvider mocking, Flutter sqflite &amp; MethodChannel bridging, KMP Ktor/Compose Multiplatform, and Capacitor."
     />
     <meta property="og:type" content="article" />
-    <meta property="og:url" content="https://xhblog.top/DroidXRay/guides/cross-platform/" />
-    <meta property="og:image" content="https://xhblog.top/DroidXRay/assets/og-card.png" />
+    <meta property="og:url" content="https://droidxray.pages.dev/guides/cross-platform/" />
+    <meta property="og:image" content="https://droidxray.pages.dev/assets/og-card.png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -33,7 +33,7 @@
       name="twitter:description"
       content="Copy-paste DroidXRay Android debugging recipes for React Native, Expo, Flutter, Kotlin Multiplatform (KMP), and Capacitor with < 2 KB Release DEX."
     />
-    <meta name="twitter:image" content="https://xhblog.top/DroidXRay/assets/og-card.png" />
+    <meta name="twitter:image" content="https://droidxray.pages.dev/assets/og-card.png" />
     <link rel="stylesheet" href="../../styles.css" />
     <script type="application/ld+json">
       {
@@ -46,13 +46,13 @@
                 "@type": "ListItem",
                 "position": 1,
                 "name": "DroidXRay",
-                "item": "https://xhblog.top/DroidXRay/"
+                "item": "https://droidxray.pages.dev/"
               },
               {
                 "@type": "ListItem",
                 "position": 2,
                 "name": "Cross-Platform Guide",
-                "item": "https://xhblog.top/DroidXRay/guides/cross-platform/"
+                "item": "https://droidxray.pages.dev/guides/cross-platform/"
               }
             ]
           },
@@ -64,7 +64,7 @@
               {
                 "@type": "HowToStep",
                 "name": "Add DroidXRay Gradle dependencies to your Android module",
-                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.1\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.1\") (and profileImplementation to droidxray-noop in Flutter)."
+                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.2\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.2\") (and profileImplementation to droidxray-noop in Flutter)."
               },
               {
                 "@type": "HowToStep",
@@ -89,7 +89,7 @@
         <a class="brand" href="../../">
           <img src="../../assets/icon.svg" width="28" height="28" alt="DroidXRay logo" />
           <span>DroidXRay</span>
-          <span class="brand-ver">v0.1.1</span>
+          <span class="brand-ver">v0.1.2</span>
         </a>
         <nav class="nav-links" aria-label="Primary">
           <a href="../../">Overview</a>
@@ -190,8 +190,8 @@
         </p>
         <pre><code>// android/app/build.gradle (Groovy)
 dependencies {
-    debugImplementation "io.github.xuehua-s:droidxray:0.1.1"
-    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.1"
+    debugImplementation "io.github.xuehua-s:droidxray:0.1.2"
+    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"
 }</code></pre>
         <p>
           Capture and live-mock every JS <code>fetch()</code>, <code>axios</code>, and
@@ -225,9 +225,9 @@ OkHttpClientProvider.setOkHttpClientFactory {
         </p>
         <pre><code>// android/app/build.gradle.kts
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.1")
-    "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.1")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
+    "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.2")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
 }</code></pre>
         <p>
           <code>sqflite</code>, <code>FlutterSharedPreferences</code>, Flutter <code>mmkv</code>,
@@ -259,8 +259,8 @@ dependencies {
         </p>
         <pre><code>// composeApp/build.gradle.kts
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.1")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
 }
 
 // androidMain Ktor engine
@@ -289,7 +289,7 @@ claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:1
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <div>DroidXRay v0.1.1 · Apache-2.0 License</div>
+        <div>DroidXRay v0.1.2 · Apache-2.0 License</div>
         <div class="footer-links">
           <a href="../../">Overview</a>
           <a href="../../alternatives/">Alternatives</a>

@@ -45,12 +45,12 @@ RN 与 Expo 默认使用 Groovy 语法的 `android/app/build.gradle`：
 
 ```groovy
 dependencies {
-    debugImplementation "io.github.xuehua-s:droidxray:0.1.1"
-    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.1"
+    debugImplementation "io.github.xuehua-s:droidxray:0.1.2"
+    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"
 }
 ```
 
-*（如果你的项目用的是 `android/app/build.gradle.kts`，写成 `debugImplementation("io.github.xuehua-s:droidxray:0.1.1")` 和 `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")` 即可。）*
+*（如果你的项目用的是 `android/app/build.gradle.kts`，写成 `debugImplementation("io.github.xuehua-s:droidxray:0.1.2")` 和 `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")` 即可。）*
 
 ### 第三步：加 4 行代码，抓取并在线 Mock 所有 JS `fetch` / `axios` 请求
 
@@ -98,7 +98,7 @@ module.exports = function withDroidXRay(config) {
     if (!mod.modResults.contents.includes("io.github.xuehua-s:droidxray:")) {
       mod.modResults.contents = mod.modResults.contents.replace(
         /dependencies\s*\{/,
-        `dependencies {\n    debugImplementation("io.github.xuehua-s:droidxray:0.1.1")\n    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")`,
+        `dependencies {\n    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")\n    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")`,
       );
     }
     return mod;
@@ -156,18 +156,18 @@ Flutter 的 Android 工程有 **`debug`、`profile`、`release` 三种构建类�
 ```kotlin
 // android/app/build.gradle.kts
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.1")
-    "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.1")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
+    "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.2")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
 }
 ```
 
 ```groovy
 // 如果你的项目是 Groovy 语法（android/app/build.gradle）：
 dependencies {
-    debugImplementation "io.github.xuehua-s:droidxray:0.1.1"
-    profileImplementation "io.github.xuehua-s:droidxray-noop:0.1.1"
-    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.1"
+    debugImplementation "io.github.xuehua-s:droidxray:0.1.2"
+    profileImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"
+    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"
 }
 ```
 
@@ -252,8 +252,8 @@ kotlin {
 }
 
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.1")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
 }
 ```
 
@@ -288,8 +288,8 @@ Capacitor 和 Cordova 默认生成的 `android/` 目录是纯 Java Android 工�
 
 ```groovy
 dependencies {
-    debugImplementation "io.github.xuehua-s:droidxray:0.1.1"
-    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.1"
+    debugImplementation "io.github.xuehua-s:droidxray:0.1.2"
+    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"
 }
 ```
 

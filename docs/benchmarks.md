@@ -1,16 +1,16 @@
 # Verified Footprint, Latency & Release Safety Benchmarks
 
-<p><a href="../README.md">← Back to README</a> · <a href="./README.md">Docs Index</a> · <a href="./01-PRD-and-Scope.md">PRD &amp; SLOs</a> · <a href="./07-Golden-Verification.md">Golden Verification</a> · <a href="https://xhblog.top/DroidXRay/benchmarks/">Web Docs</a></p>
+<p><a href="../README.md">← Back to README</a> · <a href="./README.md">Docs Index</a> · <a href="./01-PRD-and-Scope.md">PRD &amp; SLOs</a> · <a href="./07-Golden-Verification.md">Golden Verification</a> · <a href="https://droidxray.pages.dev/benchmarks/">Web Docs</a></p>
 
-This page documents **reproducible artifact measurements** and **CI-enforced runtime/release budgets** for **DroidXRay `v0.1.1`**. Every byte count below was measured directly from local build outputs produced by the repository's own verification tasks — no numbers are estimated or fabricated.
+This page documents **reproducible artifact measurements** and **CI-enforced runtime/release budgets** for **DroidXRay `v0.1.2`**. Every byte count below was measured directly from local build outputs produced by the repository's own verification tasks — no numbers are estimated or fabricated.
 
-> **Reading guide:** Section 1 reports **measured artifact sizes & Release APK DEX deltas** captured from `v0.1.1` builds. Section 2 reports **CI-enforced budgets, code-level constants, and SLO targets**. Section 3 provides **copy-paste reproduction commands**. Section 4 explains **architectural latency and footprint trade-offs** against external `adb` and desktop-heavy debugging tools without inventing unverified third-party timings.
+> **Reading guide:** Section 1 reports **measured artifact sizes & Release APK DEX deltas** captured from `v0.1.2` builds. Section 2 reports **CI-enforced budgets, code-level constants, and SLO targets**. Section 3 provides **copy-paste reproduction commands**. Section 4 explains **architectural latency and footprint trade-offs** against external `adb` and desktop-heavy debugging tools without inventing unverified third-party timings.
 
 ---
 
-## 1. Measured Artifact Sizes & Release Footprint (`v0.1.1`)
+## 1. Measured Artifact Sizes & Release Footprint (`v0.1.2`)
 
-Measured from a clean build of `v0.1.1` using `pnpm check` (`Vite 8.4.4`, `tsdown 0.23.11`, `Node.js >= 22.12.0`) and `./gradlew verifyReleaseZeroFootprint verifyMavenPomPurity verifyNoopApiParity :droidxray-noop:assembleRelease --no-daemon` (`JDK 21`, `AGP 8.13.2`, `Kotlin 2.1.21`, Android SDK `35`, R8 `isMinifyEnabled = true`).
+Measured from a clean build of `v0.1.2` using `pnpm check` (`Vite 8.4.4`, `tsdown 0.23.11`, `Node.js >= 22.12.0`) and `./gradlew verifyReleaseZeroFootprint verifyMavenPomPurity verifyNoopApiParity :droidxray-noop:assembleRelease --no-daemon` (`JDK 21`, `AGP 8.13.2`, `Kotlin 2.1.21`, Android SDK `35`, R8 `isMinifyEnabled = true`).
 
 ### 1.1 Published Artifacts & Embedded Assets
 
@@ -41,8 +41,8 @@ Verified automatically by `./gradlew verifyMavenPomPurity verifyNoopApiParity`:
 
 | Published Artifact | Exact Runtime POM Dependencies | Optional Libraries (`compileOnly`, Never Leaked) | Binary `.api` Parity |
 | :--- | :--- | :--- | :--- |
-| `io.github.xuehua-s:droidxray:0.1.1` | `org.jetbrains.kotlin:kotlin-stdlib`, `androidx.startup:startup-runtime` | `okhttp`, `datastore-preferences`, `sqlite`, `mmkv`, `compose-ui` | `100%` identical to `droidxray-noop.api` (`5` public types) |
-| `io.github.xuehua-s:droidxray-noop:0.1.1` | `org.jetbrains.kotlin:kotlin-stdlib` *(only)* | `okhttp`, `datastore-preferences`, `sqlite` | `100%` identical to `droidxray.api` (`5` public types) |
+| `io.github.xuehua-s:droidxray:0.1.2` | `org.jetbrains.kotlin:kotlin-stdlib`, `androidx.startup:startup-runtime` | `okhttp`, `datastore-preferences`, `sqlite`, `mmkv`, `compose-ui` | `100%` identical to `droidxray-noop.api` (`5` public types) |
+| `io.github.xuehua-s:droidxray-noop:0.1.2` | `org.jetbrains.kotlin:kotlin-stdlib` *(only)* | `okhttp`, `datastore-preferences`, `sqlite` | `100%` identical to `droidxray.api` (`5` public types) |
 
 ---
 

@@ -8,7 +8,7 @@
       name="description"
       content="Drop-in Android Debug runtime embedding a 14-tool MCP server and 113 KB browser inspector for OkHttp live mocking, Room/SQLite/SQLCipher, DataStore/MMKV, and Compose UI with < 2 KB Release DEX."
     />
-    <link rel="canonical" href="https://xhblog.top/DroidXRay/" />
+    <link rel="canonical" href="https://droidxray.pages.dev/" />
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
     <meta property="og:site_name" content="DroidXRay" />
     <meta property="og:title" content="DroidXRay — In-Process Android MCP Server &amp; Local Web Inspector" />
@@ -17,8 +17,8 @@
       content="Let Claude Code, Cursor, Codex, and your browser inspect OkHttp mocks, Room/SQLite/SQLCipher, DataStore/MMKV, and Compose UI inside any running Android app — no root, < 2 KB Release DEX."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://xhblog.top/DroidXRay/" />
-    <meta property="og:image" content="https://xhblog.top/DroidXRay/assets/og-card.png" />
+    <meta property="og:url" content="https://droidxray.pages.dev/" />
+    <meta property="og:image" content="https://droidxray.pages.dev/assets/og-card.png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -27,7 +27,7 @@
       name="twitter:description"
       content="14 in-process Android MCP tools + 113 KB desktop browser workbench for OkHttp live mocking, SQLite/Room, DataStore/MMKV &amp; Compose UI. Zero desktop install, < 2 KB Release DEX."
     />
-    <meta name="twitter:image" content="https://xhblog.top/DroidXRay/assets/og-card.png" />
+    <meta name="twitter:image" content="https://droidxray.pages.dev/assets/og-card.png" />
     <link rel="stylesheet" href="./styles.css" />
     <script type="application/ld+json">
       {
@@ -36,13 +36,13 @@
           {
             "@type": "SoftwareApplication",
             "name": "DroidXRay",
-            "softwareVersion": "0.1.1",
+            "softwareVersion": "0.1.2",
             "applicationCategory": "DeveloperApplication",
             "operatingSystem": "Android 6.0+ (API 23+)",
             "license": "https://www.apache.org/licenses/LICENSE-2.0",
-            "url": "https://xhblog.top/DroidXRay/",
+            "url": "https://droidxray.pages.dev/",
             "downloadUrl": "https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray",
-            "image": "https://xhblog.top/DroidXRay/assets/og-card.png",
+            "image": "https://droidxray.pages.dev/assets/og-card.png",
             "description": "Drop-in Android Debug runtime and zero-footprint Release stub embedding a 14-tool MCP Streamable HTTP server and 113 KB single-file browser debug workbench for OkHttp live mocking, Room/SQLite/SQLCipher, SharedPreferences/DataStore/MMKV, sandbox files, live screen, and View/Compose UI inspection.",
             "offers": {
               "@type": "Offer",
@@ -53,12 +53,12 @@
           {
             "@type": "SoftwareSourceCode",
             "name": "DroidXRay",
-            "version": "0.1.1",
+            "version": "0.1.2",
             "codeRepository": "https://github.com/XueHua-s/DroidXRay",
             "programmingLanguage": ["Kotlin", "TypeScript"],
             "runtimePlatform": ["Android JVM (API 23+)", "Node.js >= 22.12.0"],
             "license": "https://www.apache.org/licenses/LICENSE-2.0",
-            "url": "https://xhblog.top/DroidXRay/"
+            "url": "https://droidxray.pages.dev/"
           },
           {
             "@type": "HowTo",
@@ -69,7 +69,7 @@
               {
                 "@type": "HowToStep",
                 "name": "Add DroidXRay Gradle dependencies",
-                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.1\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.1\") to app/build.gradle.kts, and optionally add DroidXRayOkHttp.interceptor() to OkHttpClient.Builder."
+                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.2\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.2\") to app/build.gradle.kts, and optionally add DroidXRayOkHttp.interceptor() to OkHttpClient.Builder."
               },
               {
                 "@type": "HowToStep",
@@ -99,7 +99,7 @@
                 "name": "Does DroidXRay bloat Release APKs or cause dependency conflicts?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "No. In Release builds, io.github.xuehua-s:droidxray-noop:0.1.1 provides 100% binary-identical Kotlin APIs with zero sockets, threads, reflection, file I/O, or AndroidManifest permissions, adding less than 2 KB DEX after R8. The Debug AAR depends only on kotlin-stdlib and androidx.startup:startup-runtime, with optional integrations isolated behind compileOnly facades."
+                  "text": "No. In Release builds, io.github.xuehua-s:droidxray-noop:0.1.2 provides 100% binary-identical Kotlin APIs with zero sockets, threads, reflection, file I/O, or AndroidManifest permissions, adding less than 2 KB DEX after R8. The Debug AAR depends only on kotlin-stdlib and androidx.startup:startup-runtime, with optional integrations isolated behind compileOnly facades."
                 }
               },
               {
@@ -123,7 +123,7 @@
         <a class="brand" href="./">
           <img src="./assets/icon.svg" width="28" height="28" alt="DroidXRay logo" />
           <span>DroidXRay</span>
-          <span class="brand-ver">v0.1.1</span>
+          <span class="brand-ver">v0.1.2</span>
         </a>
         <nav class="nav-links" aria-label="Primary">
           <a href="./" aria-current="page">Overview</a>
@@ -205,8 +205,8 @@
         <h3>1. Add Gradle Dependencies &amp; Optional OkHttp Interceptor</h3>
         <pre><code>// app/build.gradle.kts
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.1")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.1")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
 }
 
 // Optional: capture HTTP payloads &amp; enable live runtime mocking (no-op in Release)
@@ -216,7 +216,7 @@ val okHttpClient = OkHttpClient.Builder()
 
         <h3>2. Connect Claude Code, Cursor, Windsurf, Codex, or Claude Desktop</h3>
         <p>
-          <code>droidxray-mcp-bridge@0.1.1</code> (<code>Node.js &gt;= 22.12.0</code>, zero runtime
+          <code>droidxray-mcp-bridge@0.1.2</code> (<code>Node.js &gt;= 22.12.0</code>, zero runtime
           npm dependencies) runs <code>adb forward</code> automatically and transparently replays the
           MCP session whenever your Android app crashes, restarts, or reinstalls:
         </p>
@@ -309,7 +309,7 @@ npx skills add XueHua-s/DroidXRay</code></pre>
           <article class="card">
             <h3>Zero Production Footprint</h3>
             <p>
-              <code>droidxray-noop:0.1.1</code> has 100% byte-identical Kotlin APIs with zero
+              <code>droidxray-noop:0.1.2</code> has 100% byte-identical Kotlin APIs with zero
               sockets, threads, reflection, file I/O, or manifest permissions. CI enforces
               <code>&lt; 2 KB</code> DEX delta and zero <code>io.droidxray.internal.*</code> classes
               after R8.
@@ -403,7 +403,7 @@ npx skills add XueHua-s/DroidXRay</code></pre>
           <details class="faq-item">
             <summary>Does DroidXRay bloat Release APKs or cause dependency conflicts?</summary>
             <p>
-              No. In Release builds, <code>io.github.xuehua-s:droidxray-noop:0.1.1</code> provides
+              No. In Release builds, <code>io.github.xuehua-s:droidxray-noop:0.1.2</code> provides
               100% binary-identical Kotlin APIs with zero sockets, threads, reflection, file I/O, or
               <code>AndroidManifest</code> permissions, adding less than <code>2 KB</code> DEX after
               R8. The Debug AAR depends only on <code>kotlin-stdlib</code> and
@@ -432,7 +432,7 @@ npx skills add XueHua-s/DroidXRay</code></pre>
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <div>DroidXRay v0.1.1 · Apache-2.0 License · MCP ID <code>io.github.xuehua-s/droidxray</code></div>
+        <div>DroidXRay v0.1.2 · Apache-2.0 License · MCP ID <code>io.github.XueHua-s/droidxray</code></div>
         <div class="footer-links">
           <a href="./llms.txt">llms.txt</a>
           <a href="./llms-full.txt">llms-full.txt</a>

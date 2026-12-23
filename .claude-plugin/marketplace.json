@@ -6,19 +6,19 @@
   },
   "metadata": {
     "description": "Official Claude Code plugin marketplace for DroidXRay in-process Android debugging.",
-    "version": "0.1.1"
+    "version": "0.1.2"
   },
   "plugins": [
     {
       "name": "droidxray",
       "source": "./",
       "description": "In-process Android debugging plugin bundling the droidxray-debug Agent Skill and droidxray-mcp-bridge stdio MCP server.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "DroidXRay Contributors",
         "url": "https://github.com/XueHua-s/DroidXRay"
       },
-      "homepage": "https://xhblog.top/DroidXRay/",
+      "homepage": "https://droidxray.pages.dev/",
       "repository": "https://github.com/XueHua-s/DroidXRay",
       "license": "Apache-2.0",
       "keywords": [

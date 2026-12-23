@@ -22,4 +22,4 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://xhblog.top/DroidXRay/sitemap.xml
+Sitemap: https://droidxray.pages.dev/sitemap.xml
