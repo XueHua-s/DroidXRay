@@ -64,7 +64,7 @@
                 "name": "What is the best modern replacement for Android-Debug-Database and Stetho?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "DroidXRay is a direct modern successor to Android-Debug-Database (unmaintained for 6+ years) and Stetho (archived). It serves a built-in 113 KB desktop browser workbench at http://localhost:18080 supporting Room/SQLite, SQLCipher via DroidXRaySqlite, 1-click .db export, SharedPreferences, Jetpack DataStore, Tencent MMKV, OkHttp live mocking, sandbox files, Compose UI layout, and 14 MCP tools with < 2 KB Release DEX impact."
+                  "text": "DroidXRay is a direct modern successor to Android-Debug-Database (unmaintained for 6+ years) and Stetho (archived). It serves a built-in 113 KB desktop browser workbench at http://localhost:18080 supporting Room/SQLite (auto-discovered across databases/, files/, and app_flutter/), SQLCipher via DroidXRaySqlite, 1-click .db export, SharedPreferences, Jetpack DataStore, Tencent MMKV, OkHttp live mocking, sandbox files, View/Compose/Flutter UI layout, in-process UI actions, and 15 MCP tools with < 2 KB Release DEX impact."
                 }
               },
               {
@@ -80,7 +80,7 @@
                 "name": "How does DroidXRay compare to WormaCeptor and external ADB MCP servers?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "WormaCeptor focuses on an on-device Jetpack Compose debug overlay running inside the phone UI, whereas DroidXRay exposes a zero-dependency desktop browser workbench (zero Compose or SQLite transitive deps) plus a 14-tool MCP server with live OkHttp mocking, Tencent MMKV, and SQLCipher support. External ADB MCP servers automate taps and screenshots from outside the app and pair well alongside DroidXRay's in-process inspection."
+                  "text": "WormaCeptor focuses on an on-device Jetpack Compose debug overlay running inside the phone UI, whereas DroidXRay exposes a zero-dependency desktop browser workbench (zero Compose or SQLite transitive deps) plus a 15-tool MCP server with live OkHttp mocking, in-process UI actions, Tencent MMKV, and SQLCipher support. External ADB MCP servers automate taps and screenshots across OS dialogs and other apps and pair well alongside DroidXRay's in-process inspection."
                 }
               }
             ]
@@ -143,7 +143,7 @@
             <tbody>
               <tr>
                 <td><strong>AI MCP Server (Claude Code / Cursor / Codex)</strong></td>
-                <td><span class="pill pill-ok">14 in-process tools</span> + auto <code>adb forward</code> &amp; crash reconnect</td>
+                <td><span class="pill pill-ok">15 in-process tools</span> (incl. <code>ui_perform_action</code>) + auto <code>adb forward</code> &amp; crash reconnect</td>
                 <td>External shell taps, screenshots &amp; Logcat only</td>
                 <td>No built-in MCP server</td>
                 <td>No</td>
@@ -163,7 +163,7 @@
               </tr>
               <tr>
                 <td><strong>SQLite / Room / SQLCipher &amp; Export</strong></td>
-                <td>Auto-discovery + <code>DroidXRaySqlite</code> (SQLCipher) + inline edit + 1-click <code>.db</code> export</td>
+                <td>Auto-discovery (<code>databases/</code>, <code>files/</code>, <code>app_flutter/</code>) + <code>DroidXRaySqlite</code> (SQLCipher) + inline edit + 1-click <code>.db</code> export</td>
                 <td>Needs root or fragile shell pipes</td>
                 <td>On-device DB inspector</td>
                 <td>Unencrypted SQLite only (unmaintained 6+ yrs)</td>
@@ -182,8 +182,8 @@
                 <td><code>SharedPreferences</code> only</td>
               </tr>
               <tr>
-                <td><strong>Live Screen &amp; Compose UI Tree</strong></td>
-                <td>Live WebP screen + fused <code>View</code> &amp; <strong>Jetpack Compose</strong> semantics</td>
+                <td><strong>Live Screen, UI Tree &amp; Actions</strong></td>
+                <td>Live WebP screen + fused <code>View</code>, <strong>Jetpack Compose</strong> &amp; <strong>Flutter</strong> semantics + <code>ui_perform_action</code></td>
                 <td>Slow <code>uiautomator</code> XML dumps; misses Compose tags</td>
                 <td>On-device Compose overlay</td>
                 <td>No</td>
@@ -270,9 +270,11 @@
               DroidXRay is a direct modern successor to <code>Android-Debug-Database</code>
               (unmaintained for 6+ years) and <code>Stetho</code> (archived). It serves a built-in
               113 KB desktop browser workbench at <code>http://localhost:18080</code> supporting
-              Room/SQLite, SQLCipher via <code>DroidXRaySqlite</code>, 1-click <code>.db</code>
-              export, <code>SharedPreferences</code>, Jetpack DataStore, Tencent MMKV, OkHttp live
-              mocking, sandbox files, Compose UI layout, and 14 MCP tools with
+              Room/SQLite (auto-discovered across <code>databases/</code>, <code>files/</code>, and
+              <code>app_flutter/</code>), SQLCipher via <code>DroidXRaySqlite</code>, 1-click
+              <code>.db</code> export, <code>SharedPreferences</code>, Jetpack DataStore, Tencent
+              MMKV, OkHttp live mocking, sandbox files, View/Compose/Flutter UI layout, in-process
+              UI actions, and 15 MCP tools with
               <code>&lt; 2 KB</code> Release DEX impact.
             </p>
           </details>
@@ -290,10 +292,10 @@
             <p>
               WormaCeptor focuses on an on-device Jetpack Compose debug overlay running inside the
               phone UI, whereas DroidXRay exposes a zero-dependency desktop browser workbench (zero
-              Compose or SQLite transitive deps) plus a 14-tool MCP server with live OkHttp mocking,
-              Tencent MMKV, and SQLCipher support. External ADB MCP servers automate taps and
-              screenshots from outside the app and pair well alongside DroidXRay's in-process
-              inspection.
+              Compose or SQLite transitive deps) plus a 15-tool MCP server with live OkHttp mocking,
+              in-process UI actions, Tencent MMKV, and SQLCipher support. External ADB MCP servers
+              automate taps and screenshots across OS dialogs and other apps and pair well alongside
+              DroidXRay's in-process inspection.
             </p>
           </details>
         </div>
