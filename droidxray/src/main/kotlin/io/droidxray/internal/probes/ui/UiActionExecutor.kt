@@ -4,13 +4,14 @@ import android.app.Activity
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
 import io.droidxray.internal.mcp.McpToolResult
+import io.droidxray.internal.util.SafeCatcher
 import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
@@ -19,8 +20,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Unified in-process UI action executor & main-looper runner (`ui_perform_action`, docs/06 §2 #15).
- * Drives multi-step gestures, text input, and key events with zero `Thread.sleep` on main,
- * guaranteed `MotionEvent.recycle()`, and terminal `ACTION_UP`/`ACTION_CANCEL`.
+ * Dispatches touchscreen finger [MotionEvent]s (`TOOL_TYPE_FINGER` / `SOURCE_TOUCHSCREEN`) with
+ * zero `Thread.sleep` on main, guaranteed `.recycle()`, and exact-once `ACTION_UP`/`ACTION_CANCEL`.
  */
 internal open class UiActionExecutor(
     private val activity: Activity?,
@@ -28,6 +29,7 @@ internal open class UiActionExecutor(
     private val mainLooper: Looper? = if (activity != null) Looper.getMainLooper() else null
     private val handler: Handler? = mainLooper?.let { Handler(it) }
     private val done = AtomicBoolean(false)
+    private val touchActive = AtomicBoolean(false)
     private var mode: Int = 0
     private var target: UiTargetEntry? = null
     private var meta: Long = 0L
@@ -99,15 +101,12 @@ internal open class UiActionExecutor(
                 strArg = null
                 target = null
                 meta = (1L shl 32) or holdMs
-                if (awaitMain(0, (holdMs + headroomMs).coerceAtMost(4_000L))) {
-                    JSONObject()
-                        .put("target", nodeId.ifEmpty { "coords" })
-                        .put("strategy", "motion_event")
-                        .put("screenX", px)
-                        .put("screenY", py)
-                } else {
-                    null
-                }
+                if (!awaitMain(0, (holdMs + headroomMs).coerceAtMost(4_000L))) return null
+                JSONObject()
+                    .put("target", nodeId.ifEmpty { "coords" })
+                    .put("strategy", "motion_event")
+                    .put("screenX", px)
+                    .put("screenY", py)
             }
         }
     }
@@ -181,16 +180,24 @@ internal open class UiActionExecutor(
             else -> {
                 strArg = text
                 target = entry
-                if (awaitMain(1, timeout)) {
-                    JSONObject()
-                        .put("target", nodeId.ifEmpty { "focused" })
-                        .put("strategy", strArg ?: "input_connection")
-                        .put("textLength", text.length)
-                } else {
-                    null
-                }
+                if (!awaitMain(1, timeout)) return null
+                JSONObject()
+                    .put("target", nodeId.ifEmpty { "focused" })
+                    .put("strategy", strArg ?: "input_connection")
+                    .put("textLength", text.length)
             }
         }
+    }
+
+    private fun optDur(
+        args: JSONObject,
+        defaultVal: Int,
+        minVal: Int,
+        maxVal: Int,
+    ): Long {
+        val v = args.opt("durationMs")
+        val n = if (v == null || v === JSONObject.NULL) defaultVal else (v as? Int ?: -1)
+        return if (n in minVal..maxVal) n.toLong() else -1L
     }
 
     private fun awaitMain(
@@ -200,6 +207,7 @@ internal open class UiActionExecutor(
         val currentLatch = CountDownLatch(1)
         latch = currentLatch
         done.set(false)
+        touchActive.set(false)
         step = 0
         mode = actionMode
         if (!postOnMain(0L, this)) {
@@ -217,42 +225,44 @@ internal open class UiActionExecutor(
         if (!ok && done.compareAndSet(false, true)) {
             errCode = ERR_ACTION_TIMEOUT
             errMsg = "UI action timed out."
-            if (mode == 0 && step > 0) postOnMain(0L, this)
+            if (mode == 0) {
+                removeMainCallbacks(this)
+                if (touchActive.get()) postOnMain(0L, this)
+            }
             return false
         }
         return errCode == null
     }
 
     override fun run() {
-        var needCancel = false
-        if (done.get()) {
-            needCancel = mode == 0
-        } else {
-            try {
-                when (mode) {
-                    0 -> stepGesture()
-                    1 -> {
-                        strArg = inputText(target, strArg.orEmpty())
-                        finishMain(if (strArg == null) "No editable text target found." else null)
-                    }
-                    else -> {
-                        val code = meta.toInt()
-                        finishMain(if (dispatchKey(code, code == KeyEvent.KEYCODE_BACK)) null else "Activity inactive.")
+        if (!done.get()) {
+            val outcome =
+                SafeCatcher.runIsolated {
+                    when (mode) {
+                        0 -> stepGesture()
+                        1 -> {
+                            strArg = inputText(target, strArg.orEmpty())
+                            finishMain(if (strArg == null) "No editable text target found." else null)
+                        }
+                        else -> {
+                            val code = meta.toInt()
+                            val ok = dispatchKey(code, code == KeyEvent.KEYCODE_BACK)
+                            finishMain(if (ok) null else "Activity inactive.")
+                        }
                     }
                 }
-            } catch (e: Exception) {
-                needCancel = mode == 0 && step > 0
-                finishMain(e.message.orEmpty().ifEmpty { "UI action failed." })
+            outcome.exceptionOrNull()?.let { err ->
+                finishMain(err.message.orEmpty().ifEmpty { "UI action failed." })
             }
         }
-        val pts = if (needCancel) line else null
-        if (pts != null && pts.size >= 4) {
-            val cx = (pts[0] - winOx).toFloat()
-            val cy = (pts[1] - winOy).toFloat()
-            try {
-                dispatchTouch(downMs, uptimeMillis(), MotionEvent.ACTION_CANCEL, cx, cy)
-            } catch (_: Exception) {
-                // Best-effort cancellation cleanup.
+        if (done.get() && mode == 0 && touchActive.compareAndSet(true, false)) {
+            val pts = line
+            if (pts != null && pts.size >= 4) {
+                val cx = (pts[0] - winOx).toFloat()
+                val cy = (pts[1] - winOy).toFloat()
+                SafeCatcher.runIsolated {
+                    dispatchTouch(downMs, uptimeMillis(), MotionEvent.ACTION_CANCEL, cx, cy)
+                }
             }
         }
     }
@@ -296,16 +306,18 @@ internal open class UiActionExecutor(
             action = if (cur >= steps) MotionEvent.ACTION_UP else MotionEvent.ACTION_MOVE
             ts = uptimeMillis()
         }
-        dispatchTouch(downMs, ts, action, wx, wy)
+        dispatchTouch(downMs, ts, action, wx, wy, TOUCH_TOOL_TYPE, TOUCH_SOURCE)
+        if (action == MotionEvent.ACTION_DOWN) touchActive.set(true)
         if (action == MotionEvent.ACTION_UP) {
+            touchActive.set(false)
             finishMain(null)
         } else {
             step = cur + 1
             if (!postOnMain(((meta and 0xFFFFFFFFL) / steps).coerceAtLeast(1L), this)) {
-                try {
-                    dispatchTouch(downMs, uptimeMillis(), MotionEvent.ACTION_CANCEL, wx, wy)
-                } catch (_: Exception) {
-                    // Best-effort cancellation cleanup.
+                if (touchActive.compareAndSet(true, false)) {
+                    SafeCatcher.runIsolated {
+                        dispatchTouch(downMs, uptimeMillis(), MotionEvent.ACTION_CANCEL, wx, wy)
+                    }
                 }
                 finishMain("Main looper rejected step.")
             }
@@ -331,6 +343,32 @@ internal open class UiActionExecutor(
         return null
     }
 
+    internal fun resolveSwipeLine(
+        explicitLine: IntArray,
+        direction: String?,
+        anchorBounds: UiBounds?,
+        anchorPoint: IntArray?,
+        windowBounds: UiBounds,
+    ): IntArray {
+        val dir = direction ?: return explicitLine
+        val box =
+            anchorBounds?.takeIf { it.isNonEmpty }
+                ?: anchorPoint?.let { p ->
+                    val h = (minOf(windowBounds.width, windowBounds.height) / 4).coerceAtLeast(60)
+                    UiBounds(p[0] - h, p[1] - h, p[0] + h, p[1] + h)
+                } ?: windowBounds
+        val cx = (box.left + box.right) / 2
+        val cy = (box.top + box.bottom) / 2
+        val px = box.width / 5
+        val py = box.height / 5
+        return when (dir) {
+            "up" -> intArrayOf(cx, box.bottom - py, cx, box.top + py)
+            "down" -> intArrayOf(cx, box.top + py, cx, box.bottom - py)
+            "left" -> intArrayOf(box.right - px, cy, box.left + px, cy)
+            else -> intArrayOf(box.left + px, cy, box.right - px, cy)
+        }
+    }
+
     internal open fun isOnMainThread(): Boolean = Looper.myLooper() === mainLooper
 
     internal open fun windowBoundsOnScreen(): UiBounds? {
@@ -347,9 +385,21 @@ internal open class UiActionExecutor(
         action: Int,
         windowX: Float,
         windowY: Float,
+        toolType: Int = TOUCH_TOOL_TYPE,
+        source: Int = TOUCH_SOURCE,
     ): Boolean {
         val act = activity?.takeIf { !it.isFinishing && !it.isDestroyed } ?: return false
-        val ev = MotionEvent.obtain(downTimeMs, eventTimeMs, action, windowX, windowY, 0)
+        val pp = MotionEvent.PointerProperties()
+        pp.id = 0
+        pp.toolType = toolType
+        val pc = MotionEvent.PointerCoords()
+        pc.x = windowX
+        pc.y = windowY
+        pc.pressure = 1f
+        pc.size = 1f
+        val pArr = arrayOf(pp)
+        val cArr = arrayOf(pc)
+        val ev = MotionEvent.obtain(downTimeMs, eventTimeMs, action, 1, pArr, cArr, 0, 0, 1f, 1f, 0, 0, source, 0)
         return try {
             act.dispatchTouchEvent(ev)
         } finally {
@@ -367,20 +417,12 @@ internal open class UiActionExecutor(
         val u = act.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
         if (isBack && !d && !u) {
             val handled =
-                try {
+                SafeCatcher.runIsolatedOrDefault(false) {
                     val disp = act.javaClass.getMethod("getOnBackPressedDispatcher").invoke(act)
                     disp?.javaClass?.getMethod("onBackPressed")?.invoke(disp)
                     disp != null
-                } catch (_: Exception) {
-                    false
                 }
-            if (!handled) {
-                try {
-                    act.onBackPressed()
-                } catch (_: Exception) {
-                    // Ignore detached Activity.
-                }
-            }
+            if (!handled) SafeCatcher.runIsolated { act.onBackPressed() }
         }
         return true
     }
@@ -389,54 +431,43 @@ internal open class UiActionExecutor(
         target: UiTargetEntry?,
         text: String,
     ): String? {
-        val act = activity
-        if (act == null || act.isFinishing || act.isDestroyed) return null
+        val act = activity?.takeIf { !it.isFinishing && !it.isDestroyed } ?: return null
         val bridge = target?.flutterBridgeRef?.get()
-        if (bridge != null && target.flutterVirtualId >= 0) {
-            if (FlutterSemanticsBridge.performSetText(bridge, target.flutterVirtualId, text)) {
-                return "flutter_semantics_set_text"
-            }
+        val flutterId = target?.flutterVirtualId ?: -1
+        if (bridge != null && flutterId >= 0 && FlutterSemanticsBridge.performSetText(bridge, flutterId, text)) {
+            return "flutter_semantics_set_text"
         }
-        val view = target?.viewRef?.get()
-        val focused = act.currentFocus
-        val edit = (view as? EditText) ?: if (target == null) focused as? EditText else null
+        val candidate = (if (target != null) target.viewRef?.get() else act.currentFocus) ?: return null
         return when {
-            edit != null -> {
-                edit.requestFocus()
-                edit.setText(text)
-                edit.setSelection(text.length)
-                if (view is EditText) "edit_text" else "focused_edit_text"
+            candidate is EditText -> {
+                candidate.requestFocus()
+                candidate.setText(text)
+                candidate.setSelection(text.length)
+                if (target != null) "edit_text" else "focused_edit_text"
             }
-            view is TextView && view.editableText != null -> {
-                view.requestFocus()
-                view.text = text
+            candidate is TextView && candidate.editableText != null -> {
+                candidate.requestFocus()
+                candidate.text = text
                 "text_view"
             }
-            else -> commitInputConnection(focused, view, text)
-        }
-    }
-
-    private fun commitInputConnection(
-        focused: View?,
-        view: View?,
-        text: String,
-    ): String? {
-        val ok =
-            try {
-                focused?.onCreateInputConnection(EditorInfo())?.commitText(text, 1) == true ||
-                    view?.onCreateInputConnection(EditorInfo())?.commitText(text, 1) == true
-            } catch (_: Exception) {
-                false
+            else -> {
+                val ok =
+                    SafeCatcher.runIsolatedOrDefault(false) {
+                        candidate.requestFocus()
+                        candidate.onCreateInputConnection(EditorInfo())?.commitText(text, 1) == true
+                    }
+                "input_connection".takeIf { ok }
             }
-        return if (ok) "input_connection" else null
+        }
     }
 
     internal open fun postOnMain(
         delayMs: Long,
         task: Runnable,
-    ): Boolean {
-        val h = handler ?: return false
-        return if (delayMs <= 0L) h.post(task) else h.postDelayed(task, delayMs)
+    ): Boolean = handler?.let { if (delayMs <= 0L) it.post(task) else it.postDelayed(task, delayMs) } ?: false
+
+    internal open fun removeMainCallbacks(task: Runnable) {
+        handler?.removeCallbacks(task)
     }
 
     internal open fun uptimeMillis(): Long = SystemClock.uptimeMillis()
@@ -447,6 +478,8 @@ internal open class UiActionExecutor(
         const val ERR_NODE_NOT_FOUND: String = "ERR_NODE_NOT_FOUND"
         const val ERR_ACTION_TIMEOUT: String = "ERR_ACTION_TIMEOUT"
         const val ERR_ACTION_FAILED: String = "ERR_ACTION_FAILED"
+        internal const val TOUCH_TOOL_TYPE: Int = MotionEvent.TOOL_TYPE_FINGER
+        internal const val TOUCH_SOURCE: Int = InputDevice.SOURCE_TOUCHSCREEN
         internal const val DEFAULT_TAP_HOLD_MS: Long = 40L
         internal const val BASE_TIMEOUT_HEADROOM_MS: Long = 1_500L
         private const val MSG_NODE_MISSING: String = "Node not found; call ui_dump_hierarchy first."
@@ -454,42 +487,5 @@ internal open class UiActionExecutor(
         private val KEY_NAMES: Array<String> =
             "back,enter,delete,backspace,tab,escape,dpad_up,dpad_down,dpad_left,dpad_right".split(',').toTypedArray()
         private val KEY_CODES: IntArray = intArrayOf(4, 66, 67, 67, 61, 111, 19, 20, 21, 22)
-
-        private fun optDur(
-            args: JSONObject,
-            defaultVal: Int,
-            minVal: Int,
-            maxVal: Int,
-        ): Long {
-            val v = args.opt("durationMs")
-            val n = if (v == null || v === JSONObject.NULL) defaultVal else (v as? Int ?: -1)
-            return if (n in minVal..maxVal) n.toLong() else -1L
-        }
-
-        internal fun resolveSwipeLine(
-            explicitLine: IntArray,
-            direction: String?,
-            anchorBounds: UiBounds?,
-            anchorPoint: IntArray?,
-            windowBounds: UiBounds,
-        ): IntArray {
-            val dir = direction ?: return explicitLine
-            val box =
-                anchorBounds?.takeIf { it.isNonEmpty }
-                    ?: anchorPoint?.let { p ->
-                        val h = (minOf(windowBounds.width, windowBounds.height) / 4).coerceAtLeast(60)
-                        UiBounds(p[0] - h, p[1] - h, p[0] + h, p[1] + h)
-                    } ?: windowBounds
-            val cx = (box.left + box.right) / 2
-            val cy = (box.top + box.bottom) / 2
-            val px = box.width / 5
-            val py = box.height / 5
-            return when (dir) {
-                "up" -> intArrayOf(cx, box.bottom - py, cx, box.top + py)
-                "down" -> intArrayOf(cx, box.top + py, cx, box.bottom - py)
-                "left" -> intArrayOf(box.right - px, cy, box.left + px, cy)
-                else -> intArrayOf(box.left + px, cy, box.right - px, cy)
-            }
-        }
     }
 }

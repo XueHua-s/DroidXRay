@@ -4,6 +4,7 @@ import android.graphics.Rect
 import android.os.Bundle
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import io.droidxray.internal.util.SafeCatcher
 import java.lang.ref.WeakReference
 import java.lang.reflect.Field
 import java.lang.reflect.Method
@@ -15,6 +16,8 @@ import kotlin.math.roundToInt
  * Reads `AccessibilityBridge.flutterSemanticsTree` directly without calling
  * `createAccessibilityNodeInfo()` so Flutter's `accessibleNavigation` flag stays untouched.
  * Supports Flutter 3.x `int` flags, `long` flags (3.27+/3.50+), and object-wrapped `SemanticsFlags`.
+ * All reflective boundaries run through [SafeCatcher] so `CancellationException` propagates and
+ * linkage errors degrade cleanly.
  */
 internal object FlutterSemanticsBridge {
     internal const val FLUTTER_VIEW_CLASS: String = "io.flutter.embedding.android.FlutterView"
@@ -42,7 +45,7 @@ internal object FlutterSemanticsBridge {
     private const val F_INTERACTIVE: Int =
         F_HAS_CHECKED or F_CHECKED or F_SELECTED or F_BUTTON or F_TEXT_FIELD or F_FOCUSED or
             F_HAS_TOGGLED or F_TOGGLED or F_SCROLL or F_FOCUSABLE or F_LINK
-    private const val OBJ_SHIFTS: String = "ABCDEFGHJNORSUVWX"
+    private const val OBJ_SHIFTS: String = "ABCDEFGHJNOQRSVWX"
 
     private val COORD_NAMES: Array<String> = arrayOf("left", "top", "right", "bottom")
     private val OBJ_FLAGS: Array<String> =
@@ -95,7 +98,7 @@ internal object FlutterSemanticsBridge {
             if (enableTriggeredOut != null) enableTriggeredOut[0] = enabled
             return emptyList()
         }
-        // State array: [ox, oy, maxDepth, viewIdx, windowShown, visitedCount, nextSyntheticId, onlyVisible]
+        // State: [ox, oy, maxDepth, viewIdx, windowShown, visitedCount, nextSyntheticId, onlyVisible]
         val st =
             intArrayOf(
                 metrics[0],
@@ -123,7 +126,7 @@ internal object FlutterSemanticsBridge {
         text: String,
         bundleArg: Any? = null,
     ): Boolean =
-        try {
+        SafeCatcher.runIsolatedOrDefault(false) {
             var method: Method? = null
             for (m in bridge.javaClass.methods) {
                 val p = m.parameterTypes
@@ -138,17 +141,15 @@ internal object FlutterSemanticsBridge {
                 val args =
                     bundleArg
                         ?: Bundle().apply {
-                            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+                            putString(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
                         }
                 (method.invoke(bridge, virtualViewId, AccessibilityNodeInfo.ACTION_SET_TEXT, args) as? Boolean) == true
             }
-        } catch (_: Exception) {
-            false
         }
 
     private fun extractBridge(flutterView: Any): Any? {
         readField(flutterView, "accessibilityBridge")?.let { return it }
-        return try {
+        return SafeCatcher.runIsolatedOrNull {
             var cls: Class<*>? = flutterView.javaClass
             var found: Any? = null
             while (cls != null && cls != Any::class.java && found == null) {
@@ -160,8 +161,6 @@ internal object FlutterSemanticsBridge {
                 cls = cls.superclass
             }
             found
-        } catch (_: Exception) {
-            null
         }
     }
 
@@ -174,11 +173,9 @@ internal object FlutterSemanticsBridge {
             (if (engine != null) call0(engine, "getAccessibilityChannel") else null)
                 ?: readField(bridge, "accessibilityChannel")
                 ?: return false
-        return try {
+        return SafeCatcher.runIsolatedOrDefault(false) {
             ch.javaClass.getMethod("onAndroidAccessibilityEnabled").invoke(ch)
             true
-        } catch (_: Exception) {
-            false
         }
     }
 
@@ -214,7 +211,7 @@ internal object FlutterSemanticsBridge {
         val children = captureChildren(node, depth, st, seen, vRef, bRef, targets)
         val visible = !hidden && (bounds.isNonEmpty || st[4] == 0)
         val snap = buildSnapshot(rawId, node, flags, bounds, visible, children, st[3], onlyVisible) ?: return null
-        targets?.put(snap.identity.id, UiTargetEntry(bounds, vRef, bRef, rawId))
+        targets?.put(snap.id, UiTargetEntry(bounds, vRef, bRef, rawId))
         return snap
     }
 
@@ -249,8 +246,8 @@ internal object FlutterSemanticsBridge {
         onlyVisible: Boolean,
     ): UiNodeSnapshot? {
         val actions = (readField(node, "actions") as? Number)?.toInt() ?: 0
-        val state = buildState(flags, actions, visible)
-        val role = inferRole(flags, state.scrollable == true)
+        val scroll = (flags and F_SCROLL) != 0 || (actions and 60) != 0
+        val role = inferRole(flags, scroll)
         val tag = readStr(node, "identifier")
         val text = joinPair(readStr(node, "label"), readStr(node, "value"))
         val desc = joinPair(readStr(node, "hint"), readStr(node, "tooltip"))
@@ -261,37 +258,44 @@ internal object FlutterSemanticsBridge {
 
         val sb = StringBuilder("flutter_")
         if (viewIdx != 0) sb.append(viewIdx).append('_')
-        val id = sb.append(rawId).toString()
-        return UiNodeSnapshot(
-            identity = UiNodeIdentity(id, UiNodeSnapshot.FRAMEWORK_FLUTTER, NODE_CLASS, role, null, tag),
-            text = text,
-            contentDescription = desc,
-            bounds = bounds,
-            state = state,
-            children = children,
-        )
+        return createNode(sb.append(rawId).toString(), role, tag, text, desc, bounds, flags, actions, visible, children)
     }
 
-    private fun buildState(
+    @Suppress("LongParameterList")
+    private fun createNode(
+        id: String,
+        role: String?,
+        tag: String?,
+        text: String?,
+        desc: String?,
+        bounds: UiBounds,
         flags: Int,
         actions: Int,
         visible: Boolean,
-    ): UiNodeState {
+        children: List<UiNodeSnapshot>,
+    ): UiNodeSnapshot {
         val scroll = (flags and F_SCROLL) != 0 || (actions and 60) != 0
         val hasCheck = (flags and (F_HAS_CHECKED or F_HAS_TOGGLED)) != 0
         val checked = (flags and (F_CHECKED or F_TOGGLED)) != 0
-        val clickable = (actions and 3) != 0 || (flags and (F_BUTTON or F_LINK)) != 0
         val focusable = (flags and (F_FOCUSABLE or F_TEXT_FIELD)) != 0
-        val enabled = (flags and F_HAS_ENABLED) == 0 || (flags and F_ENABLED) != 0
-        return UiNodeState(
+        return UiNodeSnapshot(
+            id = id,
+            framework = UiNodeSnapshot.FRAMEWORK_FLUTTER,
+            className = NODE_CLASS,
+            role = role,
+            testTag = tag,
+            text = text,
+            contentDescription = desc,
+            bounds = bounds,
             visible = visible,
-            clickable = clickable,
-            enabled = enabled,
+            clickable = (actions and 3) != 0 || (flags and (F_BUTTON or F_LINK)) != 0,
+            enabled = (flags and F_HAS_ENABLED) == 0 || (flags and F_ENABLED) != 0,
             selected = (flags and F_SELECTED) != 0 || checked,
             focused = (flags and F_FOCUSED) != 0,
             checked = if (hasCheck || checked) checked else null,
             focusable = if (focusable) true else null,
             scrollable = if (scroll) true else null,
+            children = children,
         )
     }
 
@@ -360,7 +364,7 @@ internal object FlutterSemanticsBridge {
         target: Any,
         name: String,
     ): Any? =
-        try {
+        SafeCatcher.runIsolatedOrNull {
             var cls: Class<*>? = target.javaClass
             var f: Field? = null
             while (cls != null && cls != Any::class.java && f == null) {
@@ -371,17 +375,10 @@ internal object FlutterSemanticsBridge {
                 }
             }
             f?.apply { isAccessible = true }?.get(target)
-        } catch (_: Exception) {
-            null
         }
 
     private fun call0(
         target: Any,
         methodName: String,
-    ): Any? =
-        try {
-            target.javaClass.getMethod(methodName).invoke(target)
-        } catch (_: Exception) {
-            null
-        }
+    ): Any? = SafeCatcher.runIsolatedOrNull { target.javaClass.getMethod(methodName).invoke(target) }
 }

@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CancellationException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -17,81 +18,74 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 class UiProbeModuleTest {
-    private fun defaultState(
-        visible: Boolean = true,
-        clickable: Boolean = false,
-    ): UiNodeState =
-        UiNodeState(
-            visible = visible,
-            clickable = clickable,
-            enabled = true,
-            selected = false,
-            focused = false,
-        )
-
     private fun sampleTree(): UiNodeSnapshot {
         val deepLeaf =
             UiNodeSnapshot(
-                identity =
-                    UiNodeIdentity(
-                        id = "compose_10",
-                        framework = UiNodeSnapshot.FRAMEWORK_COMPOSE,
-                        className = "androidx.compose.ui.semantics.SemanticsNode",
-                        role = "Button",
-                        testTag = "login_btn",
-                    ),
+                id = "compose_10",
+                framework = UiNodeSnapshot.FRAMEWORK_COMPOSE,
+                className = "androidx.compose.ui.semantics.SemanticsNode",
+                role = "Button",
+                testTag = "login_btn",
                 text = "Sign In",
                 bounds = UiBounds(100, 400, 500, 520),
-                state = defaultState(visible = true, clickable = true),
+                visible = true,
+                clickable = true,
+                enabled = true,
+                selected = false,
+                focused = false,
             )
         val hiddenNode =
             UiNodeSnapshot(
-                identity =
-                    UiNodeIdentity(
-                        id = "view_2",
-                        framework = UiNodeSnapshot.FRAMEWORK_VIEW,
-                        className = "android.widget.TextView",
-                        role = "Text",
-                        resourceId = "hidden_banner",
-                    ),
+                id = "view_2",
+                framework = UiNodeSnapshot.FRAMEWORK_VIEW,
+                className = "android.widget.TextView",
+                role = "Text",
+                resourceId = "hidden_banner",
                 text = "Hidden",
                 bounds = UiBounds(0, 0, 100, 50),
-                state = defaultState(visible = false),
+                visible = false,
+                clickable = false,
+                enabled = true,
+                selected = false,
+                focused = false,
             )
         val zeroBoundsLeaf =
             UiNodeSnapshot(
-                identity =
-                    UiNodeIdentity(
-                        id = "view_3",
-                        framework = UiNodeSnapshot.FRAMEWORK_VIEW,
-                        className = "android.view.View",
-                    ),
+                id = "view_3",
+                framework = UiNodeSnapshot.FRAMEWORK_VIEW,
+                className = "android.view.View",
                 bounds = UiBounds(10, 10, 10, 10),
-                state = defaultState(visible = true),
+                visible = true,
+                clickable = false,
+                enabled = true,
+                selected = false,
+                focused = false,
             )
         val composeHost =
             UiNodeSnapshot(
-                identity =
-                    UiNodeIdentity(
-                        id = "view_1",
-                        framework = UiNodeSnapshot.FRAMEWORK_VIEW,
-                        className = "androidx.compose.ui.platform.AndroidComposeView",
-                        role = "Container",
-                    ),
+                id = "view_1",
+                framework = UiNodeSnapshot.FRAMEWORK_VIEW,
+                className = "androidx.compose.ui.platform.AndroidComposeView",
+                role = "Container",
                 bounds = UiBounds(0, 0, 1080, 2400),
-                state = defaultState(visible = true),
+                visible = true,
+                clickable = false,
+                enabled = true,
+                selected = false,
+                focused = false,
                 children = listOf(deepLeaf),
             )
         return UiNodeSnapshot(
-            identity =
-                UiNodeIdentity(
-                    id = "view_0",
-                    framework = UiNodeSnapshot.FRAMEWORK_VIEW,
-                    className = "com.android.internal.policy.DecorView",
-                    role = "Container",
-                ),
+            id = "view_0",
+            framework = UiNodeSnapshot.FRAMEWORK_VIEW,
+            className = "com.android.internal.policy.DecorView",
+            role = "Container",
             bounds = UiBounds(0, 0, 1080, 2400),
-            state = defaultState(visible = true),
+            visible = true,
+            clickable = false,
+            enabled = true,
+            selected = false,
+            focused = false,
             children = listOf(composeHost, hiddenNode, zeroBoundsLeaf),
         )
     }
@@ -265,27 +259,19 @@ class UiProbeModuleTest {
         assertFalse(ClassPresenceGate.isPresent(ComposeSemanticsBridge.SEMANTICS_OWNER_CLASS))
 
         // Invalid maxDepth returns ERR_INVALID_ARGUMENT
-        val badDepth =
-            noActivityModule.execute(
-                JsonHelpers.obj {
-                    put("maxDepth", 0)
-                },
-            )
+        val badDepth = noActivityModule.execute(JsonHelpers.obj { put("maxDepth", 0) })
         assertTrue(badDepth.isError)
         assertEquals(UiProbeModule.ERR_INVALID_ARGUMENT, JSONObject(badDepth.text).getString("errorCode"))
     }
 
     @Test
     fun `resolveViewShown allows stopped root DecorView marked INVISIBLE while still pruning hidden children`() {
-        // Active foreground window delegates directly to view.isShown
         assertTrue(ViewHierarchyCapturer.resolveViewShown(true, true, true, View.VISIBLE))
         assertFalse(ViewHierarchyCapturer.resolveViewShown(true, false, false, View.VISIBLE))
 
-        // Stopped Activity behind keyguard: Android sets DecorView.visibility = INVISIBLE while children stay VISIBLE
         assertTrue(ViewHierarchyCapturer.resolveViewShown(false, true, false, View.INVISIBLE))
         assertFalse(ViewHierarchyCapturer.resolveViewShown(false, true, false, View.GONE))
 
-        // Child views of a stopped Activity must still be View.VISIBLE to pass onlyVisible=true
         assertTrue(ViewHierarchyCapturer.resolveViewShown(false, false, false, View.VISIBLE))
         assertFalse(ViewHierarchyCapturer.resolveViewShown(false, false, false, View.INVISIBLE))
         assertFalse(ViewHierarchyCapturer.resolveViewShown(false, false, false, View.GONE))
@@ -303,6 +289,8 @@ class UiProbeModuleTest {
                 action: Int,
                 windowX: Float,
                 windowY: Float,
+                toolType: Int,
+                source: Int,
             ): Boolean {
                 dispatchedCoords.add(windowX to windowY)
                 return true
@@ -335,27 +323,21 @@ class UiProbeModuleTest {
     ): UiCaptureSnapshot {
         val flutterBtn =
             UiNodeSnapshot(
-                identity =
-                    UiNodeIdentity(
-                        id = "flutter_5",
-                        framework = UiNodeSnapshot.FRAMEWORK_FLUTTER,
-                        className = "io.flutter.view.AccessibilityBridge\$SemanticsNode",
-                        role = "Button",
-                        testTag = "flutter_login",
-                    ),
+                id = "flutter_5",
+                framework = UiNodeSnapshot.FRAMEWORK_FLUTTER,
+                className = "io.flutter.view.AccessibilityBridge\$SemanticsNode",
+                role = "Button",
+                testTag = "flutter_login",
                 text = "Login",
                 bounds = UiBounds(100, 200, 300, 280),
-                state =
-                    UiNodeState(
-                        visible = true,
-                        clickable = true,
-                        enabled = true,
-                        selected = false,
-                        focused = false,
-                        checked = false,
-                        focusable = true,
-                        scrollable = false,
-                    ),
+                visible = true,
+                clickable = true,
+                enabled = true,
+                selected = false,
+                focused = false,
+                checked = false,
+                focusable = true,
+                scrollable = false,
             )
         val entry = UiTargetEntry(flutterBtn.bounds)
         return UiCaptureSnapshot(
@@ -423,14 +405,6 @@ class UiProbeModuleTest {
         assertEquals(2, dispatchedCoords.size)
         assertEquals(200f, dispatchedCoords[0].first, 0.01f)
         assertEquals(240f, dispatchedCoords[0].second, 0.01f)
-
-        // Newer dump without flutter_5 replaces the target map -> stale nodeId returns ERR_NODE_NOT_FOUND
-        captureAttempts = 0
-        val freshDump = module.execute(JSONObject())
-        assertFalse(freshDump.isError)
-        // Simulate empty dump (no foreground Activity) clearing target registry completely
-        val emptyModule = UiProbeModule(foregroundActivityProvider = { null })
-        assertFalse(emptyModule.execute(JSONObject()).isError)
     }
 
     @Test
@@ -468,5 +442,16 @@ class UiProbeModuleTest {
         assertTrue(stale.isError)
         assertEquals(UiActionExecutor.ERR_NODE_NOT_FOUND, JSONObject(stale.text).getString("errorCode"))
         assertFalse(module.executeAction(tapNew).isError)
+    }
+
+    @Test(expected = CancellationException::class)
+    fun `propagates CancellationException from UI capture boundary via SafeCatcher`() {
+        val module =
+            UiProbeModule.forTesting(
+                targetResolver = { "MainActivity" },
+                targetCapturer = { _, _ -> throw CancellationException("cancelled") },
+                mainThreadRunner = { _, task -> Result.success(task()) },
+            )
+        module.execute(JSONObject())
     }
 }

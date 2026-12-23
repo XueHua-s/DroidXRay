@@ -33,9 +33,7 @@ import io.droidxray.internal.probes.sqlite.SqliteTableSchema
 import io.droidxray.internal.probes.ui.UiActionExecutor
 import io.droidxray.internal.probes.ui.UiBounds
 import io.droidxray.internal.probes.ui.UiCaptureSnapshot
-import io.droidxray.internal.probes.ui.UiNodeIdentity
 import io.droidxray.internal.probes.ui.UiNodeSnapshot
-import io.droidxray.internal.probes.ui.UiNodeState
 import io.droidxray.internal.probes.ui.UiProbeModule
 import io.droidxray.internal.probes.ui.UiTargetEntry
 import io.droidxray.internal.server.ConsoleAssetSource
@@ -430,26 +428,20 @@ class DroidXRayFullServerIntegrationTest {
                         roots =
                             listOf(
                                 UiNodeSnapshot(
-                                    identity =
-                                        UiNodeIdentity(
-                                            id = "compose_1",
-                                            framework = UiNodeSnapshot.FRAMEWORK_COMPOSE,
-                                            className = "SemanticsNode",
-                                            role = "Button",
-                                            resourceId = null,
-                                            testTag = "btn_login",
-                                        ),
+                                    id = "compose_1",
+                                    framework = UiNodeSnapshot.FRAMEWORK_COMPOSE,
+                                    className = "SemanticsNode",
+                                    role = "Button",
+                                    resourceId = null,
+                                    testTag = "btn_login",
                                     text = "Login & Load Profile",
                                     contentDescription = null,
                                     bounds = UiBounds(0, 0, 200, 80),
-                                    state =
-                                        UiNodeState(
-                                            visible = true,
-                                            clickable = true,
-                                            enabled = true,
-                                            selected = false,
-                                            focused = false,
-                                        ),
+                                    visible = true,
+                                    clickable = true,
+                                    enabled = true,
+                                    selected = false,
+                                    focused = false,
                                     children = emptyList(),
                                 ),
                             ),
@@ -469,6 +461,8 @@ class DroidXRayFullServerIntegrationTest {
                             action: Int,
                             windowX: Float,
                             windowY: Float,
+                            toolType: Int,
+                            source: Int,
                         ): Boolean = true
 
                         override fun dispatchKey(

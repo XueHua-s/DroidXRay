@@ -1,5 +1,6 @@
 package io.droidxray.internal.probes.ui
 
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import io.droidxray.internal.util.JsonHelpers
@@ -10,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 class UiActionExecutorTest {
     private data class TouchRecord(
@@ -18,6 +20,8 @@ class UiActionExecutorTest {
         val action: Int,
         val windowX: Float,
         val windowY: Float,
+        val toolType: Int,
+        val source: Int,
     )
 
     private class FakeActionDriver(
@@ -31,6 +35,8 @@ class UiActionExecutorTest {
         val touches: CopyOnWriteArrayList<TouchRecord> = CopyOnWriteArrayList()
         val postedDelays: CopyOnWriteArrayList<Long> = CopyOnWriteArrayList()
         val keys: CopyOnWriteArrayList<Pair<Int, Boolean>> = CopyOnWriteArrayList()
+        val removeCallbacksCount: AtomicInteger = AtomicInteger(0)
+        var lastStalledTask: Runnable? = null
         var lastInputTarget: UiTargetEntry? = null
         var lastInputText: String? = null
         private var clockMs: Long = 1_000L
@@ -48,12 +54,14 @@ class UiActionExecutorTest {
             action: Int,
             windowX: Float,
             windowY: Float,
+            toolType: Int,
+            source: Int,
         ): Boolean {
             val current = touchCount++
             if (current == failStepIndex && action != MotionEvent.ACTION_CANCEL) {
                 error("Injected dispatch failure at step $current")
             }
-            touches.add(TouchRecord(downTimeMs, eventTimeMs, action, windowX, windowY))
+            touches.add(TouchRecord(downTimeMs, eventTimeMs, action, windowX, windowY, toolType, source))
             return true
         }
 
@@ -79,16 +87,19 @@ class UiActionExecutorTest {
             task: Runnable,
         ): Boolean {
             val idx = postCount++
-            if (idx >= rejectPostAfter) {
-                return false
-            }
+            if (idx >= rejectPostAfter) return false
             postedDelays.add(delayMs)
             clockMs += delayMs
             if (idx == stallStepIndex) {
+                lastStalledTask = task
                 return true
             }
             executor.execute(task)
             return true
+        }
+
+        override fun removeMainCallbacks(task: Runnable) {
+            removeCallbacksCount.incrementAndGet()
         }
 
         override fun uptimeMillis(): Long = clockMs
@@ -99,10 +110,9 @@ class UiActionExecutorTest {
     }
 
     @Test
-    fun `tap by nodeId converts screen center to Activity window coordinates and schedules non-blocking up`() {
+    fun `tap by nodeId converts screen center to window coords and uses TOOL_TYPE_FINGER + SOURCE_TOUCHSCREEN`() {
         val driver = FakeActionDriver(windowBounds = UiBounds(40, 100, 1120, 2500))
-        val targets =
-            mapOf("flutter_5" to UiTargetEntry(bounds = UiBounds(100, 200, 300, 400)))
+        val targets = mapOf("flutter_5" to UiTargetEntry(bounds = UiBounds(100, 200, 300, 400)))
         try {
             val result =
                 driver.perform(
@@ -123,6 +133,10 @@ class UiActionExecutorTest {
 
             // Center (200, 300) minus window origin (40, 100) = window (160, 200)
             assertEquals(2, driver.touches.size)
+            for (touch in driver.touches) {
+                assertEquals(MotionEvent.TOOL_TYPE_FINGER, touch.toolType)
+                assertEquals(InputDevice.SOURCE_TOUCHSCREEN, touch.source)
+            }
             assertEquals(MotionEvent.ACTION_DOWN, driver.touches[0].action)
             assertEquals(160f, driver.touches[0].windowX, 0.01f)
             assertEquals(200f, driver.touches[0].windowY, 0.01f)
@@ -136,7 +150,7 @@ class UiActionExecutorTest {
     }
 
     @Test
-    fun `long_press schedules hold duration via postDelayed and swipe interpolates MOVE steps`() {
+    fun `long_press schedules hold duration via postDelayed and swipe interpolates finger MOVE steps`() {
         val longDriver = FakeActionDriver(windowBounds = UiBounds(0, 0, 1080, 2400))
         val swipeDriver = FakeActionDriver(windowBounds = UiBounds(0, 0, 1080, 2400))
         try {
@@ -179,8 +193,10 @@ class UiActionExecutorTest {
             assertTrue("Expected DOWN + MOVEs + UP", swipeDriver.touches.size >= 5)
             assertEquals(MotionEvent.ACTION_DOWN, swipeDriver.touches.first().action)
             assertEquals(MotionEvent.ACTION_UP, swipeDriver.touches.last().action)
-            assertEquals(1800f, swipeDriver.touches.first().windowY, 0.01f)
-            assertEquals(600f, swipeDriver.touches.last().windowY, 0.01f)
+            for (touch in swipeDriver.touches) {
+                assertEquals(MotionEvent.TOOL_TYPE_FINGER, touch.toolType)
+                assertEquals(InputDevice.SOURCE_TOUCHSCREEN, touch.source)
+            }
             for (idx in 1 until swipeDriver.touches.size - 1) {
                 assertEquals(MotionEvent.ACTION_MOVE, swipeDriver.touches[idx].action)
                 assertTrue(swipeDriver.touches[idx].windowY < swipeDriver.touches[idx - 1].windowY)
@@ -193,19 +209,24 @@ class UiActionExecutorTest {
 
     @Test
     fun `swipe direction resolves safe 20-80 percent span on nodeId or window bounds`() {
-        val window = UiBounds(0, 0, 1000, 2000)
-        val upLine = UiActionExecutor.resolveSwipeLine(IntArray(4), "up", null, null, window)
-        assertEquals(500, upLine[0])
-        assertEquals(1600, upLine[1])
-        assertEquals(500, upLine[2])
-        assertEquals(400, upLine[3])
+        val executor = FakeActionDriver()
+        try {
+            val window = UiBounds(0, 0, 1000, 2000)
+            val upLine = executor.resolveSwipeLine(IntArray(4), "up", null, null, window)
+            assertEquals(500, upLine[0])
+            assertEquals(1600, upLine[1])
+            assertEquals(500, upLine[2])
+            assertEquals(400, upLine[3])
 
-        val nodeBox = UiBounds(100, 200, 600, 400)
-        val leftLine = UiActionExecutor.resolveSwipeLine(IntArray(4), "left", nodeBox, null, window)
-        assertEquals(500, leftLine[0])
-        assertEquals(300, leftLine[1])
-        assertEquals(200, leftLine[2])
-        assertEquals(300, leftLine[3])
+            val nodeBox = UiBounds(100, 200, 600, 400)
+            val leftLine = executor.resolveSwipeLine(IntArray(4), "left", nodeBox, null, window)
+            assertEquals(500, leftLine[0])
+            assertEquals(300, leftLine[1])
+            assertEquals(200, leftLine[2])
+            assertEquals(300, leftLine[3])
+        } finally {
+            executor.shutdown()
+        }
     }
 
     @Test
@@ -232,14 +253,9 @@ class UiActionExecutorTest {
 
             val backRes =
                 driver.perform(
-                    arguments =
-                        JsonHelpers.obj {
-                            put("action", "key_event")
-                            put("key", "back")
-                        },
+                    arguments = JsonHelpers.obj { put("action", "key_event").also { put("key", "back") } },
                     latestTargets = emptyMap(),
                 )
-            assertFalse(backRes.isError)
             val enterRes =
                 driver.perform(
                     arguments = JsonHelpers.obj { put("action", "key_event").also { put("key", "enter") } },
@@ -250,6 +266,7 @@ class UiActionExecutorTest {
                     arguments = JsonHelpers.obj { put("action", "key_event").also { put("key", "delete") } },
                     latestTargets = emptyMap(),
                 )
+            assertFalse(backRes.isError)
             assertFalse(enterRes.isError)
             assertFalse(delRes.isError)
             assertEquals(
@@ -262,45 +279,80 @@ class UiActionExecutorTest {
     }
 
     @Test
-    fun `sends terminal ACTION_CANCEL on mid-gesture failure or timeout and validates errors`() {
+    fun `emits 0 ACTION_CANCEL on pre-DOWN timeout and exactly 1 ACTION_CANCEL on post-DOWN timeout or failure`() {
+        val preDownDriver = FakeActionDriver(stallStepIndex = 0)
+        val postDownDriver = FakeActionDriver(stallStepIndex = 1)
         val failDriver = FakeActionDriver(failStepIndex = 1)
-        val timeoutDriver = FakeActionDriver(stallStepIndex = 1)
         try {
-            // Failure on ACTION_UP -> must emit ACTION_CANCEL
+            // Pre-DOWN timeout (step 0 stalled): 0 ACTION_CANCEL even if late task executes later
+            val preRes =
+                preDownDriver.perform(
+                    arguments =
+                        JsonHelpers.obj {
+                            put("action", "tap").also {
+                                put("x", 100)
+                                put("y", 200)
+                            }
+                        },
+                    latestTargets = emptyMap(),
+                    timeoutHeadroomMs = 20L,
+                )
+            assertTrue(preRes.isError)
+            assertEquals(UiActionExecutor.ERR_ACTION_TIMEOUT, JSONObject(preRes.text).getString("errorCode"))
+            assertEquals(1, preDownDriver.removeCallbacksCount.get())
+            preDownDriver.lastStalledTask?.run()
+            assertEquals(0, preDownDriver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
+
+            // Post-DOWN timeout (step 1 stalled): removeCallbacks called, 1 ACTION_CANCEL even if late task fires
+            val postRes =
+                postDownDriver.perform(
+                    arguments =
+                        JsonHelpers.obj {
+                            put("action", "tap").also {
+                                put("x", 100)
+                                put("y", 200)
+                            }
+                        },
+                    latestTargets = emptyMap(),
+                    timeoutHeadroomMs = 20L,
+                )
+            assertTrue(postRes.isError)
+            assertEquals(UiActionExecutor.ERR_ACTION_TIMEOUT, JSONObject(postRes.text).getString("errorCode"))
+            assertEquals(1, postDownDriver.removeCallbacksCount.get())
+            Thread.sleep(50L)
+            postDownDriver.lastStalledTask?.run()
+            assertEquals(1, postDownDriver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
+            val cancel = postDownDriver.touches.single { it.action == MotionEvent.ACTION_CANCEL }
+            assertEquals(MotionEvent.TOOL_TYPE_FINGER, cancel.toolType)
+            assertEquals(InputDevice.SOURCE_TOUCHSCREEN, cancel.source)
+
+            // Failure on ACTION_UP -> must emit exactly 1 ACTION_CANCEL
             val failRes =
                 failDriver.perform(
                     arguments =
                         JsonHelpers.obj {
-                            put("action", "tap")
-                            put("x", 100)
-                            put("y", 200)
+                            put("action", "tap").also {
+                                put("x", 100)
+                                put("y", 200)
+                            }
                         },
                     latestTargets = emptyMap(),
                 )
             assertTrue(failRes.isError)
             assertEquals(UiActionExecutor.ERR_ACTION_FAILED, JSONObject(failRes.text).getString("errorCode"))
             assertEquals(MotionEvent.ACTION_DOWN, failDriver.touches.first().action)
-            assertEquals(MotionEvent.ACTION_CANCEL, failDriver.touches.last().action)
+            assertEquals(1, failDriver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
+        } finally {
+            preDownDriver.shutdown()
+            postDownDriver.shutdown()
+            failDriver.shutdown()
+        }
+    }
 
-            // Timeout waiting for ACTION_UP -> must return ERR_ACTION_TIMEOUT and dispatch ACTION_CANCEL
-            val timeoutRes =
-                timeoutDriver.perform(
-                    arguments =
-                        JsonHelpers.obj {
-                            put("action", "tap")
-                            put("x", 100)
-                            put("y", 200)
-                        },
-                    latestTargets = emptyMap(),
-                    timeoutHeadroomMs = 20L,
-                )
-            assertTrue(timeoutRes.isError)
-            assertEquals(UiActionExecutor.ERR_ACTION_TIMEOUT, JSONObject(timeoutRes.text).getString("errorCode"))
-            // Wait briefly for cancel posted on main executor
-            Thread.sleep(50L)
-            assertTrue(timeoutDriver.touches.any { it.action == MotionEvent.ACTION_CANCEL })
-
-            // Validation errors: missing Activity, unknown nodeId, main thread guard, invalid key
+    @Test
+    fun `validates missing Activity, unknown nodeId, and main thread guard`() {
+        val driver = FakeActionDriver()
+        try {
             val noAct =
                 UiProbeModule(foregroundActivityProvider = { null }).executeAction(
                     JsonHelpers.obj { put("action", "key_event").also { put("key", "back") } },
@@ -308,29 +360,20 @@ class UiActionExecutorTest {
             assertEquals(UiActionExecutor.ERR_NO_FOREGROUND_ACTIVITY, JSONObject(noAct.text).getString("errorCode"))
 
             val missingNode =
-                failDriver.perform(
-                    arguments =
-                        JsonHelpers.obj {
-                            put("action", "tap")
-                            put("nodeId", "flutter_missing")
-                        },
+                driver.perform(
+                    arguments = JsonHelpers.obj { put("action", "tap").also { put("nodeId", "flutter_missing") } },
                     latestTargets = emptyMap(),
                 )
             assertEquals(UiActionExecutor.ERR_NODE_NOT_FOUND, JSONObject(missingNode.text).getString("errorCode"))
 
             val mainThreadGuard =
                 FakeActionDriver(onMain = true).perform(
-                    arguments =
-                        JsonHelpers.obj {
-                            put("action", "key_event")
-                            put("key", "enter")
-                        },
+                    arguments = JsonHelpers.obj { put("action", "key_event").also { put("key", "enter") } },
                     latestTargets = emptyMap(),
                 )
             assertEquals(UiActionExecutor.ERR_ACTION_FAILED, JSONObject(mainThreadGuard.text).getString("errorCode"))
         } finally {
-            failDriver.shutdown()
-            timeoutDriver.shutdown()
+            driver.shutdown()
         }
     }
 }

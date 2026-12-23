@@ -109,12 +109,7 @@ internal class UiProbeModule private constructor(
         initial: UiCaptureSnapshot,
         captureStartNs: Long,
     ): UiCaptureSnapshot {
-        val onMain =
-            try {
-                Looper.myLooper() === Looper.getMainLooper()
-            } catch (_: Exception) {
-                false
-            }
+        val onMain = SafeCatcher.runIsolatedOrDefault(false) { Looper.myLooper() === Looper.getMainLooper() }
         if (onMain) return initial
         var current = initial
         var attempts = 0
@@ -147,19 +142,18 @@ internal class UiProbeModule private constructor(
         options: UiCaptureOptions,
         timeoutMs: Long,
     ): Result<UiCaptureSnapshot> =
-        try {
-            val runner = mainThreadRunner
-            if (runner != null) {
-                runner(timeoutMs) {
-                    targetCapturer?.invoke(target, options)
-                        ?: ViewHierarchyCapturer.capture(target as Activity, options)
+        SafeCatcher
+            .runIsolated {
+                val runner = mainThreadRunner
+                if (runner != null) {
+                    runner(timeoutMs) {
+                        targetCapturer?.invoke(target, options)
+                            ?: ViewHierarchyCapturer.capture(target as Activity, options)
+                    }
+                } else {
+                    runOnAndroidMainThread(target as Activity, options, timeoutMs)
                 }
-            } else {
-                runOnAndroidMainThread(target as Activity, options, timeoutMs)
-            }
-        } catch (err: Exception) {
-            Result.failure(err)
-        }
+            }.getOrElse { err -> Result.failure(err) }
 
     private fun runOnAndroidMainThread(
         activity: Activity,

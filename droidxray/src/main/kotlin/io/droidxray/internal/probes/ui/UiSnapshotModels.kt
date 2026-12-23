@@ -39,26 +39,6 @@ internal class UiBounds(
         get() = (top + bottom) / 2
 }
 
-internal class UiNodeIdentity(
-    val id: String,
-    val framework: String,
-    val className: String,
-    val role: String? = null,
-    val resourceId: String? = null,
-    val testTag: String? = null,
-)
-
-internal class UiNodeState(
-    val visible: Boolean,
-    val clickable: Boolean,
-    val enabled: Boolean,
-    val selected: Boolean,
-    val focused: Boolean,
-    val checked: Boolean? = null,
-    val focusable: Boolean? = null,
-    val scrollable: Boolean? = null,
-)
-
 /**
  * Leak-free target reference captured alongside a UI snapshot so `ui_perform_action` can resolve
  * `nodeId` targets without retaining strong references to Activities, Views, or Flutter bridges.
@@ -73,12 +53,25 @@ internal class UiTargetEntry(
 /**
  * Lightweight immutable node captured on the main thread with zero `org.json` allocation.
  */
+@Suppress("LongParameterList")
 internal class UiNodeSnapshot(
-    val identity: UiNodeIdentity,
+    val id: String,
+    val framework: String,
+    val className: String,
+    val role: String? = null,
+    val resourceId: String? = null,
+    val testTag: String? = null,
     val text: String? = null,
     val contentDescription: String? = null,
     val bounds: UiBounds,
-    val state: UiNodeState,
+    val visible: Boolean,
+    val clickable: Boolean,
+    val enabled: Boolean,
+    val selected: Boolean,
+    val focused: Boolean,
+    val checked: Boolean? = null,
+    val focusable: Boolean? = null,
+    val scrollable: Boolean? = null,
     val children: List<UiNodeSnapshot> = emptyList(),
 ) {
     companion object {
@@ -124,23 +117,23 @@ internal class UiCaptureSnapshot(
                 .put(node.bounds.right)
                 .put(node.bounds.bottom)
         return JSONObject()
-            .put("id", node.identity.id)
-            .put("framework", node.identity.framework)
-            .put("className", node.identity.className)
-            .putOpt("role", node.identity.role)
-            .putOpt("resourceId", node.identity.resourceId)
-            .putOpt("testTag", node.identity.testTag)
+            .put("id", node.id)
+            .put("framework", node.framework)
+            .put("className", node.className)
+            .putOpt("role", node.role)
+            .putOpt("resourceId", node.resourceId)
+            .putOpt("testTag", node.testTag)
             .putOpt("text", node.text)
             .putOpt("contentDescription", node.contentDescription)
             .put("bounds", boundsArray)
-            .put("visible", node.state.visible)
-            .put("clickable", node.state.clickable)
-            .put("enabled", node.state.enabled)
-            .put("selected", node.state.selected)
-            .put("focused", node.state.focused)
-            .putOpt("checked", node.state.checked)
-            .putOpt("focusable", node.state.focusable)
-            .putOpt("scrollable", node.state.scrollable)
+            .put("visible", node.visible)
+            .put("clickable", node.clickable)
+            .put("enabled", node.enabled)
+            .put("selected", node.selected)
+            .put("focused", node.focused)
+            .putOpt("checked", node.checked)
+            .putOpt("focusable", node.focusable)
+            .putOpt("scrollable", node.scrollable)
             .put("children", childrenArray)
     }
 
@@ -164,9 +157,7 @@ internal class UiCaptureSnapshot(
 internal object UiSnapshotTreeOps {
     internal fun countNodes(roots: List<UiNodeSnapshot>): Int {
         var total = 0
-        for (root in roots) {
-            total += countSubtree(root)
-        }
+        for (root in roots) total += countSubtree(root)
         return total
     }
 
@@ -176,10 +167,7 @@ internal object UiSnapshotTreeOps {
     ): List<UiNodeSnapshot> {
         val result = ArrayList<UiNodeSnapshot>(roots.size)
         for (root in roots) {
-            val filtered = filterNode(root, currentDepth = 1, options = options)
-            if (filtered != null) {
-                result.add(filtered)
-            }
+            filterNode(root, currentDepth = 1, options = options)?.let(result::add)
         }
         return result
     }
@@ -189,40 +177,43 @@ internal object UiSnapshotTreeOps {
         currentDepth: Int,
         options: UiCaptureOptions,
     ): UiNodeSnapshot? {
-        if (options.onlyVisible && !node.state.visible) {
-            return null
-        }
+        if (options.onlyVisible && !node.visible) return null
         val filteredChildren =
             if (currentDepth >= options.maxDepth || node.children.isEmpty()) {
                 emptyList()
             } else {
                 val list = ArrayList<UiNodeSnapshot>(node.children.size)
                 for (child in node.children) {
-                    val kept = filterNode(child, currentDepth + 1, options)
-                    if (kept != null) {
-                        list.add(kept)
-                    }
+                    filterNode(child, currentDepth + 1, options)?.let(list::add)
                 }
                 list
             }
-        if (options.onlyVisible && !node.bounds.isNonEmpty && filteredChildren.isEmpty()) {
-            return null
-        }
+        if (options.onlyVisible && !node.bounds.isNonEmpty && filteredChildren.isEmpty()) return null
         return UiNodeSnapshot(
-            identity = node.identity,
+            id = node.id,
+            framework = node.framework,
+            className = node.className,
+            role = node.role,
+            resourceId = node.resourceId,
+            testTag = node.testTag,
             text = node.text,
             contentDescription = node.contentDescription,
             bounds = node.bounds,
-            state = node.state,
+            visible = node.visible,
+            clickable = node.clickable,
+            enabled = node.enabled,
+            selected = node.selected,
+            focused = node.focused,
+            checked = node.checked,
+            focusable = node.focusable,
+            scrollable = node.scrollable,
             children = filteredChildren,
         )
     }
 
     private fun countSubtree(node: UiNodeSnapshot): Int {
         var count = 1
-        for (child in node.children) {
-            count += countSubtree(child)
-        }
+        for (child in node.children) count += countSubtree(child)
         return count
     }
 }
