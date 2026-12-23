@@ -18,6 +18,11 @@ on:
         required: false
         default: true
         type: boolean
+      skip_maven_central:
+        description: "Explicitly opt out of Maven Central publishing on a non-dry-run manual dispatch (ignored when dry_run=true)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -37,6 +42,7 @@ jobs:
       should_run: ${{ steps.detect.outputs.should_run }}
       should_publish: ${{ steps.detect.outputs.should_publish }}
       create_tag: ${{ steps.detect.outputs.create_tag }}
+      skip_maven_central: ${{ steps.detect.outputs.skip_maven_central }}
       version: ${{ steps.detect.outputs.version }}
       tag: ${{ steps.detect.outputs.tag }}
       dist_tag: ${{ steps.detect.outputs.dist_tag }}
@@ -57,6 +63,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
           DRY_RUN_EVENT_INPUT: ${{ github.event.inputs.dry_run }}
+          SKIP_MAVEN_INPUT: ${{ inputs.skip_maven_central }}
+          SKIP_MAVEN_EVENT_INPUT: ${{ github.event.inputs.skip_maven_central }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -92,6 +100,7 @@ jobs:
           SHOULD_RUN="false"
           SHOULD_PUBLISH="false"
           CREATE_TAG="false"
+          SKIP_MAVEN_CENTRAL="false"
 
           if [ "$EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
             if [ "$IS_CANONICAL" != "true" ]; then
@@ -178,10 +187,13 @@ jobs:
                     CREATE_TAG="true"
                   fi
                 fi
+                if [ "${SKIP_MAVEN_INPUT:-false}" = "true" ] && [ "${SKIP_MAVEN_EVENT_INPUT:-false}" = "true" ]; then
+                  SKIP_MAVEN_CENTRAL="true"
+                fi
                 SHOULD_PUBLISH="true"
                 {
                   echo "### Manual Release Dispatch (\`${TAG}\`)"
-                  echo "Running verification & publishing (\`dry_run=false\`, \`create_tag=${CREATE_TAG}\`)."
+                  echo "Running verification & publishing (\`dry_run=false\`, \`create_tag=${CREATE_TAG}\`, \`skip_maven_central=${SKIP_MAVEN_CENTRAL}\`)."
                 } >> "$GITHUB_STEP_SUMMARY"
               fi
             fi
@@ -190,9 +202,93 @@ jobs:
           echo "should_run=$SHOULD_RUN" >> "$GITHUB_OUTPUT"
           echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
           echo "create_tag=$CREATE_TAG" >> "$GITHUB_OUTPUT"
+          echo "skip_maven_central=$SKIP_MAVEN_CENTRAL" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "dist_tag=$DIST_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Preflight Maven Central publish configuration
+        id: maven-preflight
+        if: steps.detect.outputs.should_run == 'true'
+        env:
+          SHOULD_PUBLISH: ${{ steps.detect.outputs.should_publish }}
+          SKIP_MAVEN_CENTRAL: ${{ steps.detect.outputs.skip_maven_central }}
+          RELEASE_TAG: ${{ steps.detect.outputs.tag }}
+          CANONICAL_REPO: ${{ vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay' }}
+          IS_FORK: ${{ github.event.repository.fork }}
+          ENABLE_MAVEN_CENTRAL_PUBLISH: ${{ vars.ENABLE_MAVEN_CENTRAL_PUBLISH }}
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
+          MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [ "${SHOULD_PUBLISH:-false}" != "true" ]; then
+            if [ "${IS_FORK:-false}" != "true" ] && [ "$GITHUB_REPOSITORY" = "$CANONICAL_REPO" ]; then
+              DRY_MISSING=()
+              if [ "${ENABLE_MAVEN_CENTRAL_PUBLISH:-}" != "true" ]; then
+                DRY_MISSING+=("var:ENABLE_MAVEN_CENTRAL_PUBLISH=true")
+              fi
+              if [ -z "${CENTRAL_USERNAME:-}" ]; then
+                DRY_MISSING+=("secret:CENTRAL_USERNAME")
+              fi
+              if [ -z "${CENTRAL_TOKEN:-}" ]; then
+                DRY_MISSING+=("secret:CENTRAL_TOKEN")
+              fi
+              if [ -z "${MAVEN_GPG_PRIVATE_KEY:-}" ]; then
+                DRY_MISSING+=("secret:MAVEN_GPG_PRIVATE_KEY")
+              fi
+              if [ "${#DRY_MISSING[@]}" -gt 0 ]; then
+                echo "::warning::Dry-run preflight note: non-dry-run releases for ${RELEASE_TAG} will fail fast until Maven Central config is set (${DRY_MISSING[*]})."
+              fi
+            fi
+            exit 0
+          fi
+
+          if [ "${SKIP_MAVEN_CENTRAL:-false}" = "true" ]; then
+            echo "::warning::Maven Central publishing was explicitly skipped via workflow_dispatch input skip_maven_central=true for ${RELEASE_TAG}."
+            {
+              echo "### Maven Central Preflight (\`${RELEASE_TAG}\`)"
+              echo "> **Warning**: \`skip_maven_central=true\` was explicitly set on this manual dispatch. \`publish-maven-central\` will be skipped while GitHub Release / npm / MCP Registry proceed."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          MISSING=()
+          if [ "${ENABLE_MAVEN_CENTRAL_PUBLISH:-}" != "true" ]; then
+            MISSING+=("Repository variable ENABLE_MAVEN_CENTRAL_PUBLISH must be set to 'true' (current: '${ENABLE_MAVEN_CENTRAL_PUBLISH:-<unset>}')")
+          fi
+          if [ -z "${CENTRAL_USERNAME:-}" ]; then
+            MISSING+=("Repository secret CENTRAL_USERNAME is unset")
+          fi
+          if [ -z "${CENTRAL_TOKEN:-}" ]; then
+            MISSING+=("Repository secret CENTRAL_TOKEN is unset")
+          fi
+          if [ -z "${MAVEN_GPG_PRIVATE_KEY:-}" ]; then
+            MISSING+=("Repository secret MAVEN_GPG_PRIVATE_KEY is unset (PGP signing is required for Maven Central)")
+          fi
+
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            {
+              echo "### Maven Central Preflight Failed (\`${RELEASE_TAG}\`)"
+              echo "Aborting release **before** creating any Git tag or publishing to GitHub Release, npm, or the Official MCP Registry:"
+              for item in "${MISSING[@]}"; do
+                echo "- ${item}"
+              done
+              echo ""
+              echo "Configure \`ENABLE_MAVEN_CENTRAL_PUBLISH=true\` (Repository Variable) plus \`CENTRAL_USERNAME\`, \`CENTRAL_TOKEN\`, and \`MAVEN_GPG_PRIVATE_KEY\` (Repository Secrets) under **Settings → Secrets and variables → Actions** (see \`docs/releasing.md\`)."
+              echo "For an intentional GitHub/npm-only release without Maven Central, run a manual \`workflow_dispatch\` with \`dry_run=false\` and \`skip_maven_central=true\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            echo "ERROR: Maven Central publish preflight failed for ${RELEASE_TAG}; aborting before tag creation or any registry publish:" >&2
+            for item in "${MISSING[@]}"; do
+              echo "  - ${item}" >&2
+            done
+            echo "Configure repository variable ENABLE_MAVEN_CENTRAL_PUBLISH=true and repository secrets CENTRAL_USERNAME, CENTRAL_TOKEN, and MAVEN_GPG_PRIVATE_KEY (see docs/releasing.md), or explicitly pass skip_maven_central=true via workflow_dispatch." >&2
+            exit 1
+          fi
+
+          echo "Maven Central publish preflight passed for ${RELEASE_TAG} (ENABLE_MAVEN_CENTRAL_PUBLISH=true, CENTRAL_USERNAME, CENTRAL_TOKEN, and MAVEN_GPG_PRIVATE_KEY configured)."
 
   verify-and-build:
     name: Verify Gates & Package Release Artifacts
@@ -229,6 +325,7 @@ jobs:
           CANONICAL_REPO: ${{ vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay' }}
           IS_FORK: ${{ github.event.repository.fork }}
           DETECTED_SHOULD_PUBLISH: ${{ needs.detect-release.outputs.should_publish }}
+          SKIP_MAVEN_CENTRAL: ${{ needs.detect-release.outputs.skip_maven_central }}
           ENABLE_NPM_PUBLISH_VAR: ${{ vars.ENABLE_NPM_PUBLISH }}
           REQUIRE_MAVEN_SIGNING_VAR: ${{ vars.REQUIRE_MAVEN_SIGNING }}
           NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
@@ -256,11 +353,15 @@ jobs:
           fi
 
           if [ "$SHOULD_PUBLISH" = "true" ] && [ "$MAVEN_SIGNED" != "true" ]; then
+            if [ "${SKIP_MAVEN_CENTRAL:-false}" != "true" ]; then
+              echo "MAVEN_GPG_PRIVATE_KEY is required when Maven Central publishing is active (even if REQUIRE_MAVEN_SIGNING=false). Configure MAVEN_GPG_PRIVATE_KEY + MAVEN_GPG_PASSPHRASE secrets (see docs/releasing.md) or pass skip_maven_central=true with REQUIRE_MAVEN_SIGNING=false for an unsigned preview." >&2
+              exit 1
+            fi
             if [ "${REQUIRE_MAVEN_SIGNING_VAR:-true}" != "false" ]; then
               echo "MAVEN_GPG_PRIVATE_KEY is required on non-dry-run releases so immutable GitHub/npm releases never ship an unsigned Maven Central bundle. Configure MAVEN_GPG_PRIVATE_KEY + MAVEN_GPG_PASSPHRASE secrets (see docs/releasing.md) or set repository variable REQUIRE_MAVEN_SIGNING=false to explicitly allow an unsigned bundle." >&2
               exit 1
             fi
-            echo "::warning::REQUIRE_MAVEN_SIGNING=false and MAVEN_GPG_PRIVATE_KEY is unset: maven-central-staging-<ver>.zip will NOT contain PGP .asc signatures and cannot be uploaded to Sonatype Central Portal."
+            echo "::warning::skip_maven_central=true with REQUIRE_MAVEN_SIGNING=false and MAVEN_GPG_PRIVATE_KEY unset: maven-central-staging-<ver>.zip will NOT contain PGP .asc signatures and cannot be uploaded to Sonatype Central Portal."
           elif [ "$MAVEN_SIGNED" != "true" ]; then
             echo "::warning::Dry-run without MAVEN_GPG_PRIVATE_KEY (maven_signed=false): staging bundle omits PGP .asc signatures."
           fi
@@ -598,8 +699,86 @@ jobs:
     permissions:
       actions: read
       contents: write
+    outputs:
+      existing_published_release: ${{ steps.release-state.outputs.existing_published_release }}
     steps:
+      - name: Inspect existing GitHub Release state
+        id: release-state
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.verify-and-build.outputs.version }}
+          RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
+          NPM_TARBALL: ${{ needs.verify-and-build.outputs.npm_tarball }}
+        run: |
+          set -euo pipefail
+
+          RELEASE_JSON="$RUNNER_TEMP/existing-release.json"
+          RELEASE_ERR="$RUNNER_TEMP/existing-release.err"
+          trap 'rm -f "$RELEASE_JSON" "$RELEASE_ERR"' EXIT
+
+          if gh release view "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json isDraft,isPrerelease,url,assets \
+            >"$RELEASE_JSON" 2>"$RELEASE_ERR"; then
+            IS_DRAFT="$(jq -r '.isDraft // false' "$RELEASE_JSON")"
+            RELEASE_URL="$(jq -r '.url // empty' "$RELEASE_JSON")"
+
+            if [ "$IS_DRAFT" = "true" ]; then
+              echo "Found existing draft GitHub Release for ${RELEASE_TAG}; will upload verified assets and publish it."
+              echo "state=draft" >> "$GITHUB_OUTPUT"
+              echo "existing_published_release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            EXPECTED_ASSETS=(
+              "droidxray-$RELEASE_VERSION.aar"
+              "droidxray-$RELEASE_VERSION.pom"
+              "droidxray-noop-$RELEASE_VERSION.aar"
+              "droidxray-noop-$RELEASE_VERSION.pom"
+              "maven-central-staging-$RELEASE_VERSION.zip"
+              "droidxray-bridge.mjs"
+              "$NPM_TARBALL"
+              "SHA256SUMS.txt"
+            )
+
+            MISSING_ASSETS=()
+            for asset_name in "${EXPECTED_ASSETS[@]}"; do
+              if ! jq -e --arg name "$asset_name" '
+                any(.assets[]?; .name == $name and (.size // 0) > 0 and (.state // "uploaded") == "uploaded")
+              ' "$RELEASE_JSON" >/dev/null; then
+                MISSING_ASSETS+=("$asset_name")
+              fi
+            done
+
+            if [ "${#MISSING_ASSETS[@]}" -gt 0 ]; then
+              echo "ERROR: GitHub Release ${RELEASE_TAG} is already published (non-draft) at ${RELEASE_URL:-<unknown>}, but is missing expected asset(s): ${MISSING_ASSETS[*]}." >&2
+              echo "Refusing to --clobber or mix newly rebuilt assets with an existing published release's SHA256SUMS.txt. Inspect the release manually or fix forward with a new patch version." >&2
+              exit 1
+            fi
+
+            echo "GitHub Release ${RELEASE_TAG} is already published (non-draft) with all ${#EXPECTED_ASSETS[@]} expected assets; preserving existing release notes, assets, and SHA256SUMS.txt without --clobber."
+            {
+              echo "### GitHub Release Preserved (\`${RELEASE_TAG}\`)"
+              echo "- Status: **Already Published (Non-Draft — Untouched)**"
+              echo "- URL: ${RELEASE_URL}"
+              echo "- Action: Skipped \`gh release edit\` and \`gh release upload --clobber\` so existing immutable assets and \`SHA256SUMS.txt\` remain intact."
+              echo "- Recovery: Downstream registry publishers (\`publish-maven-central\`, \`publish-npm\`) will reuse the verified assets already published on this release."
+            } >> "$GITHUB_STEP_SUMMARY"
+
+            echo "state=published" >> "$GITHUB_OUTPUT"
+            echo "existing_published_release=true" >> "$GITHUB_OUTPUT"
+          elif grep -qi "release not found" "$RELEASE_ERR"; then
+            echo "No existing GitHub Release found for ${RELEASE_TAG}; proceeding to create it."
+            echo "state=missing" >> "$GITHUB_OUTPUT"
+            echo "existing_published_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Failed to inspect GitHub Release ${RELEASE_TAG}:" >&2
+            cat "$RELEASE_ERR" >&2
+            exit 1
+          fi
+
       - name: Checkout CHANGELOG.md
+        if: steps.release-state.outputs.existing_published_release != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -608,6 +787,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Download verified release assets
+        if: steps.release-state.outputs.existing_published_release != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.verify-and-build.outputs.artifact_id }}
@@ -615,6 +795,7 @@ jobs:
           path: ${{ runner.temp }}/release-assets
 
       - name: Verify asset checksums & extract release notes from CHANGELOG.md
+        if: steps.release-state.outputs.existing_published_release != 'true'
         env:
           RELEASE_VERSION: ${{ needs.verify-and-build.outputs.version }}
           RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
@@ -667,8 +848,10 @@ jobs:
           PY
 
       - name: Publish GitHub Release via gh CLI
+        if: steps.release-state.outputs.existing_published_release != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_STATE: ${{ steps.release-state.outputs.state }}
           RELEASE_VERSION: ${{ needs.verify-and-build.outputs.version }}
           RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
           CREATE_TAG: ${{ needs.detect-release.outputs.create_tag }}
@@ -693,22 +876,27 @@ jobs:
             fi
           done
 
-          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            EDIT_FLAGS=()
+          if [ "$RELEASE_STATE" = "draft" ]; then
+            EDIT_FLAGS=(--draft=false)
+            if [ "$CREATE_TAG" = "true" ]; then
+              EDIT_FLAGS+=(--target "$GITHUB_SHA")
+            else
+              EDIT_FLAGS+=(--verify-tag)
+            fi
             if [[ "$RELEASE_VERSION" == *-* ]]; then
               EDIT_FLAGS+=(--prerelease)
             else
               EDIT_FLAGS+=(--prerelease=false)
             fi
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
             gh release edit "$RELEASE_TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --title "DroidXRay $RELEASE_TAG" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
               "${EDIT_FLAGS[@]}"
-            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" \
-              --repo "$GITHUB_REPOSITORY" \
-              --clobber
-          else
+          elif [ "$RELEASE_STATE" = "missing" ]; then
             CREATE_FLAGS=()
             if [ "$CREATE_TAG" = "true" ]; then
               CREATE_FLAGS+=(--target "$GITHUB_SHA")
@@ -723,6 +911,9 @@ jobs:
               --title "DroidXRay $RELEASE_TAG" \
               --notes-file "$RUNNER_TEMP/release-notes.md" \
               "${CREATE_FLAGS[@]}"
+          else
+            echo "Unexpected RELEASE_STATE=${RELEASE_STATE}; refusing to modify GitHub Release ${RELEASE_TAG}." >&2
+            exit 1
           fi
 
       - name: Warm up JitPack multi-module build (non-blocking)
@@ -752,12 +943,41 @@ jobs:
       id-token: write
       contents: read
     steps:
-      - name: Download verified release assets
+      - name: Download verified build artifact
+        if: needs.github-release.outputs.existing_published_release != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.verify-and-build.outputs.artifact_id }}
           digest-mismatch: error
           path: ${{ runner.temp }}/release-assets
+
+      - name: Download published tarball from existing GitHub Release
+        if: needs.github-release.outputs.existing_published_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
+          TARBALL: ${{ needs.verify-and-build.outputs.npm_tarball }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TARBALL" =~ ^droidxray-mcp-bridge-[0-9A-Za-z._-]+\.tgz$ ]]; then
+            echo "Unexpected npm tarball filename: $TARBALL" >&2
+            exit 1
+          fi
+          OUT_DIR="$RUNNER_TEMP/release-assets"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir "$OUT_DIR" \
+            --pattern "$TARBALL" \
+            --pattern "SHA256SUMS.txt" \
+            --clobber
+          cd "$OUT_DIR"
+          [[ -f "$TARBALL" && ! -L "$TARBALL" ]] || exit 1
+          [[ -f "SHA256SUMS.txt" && ! -L "SHA256SUMS.txt" ]] || exit 1
+          EXPECTED_LINE="$(awk -v f="$TARBALL" '{ sub(/\r$/, "") } NF == 2 && $2 == f { print; count++ } END { if (count != 1) exit 1 }' SHA256SUMS.txt)"
+          printf '%s\n' "$EXPECTED_LINE" | sha256sum --check -
+          echo "Reusing published GitHub Release tarball ${TARBALL} from ${RELEASE_TAG} (SHA-256 verified against published SHA256SUMS.txt)."
 
       - name: Setup Node.js 24 (npm OIDC & provenance support)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -787,12 +1007,19 @@ jobs:
           DIST_TAG: ${{ needs.verify-and-build.outputs.dist_tag }}
           TARBALL: ${{ needs.verify-and-build.outputs.npm_tarball }}
           EXPECTED_SHA256: ${{ needs.verify-and-build.outputs.npm_tarball_sha256 }}
+          EXISTING_PUBLISHED_RELEASE: ${{ needs.github-release.outputs.existing_published_release }}
           NPM_TOKEN_SECRET: ${{ secrets.NPM_TOKEN }}
           PRIVATE_REPO: ${{ github.event.repository.private }}
         run: |
           set -euo pipefail
           [[ -f "$TARBALL" && ! -L "$TARBALL" ]] || exit 1
-          printf '%s  %s\n' "$EXPECTED_SHA256" "$TARBALL" | sha256sum --check -
+          if [ "${EXISTING_PUBLISHED_RELEASE:-false}" = "true" ]; then
+            [[ -f "SHA256SUMS.txt" && ! -L "SHA256SUMS.txt" ]] || exit 1
+            EXPECTED_LINE="$(awk -v f="$TARBALL" '{ sub(/\r$/, "") } NF == 2 && $2 == f { print; count++ } END { if (count != 1) exit 1 }' SHA256SUMS.txt)"
+            printf '%s\n' "$EXPECTED_LINE" | sha256sum --check -
+          else
+            printf '%s  %s\n' "$EXPECTED_SHA256" "$TARBALL" | sha256sum --check -
+          fi
 
           tar -xOzf "$TARBALL" package/package.json | jq -e --arg v "$VERSION" '
             .name == "droidxray-mcp-bridge" and
@@ -885,35 +1112,77 @@ jobs:
       github.repository == (vars.CANONICAL_REPOSITORY || 'XueHua-s/DroidXRay') &&
       needs.detect-release.outputs.should_publish == 'true' &&
       needs.verify-and-build.outputs.should_publish == 'true' &&
-      needs.verify-and-build.outputs.maven_signed == 'true' &&
-      vars.ENABLE_MAVEN_CENTRAL_PUBLISH == 'true'
+      needs.detect-release.outputs.skip_maven_central != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       actions: read
       contents: read
     steps:
-      - name: Download verified release assets
+      - name: Download verified build artifact
+        if: needs.github-release.outputs.existing_published_release != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.verify-and-build.outputs.artifact_id }}
           digest-mismatch: error
           path: ${{ runner.temp }}/release-assets
 
+      - name: Download published signed bundle from existing GitHub Release
+        if: needs.github-release.outputs.existing_published_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
+          MAVEN_ZIP: ${{ needs.verify-and-build.outputs.maven_zip }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$MAVEN_ZIP" =~ ^maven-central-staging-[0-9A-Za-z._-]+\.zip$ ]]; then
+            echo "Unexpected Maven Central bundle filename: $MAVEN_ZIP" >&2
+            exit 1
+          fi
+          OUT_DIR="$RUNNER_TEMP/release-assets"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir "$OUT_DIR" \
+            --pattern "$MAVEN_ZIP" \
+            --pattern "SHA256SUMS.txt" \
+            --clobber
+          cd "$OUT_DIR"
+          [[ -f "$MAVEN_ZIP" && ! -L "$MAVEN_ZIP" ]] || exit 1
+          [[ -f "SHA256SUMS.txt" && ! -L "SHA256SUMS.txt" ]] || exit 1
+          EXPECTED_LINE="$(awk -v f="$MAVEN_ZIP" '{ sub(/\r$/, "") } NF == 2 && $2 == f { print; count++ } END { if (count != 1) exit 1 }' SHA256SUMS.txt)"
+          printf '%s\n' "$EXPECTED_LINE" | sha256sum --check -
+          echo "Reusing published GitHub Release bundle ${MAVEN_ZIP} from ${RELEASE_TAG} (SHA-256 verified against published SHA256SUMS.txt)."
+
       - name: Upload signed bundle to Sonatype Central Portal & poll status
         working-directory: ${{ runner.temp }}/release-assets
         env:
           VERSION: ${{ needs.verify-and-build.outputs.version }}
+          RELEASE_TAG: ${{ needs.verify-and-build.outputs.tag }}
           MAVEN_ZIP: ${{ needs.verify-and-build.outputs.maven_zip }}
           EXPECTED_SHA256: ${{ needs.verify-and-build.outputs.maven_zip_sha256 }}
           MAVEN_GROUP_ID: ${{ needs.verify-and-build.outputs.maven_group_id }}
+          MAVEN_SIGNED: ${{ needs.verify-and-build.outputs.maven_signed }}
+          EXISTING_PUBLISHED_RELEASE: ${{ needs.github-release.outputs.existing_published_release }}
+          ENABLE_MAVEN_CENTRAL_PUBLISH: ${{ vars.ENABLE_MAVEN_CENTRAL_PUBLISH }}
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
         run: |
           set -euo pipefail
 
+          if [ "${ENABLE_MAVEN_CENTRAL_PUBLISH:-}" != "true" ]; then
+            echo "ENABLE_MAVEN_CENTRAL_PUBLISH repository variable must be set to 'true' to publish to Maven Central (current: '${ENABLE_MAVEN_CENTRAL_PUBLISH:-<unset>}'). Configure ENABLE_MAVEN_CENTRAL_PUBLISH=true along with CENTRAL_USERNAME and CENTRAL_TOKEN secrets (see docs/releasing.md)." >&2
+            exit 1
+          fi
+
           if [ -z "${CENTRAL_USERNAME:-}" ] || [ -z "${CENTRAL_TOKEN:-}" ]; then
-            echo "ENABLE_MAVEN_CENTRAL_PUBLISH is true, but CENTRAL_USERNAME or CENTRAL_TOKEN repository secret is unset. Configure both Sonatype Central Portal User Token secrets before publishing." >&2
+            echo "ENABLE_MAVEN_CENTRAL_PUBLISH is true, but CENTRAL_USERNAME or CENTRAL_TOKEN repository secret is unset. Configure both Sonatype Central Portal User Token secrets before publishing (see docs/releasing.md)." >&2
+            exit 1
+          fi
+
+          if [ "${EXISTING_PUBLISHED_RELEASE:-false}" != "true" ] && [ "${MAVEN_SIGNED:-false}" != "true" ]; then
+            echo "Maven staging bundle is unsigned (maven_signed=false); Sonatype Central Portal requires PGP .asc signatures." >&2
             exit 1
           fi
 
@@ -933,9 +1202,35 @@ jobs:
           fi
 
           [[ -f "$MAVEN_ZIP" && ! -L "$MAVEN_ZIP" ]] || exit 1
-          printf '%s  %s\n' "$EXPECTED_SHA256" "$MAVEN_ZIP" | sha256sum --check -
+          BUNDLE_SOURCE="verify-and-build artifact"
+          if [ "${EXISTING_PUBLISHED_RELEASE:-false}" = "true" ]; then
+            [[ -f "SHA256SUMS.txt" && ! -L "SHA256SUMS.txt" ]] || exit 1
+            EXPECTED_LINE="$(awk -v f="$MAVEN_ZIP" '{ sub(/\r$/, "") } NF == 2 && $2 == f { print; count++ } END { if (count != 1) exit 1 }' SHA256SUMS.txt)"
+            printf '%s\n' "$EXPECTED_LINE" | sha256sum --check -
+            BUNDLE_SOURCE="existing GitHub Release ${RELEASE_TAG}"
+          else
+            printf '%s  %s\n' "$EXPECTED_SHA256" "$MAVEN_ZIP" | sha256sum --check -
+          fi
 
-          ASC_COUNT="$(unzip -Z1 "$MAVEN_ZIP" | grep -Ec '\.asc$' || true)"
+          ZIP_ENTRIES="$(unzip -Z1 "$MAVEN_ZIP")"
+          if grep -Eq 'maven-metadata\.xml|\.asc\.(md5|sha1|sha256|sha512)$' <<< "$ZIP_ENTRIES"; then
+            echo "Central Portal ZIP contains forbidden metadata or .asc checksum sidecars!" >&2
+            exit 1
+          fi
+
+          for artifact in droidxray droidxray-noop; do
+            for suffix in ".aar" ".pom" "-sources.jar" "-javadoc.jar" ".module"; do
+              for ext in "" ".md5" ".sha1" ".asc"; do
+                EXPECTED_ENTRY="${GROUP_PATH}/${artifact}/${VERSION}/${artifact}-${VERSION}${suffix}${ext}"
+                if ! grep -Fxq "$EXPECTED_ENTRY" <<< "$ZIP_ENTRIES"; then
+                  echo "Missing expected entry in $MAVEN_ZIP: $EXPECTED_ENTRY" >&2
+                  exit 1
+                fi
+              done
+            done
+          done
+
+          ASC_COUNT="$(grep -Ec '\.asc$' <<< "$ZIP_ENTRIES" || true)"
           if [ "$ASC_COUNT" -ne 10 ]; then
             echo "Expected 10 PGP .asc signature entries in $MAVEN_ZIP, found $ASC_COUNT" >&2
             exit 1
@@ -1007,6 +1302,7 @@ jobs:
 
           {
             echo "### Maven Central Publish (\`${VERSION}\`)"
+            echo "- Bundle Source: \`${BUNDLE_SOURCE}\`"
             echo "- Deployment ID: \`${DEPLOYMENT_ID}\`"
             echo "- Final State: **${FINAL_STATE}**"
             echo "- Coordinates: \`${GROUP_ID}:droidxray:${VERSION}\`, \`${GROUP_ID}:droidxray-noop:${VERSION}\`"
