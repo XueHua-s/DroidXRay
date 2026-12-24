@@ -20,21 +20,45 @@ import kotlin.coroutines.startCoroutine
 internal object SafeCatcher {
     internal const val DEFAULT_SUSPEND_TIMEOUT_MS: Long = 15_000L
 
-    internal fun <T> runIsolated(block: () -> T): Result<T> =
+    internal inline fun <T> runIsolated(block: () -> T): Result<T> =
         try {
             Result.success(block())
-        } catch (ce: CancellationException) {
-            throw ce
         } catch (t: Throwable) {
-            isolateOrRethrow(t)
+            rethrowIfFatal(t)
+            Result.failure(t)
         }
 
-    internal fun <T> runIsolatedOrNull(block: () -> T): T? = runIsolated(block).getOrNull()
+    internal inline fun <T> runIsolatedOrNull(block: () -> T): T? =
+        try {
+            block()
+        } catch (t: Throwable) {
+            rethrowIfFatal(t)
+            null
+        }
 
-    internal fun <T> runIsolatedOrDefault(
+    internal inline fun <T> runIsolatedOrDefault(
         defaultValue: T,
         block: () -> T,
-    ): T = runIsolated(block).getOrDefault(defaultValue)
+    ): T =
+        try {
+            block()
+        } catch (t: Throwable) {
+            rethrowIfFatal(t)
+            defaultValue
+        }
+
+    internal fun rethrowIfFatal(throwable: Throwable) {
+        if (throwable is CancellationException) {
+            throw throwable
+        }
+        if (throwable is InterruptedException) {
+            Thread.currentThread().interrupt()
+            return
+        }
+        if (throwable !is Exception && throwable !is NoClassDefFoundError && throwable !is NoSuchMethodError) {
+            throw throwable
+        }
+    }
 
     /**
      * Bridges a stdlib `suspend () -> T` (such as a host custom tool handler) onto the current
@@ -67,7 +91,8 @@ internal object SafeCatcher {
                 else -> awaitSuspendResult(latch, outcome, timeoutMs)
             }
         val failure = rawResult.exceptionOrNull() ?: return rawResult
-        return isolateOrRethrow(failure)
+        rethrowIfFatal(failure)
+        return Result.failure(failure)
     }
 
     private fun <T> awaitSuspendResult(
@@ -92,22 +117,5 @@ internal object SafeCatcher {
     internal fun isUnavailableError(throwable: Throwable): Boolean {
         val isMissingClass = throwable is NoClassDefFoundError
         return isMissingClass || throwable is NoSuchMethodError
-    }
-
-    private fun <T> isolateOrRethrow(throwable: Throwable): Result<T> {
-        if (throwable is CancellationException) {
-            throw throwable
-        }
-        return when (throwable) {
-            is InterruptedException -> {
-                Thread.currentThread().interrupt()
-                Result.failure(throwable)
-            }
-            is Exception,
-            is NoClassDefFoundError,
-            is NoSuchMethodError,
-            -> Result.failure(throwable)
-            else -> throw throwable
-        }
     }
 }

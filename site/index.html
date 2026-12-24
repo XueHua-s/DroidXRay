@@ -6,7 +6,7 @@
     <title>DroidXRay — In-Process Android MCP Server &amp; Local Web Inspector</title>
     <meta
       name="description"
-      content="Drop-in Android Debug runtime embedding a 14-tool MCP server and 113 KB browser inspector for OkHttp live mocking, Room/SQLite/SQLCipher, DataStore/MMKV, and Compose UI with < 2 KB Release DEX."
+      content="Drop-in Android Debug runtime embedding a 15-tool MCP server and 113 KB browser inspector for OkHttp live mocking, Room/SQLite/SQLCipher, DataStore/MMKV, and View/Compose/Flutter UI with < 2 KB Release DEX."
     />
     <link rel="canonical" href="https://droidxray.pages.dev/" />
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
@@ -25,7 +25,7 @@
     <meta name="twitter:title" content="DroidXRay — In-Process Android MCP Server &amp; Local Web Inspector" />
     <meta
       name="twitter:description"
-      content="14 in-process Android MCP tools + 113 KB desktop browser workbench for OkHttp live mocking, SQLite/Room, DataStore/MMKV &amp; Compose UI. Zero desktop install, < 2 KB Release DEX."
+      content="15 in-process Android MCP tools + 113 KB desktop browser workbench for OkHttp live mocking, SQLite/Room, DataStore/MMKV &amp; View/Compose/Flutter UI. Zero desktop install, < 2 KB Release DEX."
     />
     <meta name="twitter:image" content="https://droidxray.pages.dev/assets/og-card.png" />
     <link rel="stylesheet" href="./styles.css" />
@@ -43,7 +43,7 @@
             "url": "https://droidxray.pages.dev/",
             "downloadUrl": "https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray",
             "image": "https://droidxray.pages.dev/assets/og-card.png",
-            "description": "Drop-in Android Debug runtime and zero-footprint Release stub embedding a 14-tool MCP Streamable HTTP server and 113 KB single-file browser debug workbench for OkHttp live mocking, Room/SQLite/SQLCipher, SharedPreferences/DataStore/MMKV, sandbox files, live screen, and View/Compose UI inspection.",
+            "description": "Drop-in Android Debug runtime and zero-footprint Release stub embedding a 15-tool MCP Streamable HTTP server and 113 KB single-file browser debug workbench for OkHttp live mocking, Room/SQLite/SQLCipher, SharedPreferences/DataStore/MMKV, sandbox files, live screen, View/Compose/Flutter UI inspection, and in-process UI actions.",
             "offers": {
               "@type": "Offer",
               "price": "0",
@@ -91,7 +91,7 @@
                 "name": "What makes DroidXRay different from external adb MCP servers?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "External adb MCP servers operate outside the app using screenshots, uiautomator XML, and system-wide Logcat. DroidXRay runs inside your Android Debug process so AI coding tools can inspect OkHttp 401/500 JSON payloads, inject live HTTP mock rules without rebuilding, query Room/SQLite/SQLCipher databases and SharedPreferences/DataStore/MMKV keys, read fused View and Jetpack Compose semantics, and retrieve persisted post-crash snapshots."
+                  "text": "External adb MCP servers operate outside the app using screenshots, uiautomator XML, and system-wide Logcat. DroidXRay runs inside your Android Debug process so AI coding tools can inspect OkHttp 401/500 JSON payloads, inject live HTTP mock rules without rebuilding, query Room/SQLite/SQLCipher databases (across databases/, files/, and app_flutter/) and SharedPreferences/DataStore/MMKV keys, read fused View, Jetpack Compose, and Flutter semantics, perform in-process UI actions (ui_perform_action), and retrieve persisted post-crash snapshots."
                 }
               },
               {
@@ -107,7 +107,7 @@
                 "name": "Does DroidXRay support React Native, Expo, Flutter, Kotlin Multiplatform, and Capacitor?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes. Because cross-platform Android apps run inside standard Android processes, SQLite databases (AsyncStorage RKStorage, sqflite, SQLDelight), SharedPreferences/MMKV, sandbox files, logs, and live screen capture work immediately, plus a 4-line OkHttpClientProvider hook captures and live-mocks React Native fetch/axios requests and a 1-line Ktor OkHttp interceptor covers Kotlin Multiplatform."
+                  "text": "Yes. Because cross-platform Android apps run inside standard Android processes, SQLite databases (AsyncStorage RKStorage, expo-sqlite in files/SQLite/, sqflite, drift in app_flutter/, SQLDelight), SharedPreferences/MMKV, sandbox files, logs, live screen capture, Flutter Semantics (ui_dump_hierarchy), and in-process ui_perform_action work immediately, plus a 4-line OkHttpClientProvider hook captures and live-mocks React Native fetch/axios requests and a 1-line Ktor OkHttp interceptor covers Kotlin Multiplatform."
                 }
               }
             ]
@@ -146,7 +146,8 @@
           directly inspect and debug any running Android Debug app. Read failed OkHttp
           <code>401/500</code> payloads, mock API responses live without rebuilding, query and edit
           Room/SQLite/SQLCipher databases and <code>SharedPreferences</code>/DataStore/Tencent MMKV,
-          and inspect live <code>View</code> + Jetpack Compose UI — no root, zero desktop install.
+          inspect live <code>View</code> + Jetpack Compose + Flutter UI, and trigger in-process UI
+          actions — no root, zero desktop install.
         </p>
         <div class="actions">
           <a class="btn btn-primary" href="#quickstart">30-Second Quickstart</a>
@@ -161,7 +162,7 @@
 
         <div class="stats-grid">
           <div class="card">
-            <div class="stat-value">14 Tools · 7 Tabs</div>
+            <div class="stat-value">15 Tools · 7 Tabs</div>
             <div class="stat-label">Unified MCP server (<code>/mcp</code>) &amp; visual dashboard</div>
           </div>
           <div class="card">
@@ -241,7 +242,7 @@ npx skills add XueHua-s/DroidXRay</code></pre>
       </section>
 
       <section id="capabilities">
-        <h2>14 Built-In MCP Tools &amp; 7 Browser Tabs</h2>
+        <h2>15 Built-In MCP Tools &amp; 7 Browser Tabs</h2>
         <p>
           Your AI coding assistant and desktop browser read the exact same live process state across
           six domains, plus any custom actions registered via
@@ -272,7 +273,7 @@ npx skills add XueHua-s/DroidXRay</code></pre>
               </tr>
               <tr>
                 <td><strong>SQLite / Room / SQLCipher</strong></td>
-                <td>Auto-discovery, DDL viewer, SQL console, inline edits &amp; 1-click <code>.db</code> export</td>
+                <td>Auto-discovery (<code>databases/</code>, <code>files/</code>, <code>app_flutter/</code>), DDL viewer, SQL console, inline edits &amp; 1-click <code>.db</code> export</td>
                 <td>
                   <code>db_inspect_schema</code>, <code>db_execute_query</code>,
                   <code>db_execute_mutation</code>
@@ -289,9 +290,9 @@ npx skills add XueHua-s/DroidXRay</code></pre>
                 <td><code>fs_list_or_read</code>, <code>fs_write_or_delete</code></td>
               </tr>
               <tr>
-                <td><strong>Live Screen &amp; UI Layout</strong></td>
-                <td>Live WebP screen (<code>PixelCopy</code>) with interactive <code>View</code> &amp; Compose bounds</td>
-                <td><code>ui_dump_hierarchy</code></td>
+                <td><strong>Live Screen, UI Layout &amp; Actions</strong></td>
+                <td>Live WebP screen (<code>PixelCopy</code>) with interactive <code>View</code>, Compose &amp; Flutter bounds</td>
+                <td><code>ui_dump_hierarchy</code>, <code>ui_perform_action</code></td>
               </tr>
               <tr>
                 <td><strong>App Logs &amp; Crash Clues</strong></td>
@@ -395,9 +396,11 @@ npx skills add XueHua-s/DroidXRay</code></pre>
               <code>uiautomator</code> XML, and system-wide Logcat. DroidXRay runs inside your
               Android Debug process so AI coding tools can inspect OkHttp <code>401/500</code> JSON
               payloads, inject live HTTP mock rules without rebuilding, query Room/SQLite/SQLCipher
-              databases and <code>SharedPreferences</code>/DataStore/MMKV keys, read fused
-              <code>View</code> and Jetpack Compose semantics, and retrieve persisted post-crash
-              snapshots.
+              databases (across <code>databases/</code>, <code>files/</code>, and
+              <code>app_flutter/</code>) and <code>SharedPreferences</code>/DataStore/MMKV keys,
+              read fused <code>View</code>, Jetpack Compose, and Flutter semantics, perform
+              in-process UI actions (<code>ui_perform_action</code>), and retrieve persisted
+              post-crash snapshots.
             </p>
           </details>
           <details class="faq-item">
@@ -417,9 +420,12 @@ npx skills add XueHua-s/DroidXRay</code></pre>
             </summary>
             <p>
               Yes. Because cross-platform Android apps run inside standard Android processes, SQLite
-              databases (<code>AsyncStorage</code> <code>RKStorage</code>, <code>sqflite</code>,
-              <code>SQLDelight</code>), <code>SharedPreferences</code>/MMKV, sandbox files, logs,
-              and live screen capture work immediately, plus a 4-line
+              databases (<code>AsyncStorage</code> <code>RKStorage</code>,
+              <code>expo-sqlite</code> in <code>files/SQLite/</code>, <code>sqflite</code>,
+              <code>drift</code> in <code>app_flutter/</code>, <code>SQLDelight</code>),
+              <code>SharedPreferences</code>/MMKV, sandbox files, logs, live screen capture, Flutter
+              Semantics (<code>ui_dump_hierarchy</code>), and in-process
+              <code>ui_perform_action</code> work immediately, plus a 4-line
               <code>OkHttpClientProvider</code> hook captures and live-mocks React Native
               <code>fetch</code>/<code>axios</code> requests and a 1-line Ktor <code>OkHttp</code>
               interceptor covers Kotlin Multiplatform. See the

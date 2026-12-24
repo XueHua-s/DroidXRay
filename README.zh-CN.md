@@ -34,7 +34,7 @@
 
 平时用 AI 写网页，AI 可以直接看浏览器控制台里的接口报错、本地存储和页面结构。但写 Android 时，AI 看不到 App 内部发生了什么，只能反复截屏、翻一大堆系统日志去猜。**DroidXRay 把一套轻量的调试服务直接放进了你的 Debug 包里：**
 
-- **让 AI 直接读懂 App 内部状态** — Claude Code、Cursor、Codex 可以直接读取失败的接口报文（OkHttp `401/500`）、查改本地数据库（Room / SQLite）和缓存键值（SharedPreferences / DataStore / 腾讯 MMKV）、读写沙盒文件、查看当前页面控件结构（View / Compose）。
+- **让 AI 直接读懂并操作 App 内部状态** — Claude Code、Cursor、Codex 可以直接读取失败的接口报文（OkHttp `401/500`）、查改本地数据库（自动发现 `databases/`、`files/` 与 `app_flutter/` 下的 Room / SQLite）和缓存键值（SharedPreferences / DataStore / 腾讯 MMKV）、读写沙盒文件、查看当前页面控件结构（View / Compose / **Flutter**），并直接在进程内执行点击、滑动与文本输入（`ui_perform_action`）。
 - **电脑浏览器打开就能当可视化调试台** — 不用装任何桌面客户端，浏览器打开 `http://localhost:18080` 就能看网络请求瀑布流、像表格一样查改数据库、实时看真机画面和控件边框（自带简繁中、英、日、韩等 8 种语言与深浅色主题）。
 - **改接口返回不用等重新编译，闪退了也能查现场** — 随时在网页上或让 AI 动态修改某个接口的状态码、返回 JSON 和耗时延迟，立刻生效；就算 App 刚发生崩溃退出，崩溃堆栈、最后 20 条本应用日志和最近 12 条失败请求也会自动保留下来。
 - **接入省心，绝不污染正式包** — Debug 包不强绑任何第三方网络或 JSON 库，你项目里没用到的库（比如没引 MMKV 或 Compose）绝不会报错；正式版使用配套空壳包 `droidxray-noop`，打出来的正式包体积增加不到 `2 KB`。
@@ -48,7 +48,7 @@
 ## 30 秒快速上手
 
 > **在用 React Native、Expo、Flutter、Kotlin Multiplatform（KMP）或 Capacitor？** 直接看 [**跨平台 Android 真机 60 秒接入指南 →**](./docs/cross-platform.zh-CN.md)。
-> 本地数据库（`AsyncStorage` / `sqflite` / `SQLDelight`）、`SharedPreferences` / MMKV、沙盒文件、应用日志和真机实时画面开箱即用；React Native 加 4 行代码（KMP `Ktor` 加 1 行）即可抓取并在线 Mock 所有 `fetch` / `axios` 接口。
+> 本地数据库（`AsyncStorage` / `expo-sqlite` / `sqflite` / `drift` / `SQLDelight`）、`SharedPreferences` / MMKV、沙盒文件、应用日志、真机实时画面、**Flutter 语义树**与进程内 **`ui_perform_action`** 开箱即用；React Native 加 4 行代码（KMP `Ktor` 加 1 行）即可抓取并在线 Mock 所有 `fetch` / `axios` 接口。
 
 ### 第一步：加两行依赖
 
@@ -138,16 +138,16 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 
 ## 功能一览
 
-浏览器网页（默认端口 `18080`，被占用时会自动顺延到 `18081..18099`）和 AI 助手共用同一套实时数据，包含 **7 个可视化面板**与 **14 个内置 AI 工具**（[查看详细接口参数](./docs/06-Domain-Contracts-Spec.md)）：
+浏览器网页（默认端口 `18080`，被占用时会自动顺延到 `18081..18099`）和 AI 助手共用同一套实时数据，包含 **7 个可视化面板**与 **15 个内置 AI 工具**（[查看详细接口参数](./docs/06-Domain-Contracts-Spec.md)）：
 
 | 模块 | 浏览器可视化面板（`http://localhost:18080`） | AI 助手可调用的工具（MCP） |
 | --- | --- | --- |
 | **应用概览与自定义动作** | 查看进程号、当前页面 Activity、内存占用、各模块状态，以及一键运行自定义调试动作 | `app_get_overview` + `DroidXRay.registerCustomTool(...)` |
 | **网络抓包与在线 Mock** | 实时查看请求/响应头与格式化 JSON，随时在线修改接口状态码、返回内容和延迟（免重编） | `network_list_recent`, `network_get_detail`, `network_upsert_mock_rule`, `network_remove_mock_rules` |
-| **数据库管理（SQLite / Room）** | 自动发现本地数据库、查看表结构、执行查询、行内直接改数据，支持**一键导出 `.db` 文件** | `db_inspect_schema`, `db_execute_query`, `db_execute_mutation` |
+| **数据库管理（SQLite / Room）** | 自动发现 `databases/`、`files/`、`app_flutter/` 下数据库、查看表结构、执行查询、行内改数据并**一键导出 `.db`** | `db_inspect_schema`, `db_execute_query`, `db_execute_mutation` |
 | **键值存储（SP / DataStore / MMKV）** | 在同一个页面搜索、新增、修改 `SharedPreferences`、**DataStore** 与 **腾讯 MMKV** | `kv_list_stores_and_keys`, `kv_mutate_entry` |
 | **应用沙盒文件** | 浏览应用私有目录（`filesDir` / `cacheDir` 等），支持拖拽上传、下载文件及文本/十六进制预览 | `fs_list_or_read`, `fs_write_or_delete` |
-| **真机画面与页面布局** | 实时投射手机当前画面（Android 8.0+），并在画面上高亮框出传统 `View` 与 **Compose** 控件层级 | `ui_dump_hierarchy` |
+| **真机画面、页面布局与交互** | 实时投射手机当前画面（Android 8.0+），并在画面上高亮框出 `View`、**Compose** 与 **Flutter** 控件层级 | `ui_dump_hierarchy`, `ui_perform_action` |
 | **本应用日志与闪退记录** | 只看当前 App 自己的干净日志（过滤系统刷屏噪音），并保留上一次闪退的堆栈与失败请求 | `logs_query_recent`（`includeLastCrash = true`） |
 
 ---
@@ -156,7 +156,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 
 | 工具 | AI MCP 与闪退恢复 | 界面形态与安装成本 | 网络抓包与在线 Mock | 数据库与键值存储 | Debug 依赖与正式包影响 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`DroidXRay`** | **内置 14 个 MCP 工具** + 自动 `adb forward` 与闪退后自动重连；自动留存崩溃堆栈、最后 20 条日志与 12 条失败请求 | **内置 `113 KB` 电脑浏览器调试台**（`http://localhost:18080`，免装桌面端、8 种语言、真机实时画面 + View/Compose） | 完整 OkHttp 报文 + **免重编在线改状态码/Body/延迟** | SQLite/Room + **SQLCipher** + **一键导出 `.db`**；同屏读写 `SP` + **DataStore** + **腾讯 MMKV** | 仅依赖 `kotlin-stdlib` + `startup-runtime`（零 Compose/SQLite/HTTP 传递依赖）；Debug AAR `< 350 KB`，**正式包 DEX `< 2 KB`**（实测 `+392 B` / `0 B`） |
+| **`DroidXRay`** | **内置 15 个 MCP 工具**（含进程内 `ui_perform_action`）+ 自动 `adb forward` 与闪退后自动重连；自动留存崩溃堆栈、最后 20 条日志与 12 条失败请求 | **内置 `113 KB` 电脑浏览器调试台**（`http://localhost:18080`，免装桌面端、8 种语言、真机实时画面 + View/Compose/Flutter） | 完整 OkHttp 报文 + **免重编在线改状态码/Body/延迟** | 自动发现 `databases/`、`files/`、`app_flutter/` 下 SQLite/Room + **SQLCipher** + **一键导出 `.db`**；同屏读写 `SP` + **DataStore** + **腾讯 MMKV** | 仅依赖 `kotlin-stdlib` + `startup-runtime`（零 Compose/SQLite/HTTP 传递依赖）；Debug AAR `< 350 KB`，**正式包 DEX `< 2 KB`**（实测 `+392 B` / `0 B`） |
 | **外部 `adb` MCP**（如 `mobile-mcp`） | 外部执行命令、模拟点击截屏，看不到应用进程内部状态 | 无内置可视化面板，依赖截屏与 `uiautomator` XML | 看不到应用内 HTTP 请求 | 需要 Root 或繁琐的 shell 命令 | 无需改动 APK（适合跨 App 做外部自动化点击） |
 | **`WormaCeptor`** | 提供部分 MCP 集成，但无自动重连 stdio 桥接 | 手机端 App 内悬浮/内置界面（离开电脑也能看，但不如电脑大屏工作台宽敞） | 支持手机端查看网络请求 | 应用内查看本地数据；缺少 DroidXRay 的腾讯 MMKV + 一键导出 `.db` 组合 | 会在 Debug 构建中引入应用内 UI 覆盖层相关依赖 |
 | **`Android-Debug-Database`** | 不支持 MCP 与崩溃留存 | 免装桌面端的网页查看器（已停更 6 年多） | 不支持 | 仅未加密 SQLite 与 `SharedPreferences`（无 DataStore/MMKV/SQLCipher） | 轻量但长期未维护，现代 AndroidX/Gradle 兼容差 |
@@ -182,11 +182,11 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 
 ### Claude Code、Cursor 或 Codex 调试 Android 用哪个 MCP Server 最好？
 
-取决于你需要**从外部点屏幕**还是**看清 App 内部状态**。外部 `adb` MCP（如 `mobile-mcp`）擅长跨 App 模拟点击和截屏，但看不到进程内部发生了什么；**DroidXRay** 直接嵌入你的 Debug 进程，让 Claude Code、Cursor、Windsurf、Codex 能一秒读出失败的 OkHttp `401/500` JSON 报文、免重编在线注入 Mock、查改 Room/SQLite/SQLCipher 与 `SharedPreferences`/DataStore/腾讯 MMKV、读取融合后的 `View` + Compose 语义树以及上次闪退现场。很多团队会把 DroidXRay 和外部 `adb` 点击工具搭配使用，让 AI 既能操作界面，又能看穿进程内部。
+取决于你需要**跨应用系统级自动化**还是**看清并操作 App 内部状态**。外部 `adb` MCP（如 `mobile-mcp`）擅长跨 App 或系统权限弹窗点击截屏，但看不到进程内部发生了什么；**DroidXRay** 直接嵌入你的 Debug 进程，让 Claude Code、Cursor、Windsurf、Codex 能一秒读出失败的 OkHttp `401/500` JSON 报文、免重编在线注入 Mock、查改 `databases/`/`files/`/`app_flutter/` 下的 Room/SQLite/SQLCipher 与 `SharedPreferences`/DataStore/腾讯 MMKV、读取融合后的 `View` + Compose + **Flutter** 语义树、在进程内执行点击/滑动/输入（`ui_perform_action`）以及读取上次闪退现场。需要点系统弹窗或跨 App 流程时，配合外部 `adb` 工具即可。
 
 ### DroidXRay 能替代 Android-Debug-Database、Flipper、Chucker 和 Stetho 吗？
 
-可以。对日常本地联调而言，DroidXRay 用一个 `< 350 KB` 的 Debug 依赖和内置 `113 KB` 电脑浏览器调试台（`http://localhost:18080`，免装桌面端）把四者合而为一：既接替了已停更 6 年多的 **Android-Debug-Database** 和 **Stetho**（补齐 Room、SQLCipher、DataStore、腾讯 MMKV、沙盒文件和一键导出 `.db`），又彻底摆脱了 **Flipper** 厚重的桌面端与 C++/`SoLoader` 冲突，也比只读抓包的 **Chucker** 多了免重编在线 Mock 和 14 个原生 AI MCP 工具。
+可以。对日常本地联调而言，DroidXRay 用一个 `< 350 KB` 的 Debug 依赖和内置 `113 KB` 电脑浏览器调试台（`http://localhost:18080`，免装桌面端）把四者合而为一：既接替了已停更 6 年多的 **Android-Debug-Database** 和 **Stetho**（补齐 Room、SQLCipher、DataStore、腾讯 MMKV、沙盒文件和一键导出 `.db`），又彻底摆脱了 **Flipper** 厚重的桌面端与 C++/`SoLoader` 冲突，也比只读抓包的 **Chucker** 多了免重编在线 Mock 和 15 个原生 AI MCP 工具。
 
 ### DroidXRay 和 WormaCeptor 这类手机端悬浮调试工具包有什么区别？
 
@@ -194,7 +194,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 
 ### 支持 React Native、Expo、Flutter 和 Kotlin Multiplatform（KMP）吗？
 
-支持。本地 SQLite（`AsyncStorage` 的 `RKStorage`、`WatermelonDB`、`sqflite`、`SQLDelight`、`Room KMP`）、`SharedPreferences`/MMKV、沙盒文件、本应用日志和真机实时画面在这些框架上全部开箱即用；**React Native / Expo** 加 4 行 `OkHttpClientProvider`（**KMP** 给 Ktor `OkHttp` 加 1 行）即可抓取并在线 Mock 全部接口；**Flutter** 项目把 `profile` 和 `release` 同时指向 `droidxray-noop`，还可用 15 行 `MethodChannel` 把 Riverpod/Bloc/Dio 状态直接暴露给 AI。详见 [**60 秒跨平台接入指南**](./docs/cross-platform.zh-CN.md)。
+支持。本地 SQLite（`AsyncStorage` 的 `RKStorage`、`files/SQLite/` 下的 `expo-sqlite`、`WatermelonDB`、`sqflite`、`app_flutter/` 下的 `drift`、`SQLDelight`、`Room KMP`）、`SharedPreferences`/MMKV、沙盒文件、本应用日志、真机实时画面、**Flutter 语义树**（`ui_dump_hierarchy`）以及进程内 **`ui_perform_action`** 全部开箱即用；**React Native / Expo** 加 4 行 `OkHttpClientProvider`（**KMP** 给 Ktor `OkHttp` 加 1 行）即可抓取并在线 Mock 全部接口；**Flutter** 项目把 `profile` 和 `release` 同时指向 `droidxray-noop`（纯 Flutter 的 Dart `http`/`dio` 不经过 Java `OkHttp`，因此 `network_*` 会提示 `UNAVAILABLE`，可用 15 行 `MethodChannel` 把 Riverpod/Bloc/Dio 状态直接暴露给 AI）。详见 [**60 秒跨平台接入指南**](./docs/cross-platform.zh-CN.md)。
 
 ### 接入 DroidXRay 会增大正式包体积或引发 Gradle 依赖冲突吗？
 

@@ -4,11 +4,13 @@ description: >-
   Debug running Android apps live through DroidXRay's in-process MCP server.
   Use when investigating Android API or login failures (OkHttp 401/500 payloads),
   mocking Android HTTP responses live without rebuilding, inspecting or safely
-  mutating Room/SQLite/SQLCipher databases, reading or editing SharedPreferences,
-  Jetpack Preferences DataStore, or Tencent MMKV, inspecting merged Android View
-  and Jetpack Compose UI semantics hierarchies, performing Android post-crash
-  forensics after a crash and restart, or debugging React Native, Expo, Flutter,
-  or Kotlin Multiplatform (KMP) Android builds over ADB.
+  mutating Room/SQLite/SQLCipher databases (auto-discovered across databases/,
+  files/, and app_flutter/), reading or editing SharedPreferences, Jetpack
+  Preferences DataStore, or Tencent MMKV, inspecting merged Android View,
+  Jetpack Compose, and Flutter Semantics hierarchies, driving in-process UI
+  actions (tap, long_press, swipe, input_text, key_event), performing Android
+  post-crash forensics after a crash and restart, or debugging React Native,
+  Expo, Flutter, or Kotlin Multiplatform (KMP) Android builds over ADB.
 license: Apache-2.0
 compatibility: >-
   Requires a running Android debug build with DroidXRay (io.github.xuehua-s:droidxray:0.1.2)
@@ -22,7 +24,7 @@ metadata:
 
 # DroidXRay Live Android Debugging Skill
 
-Use DroidXRay's in-process MCP tools to inspect real runtime state inside a running Android debug app—network traffic, live HTTP mocks, Room/SQLite/SQLCipher databases, SharedPreferences/DataStore/MMKV stores, sandbox files, single-PID logs, post-crash snapshots, and merged View + Jetpack Compose UI trees—instead of guessing from static source code or slow external screenshots.
+Use DroidXRay's in-process MCP tools to inspect and interact with real runtime state inside a running Android debug app—network traffic, live HTTP mocks, Room/SQLite/SQLCipher databases (`databases/`, `files/`, and `app_flutter/`), SharedPreferences/DataStore/MMKV stores, sandbox files, single-PID logs, post-crash snapshots, merged View + Jetpack Compose + Flutter Semantics UI trees, and in-process UI actions (`ui_perform_action`)—instead of guessing from static source code or slow external screenshots.
 
 ## 1. Preflight & Connection Verification
 
@@ -57,7 +59,7 @@ Always start a debugging session by calling **`app_get_overview`** (no arguments
 3. **Optional probe setup reminders when `probes` reports `UNAVAILABLE`:**
    - Network tools require `.addInterceptor(DroidXRayOkHttp.interceptor())` on the host `OkHttpClient`.
    - Jetpack Preferences DataStore requires `DroidXRayDataStore.register("name", dataStore)`.
-   - Encrypted (SQLCipher) or in-memory Room/SQLite databases require `DroidXRaySqlite.register("name", db)` (standard unencrypted files under `databases/` are auto-discovered).
+   - Encrypted (SQLCipher) or in-memory Room/SQLite databases require `DroidXRaySqlite.register("name", db)` (standard unencrypted SQLite files under `databases/`, `files/`, and `app_flutter/` are auto-discovered).
 
 ---
 
@@ -91,35 +93,40 @@ DroidXRay persists the fatal crash snapshot (`cacheDir/droidxray_last_crash.json
 
 ### Playbook 3: Room / SQLite / SQLCipher Inspection & Safe Mutation
 
-1. Call `db_inspect_schema()` with no `dbName` to list all auto-discovered (`databases/`) and explicitly registered (`DroidXRaySqlite.register`, including SQLCipher and in-memory Room DBs) databases.
+1. Call `db_inspect_schema()` with no `dbName` to list all auto-discovered (`databases/` as bare names, `files/` as `files/<relPath>`, and `app_flutter/` as `app_flutter/<relPath>`) and explicitly registered (`DroidXRaySqlite.register`, including SQLCipher and in-memory Room DBs) databases.
 2. Call `db_inspect_schema(dbName="<db>")` to inspect exact table names, columns, primary keys, and indexes before writing any SQL.
 3. Query data with `db_execute_query(dbName="<db>", sql="SELECT ... WHERE id = ?", bindArgs=[42], limit=50, offset=0)`.
    - Only single-statement `SELECT`, `EXPLAIN`, or whitelisted read-only `PRAGMA` (`table_info`, `table_xinfo`, `index_list`, `index_info`, `foreign_key_list`, `user_version`) are permitted; multi-statement `;` queries are rejected.
 4. Before modifying rows, preview the exact rows matching your `WHERE` predicate using `db_execute_query`.
 5. Apply targeted mutations in a transaction with `db_execute_mutation(dbName="<db>", sql="UPDATE ... WHERE id = ?", bindArgs=[...])` and verify `affectedRows`, then re-query to confirm the new state.
 
-### Playbook 4: Merged Android View + Jetpack Compose UI Verification
+### Playbook 4: Merged View + Compose + Flutter UI Verification & In-Process Actions
 
 1. Call `app_get_overview` to confirm the expected `foregroundActivity` is active (if `null`, ask the user to bring the app to the foreground).
-2. Call `ui_dump_hierarchy(maxDepth=18, onlyVisible=true, includeComposeUnmerged=false)` to capture the merged View + Compose Semantics tree.
-   - Each node exposes `framework` (`"view"` or `"compose"`), `className`, `role`, `resourceId`, `testTag`, `text`, `contentDescription`, screen pixel `bounds: [left, top, right, bottom]`, and `visible`/`clickable`/`enabled`/`selected`/`focused` flags.
-3. Diagnose layout or interaction bugs: missing `text`/`contentDescription`, zero-size or clipped `bounds`, `enabled: false` / `clickable: false` on interactive controls, or unexpected Compose/View nesting.
-4. Only set `includeComposeUnmerged=true` or raise `maxDepth` (up to `40`) when investigating fine-grained unmerged Compose semantics; otherwise keep defaults so responses stay compact under the 32 KB cap.
-5. If visual pixel inspection is needed, direct the user to the Web Console's Live Screen (`http://localhost:18080`, backed by `GET /api/v1/ui/screenshot`) rather than bloating the MCP text channel.
+2. Call `ui_dump_hierarchy(maxDepth=18, onlyVisible=true, includeComposeUnmerged=false)` to capture the merged View + Compose Semantics + Flutter Semantics tree.
+   - Each node exposes `id` (e.g., `"view_3"`, `"compose_10"`, `"flutter_5"`), `framework` (`"view"`, `"compose"`, or `"flutter"`), `className`, `role`, `resourceId`, `testTag` (including Flutter `Semantics.identifier`), `text`, `contentDescription`, screen pixel `bounds: [left, top, right, bottom]`, and `visible`/`clickable`/`enabled`/`selected`/`checked`/`focusable`/`focused`/`scrollable` flags (plus top-level `composeDetected` / `flutterDetected`).
+   - On cold-start Flutter apps with Android accessibility off, DroidXRay automatically triggers Flutter semantics initialization and retries off the main thread.
+3. Diagnose layout or interaction bugs: missing `text`/`contentDescription`, zero-size or clipped `bounds`, `enabled: false` / `clickable: false` on interactive controls, or unexpected nesting.
+4. Drive UI flows directly in-process with **`ui_perform_action`** (no external `adb` needed):
+   - Target a node from the latest `ui_dump_hierarchy` snapshot via `nodeId` (e.g., `ui_perform_action(action="tap", nodeId="flutter_5")`, `ui_perform_action(action="input_text", nodeId="view_4", text="demo")`) or by screen coordinates (`x`, `y`, `endX`/`endY`, or `direction` for `swipe`, plus `key` for `key_event` like `"back"` / `"enter"` / `"delete"`).
+   - Re-run `ui_dump_hierarchy` after screen transitions (each dump atomically replaces the `nodeId` registry; stale IDs return `ERR_NODE_NOT_FOUND`). `ui_perform_action` operates strictly inside the host foreground Activity window—use external `adb` for OS permission dialogs or other apps.
+5. Only set `includeComposeUnmerged=true` or raise `maxDepth` (up to `40`) when investigating fine-grained unmerged Compose semantics; otherwise keep defaults so responses stay compact under the 32 KB cap.
+6. If visual pixel inspection is needed, direct the user to the Web Console's Live Screen (`http://localhost:18080`, backed by `GET /api/v1/ui/screenshot`) rather than bloating the MCP text channel.
 
 ### Playbook 5: Cross-Platform Android Debugging (React Native, Expo, Flutter, KMP)
 
 - **React Native & Expo:**
   - `AsyncStorage` is auto-discovered as SQLite DB **`RKStorage`** (`catalystLocalStorage` table with `key` and `value`).
+  - `expo-sqlite` databases under `files/SQLite/` are auto-discovered directly in `db_inspect_schema` / `db_execute_query` (e.g., `files/SQLite/app.db`) as well as in `fs_list_or_read(root="files", relativePath="SQLite")`.
   - JS `console.*` logs appear in `logs_query_recent(minLevel="D", tagContains="ReactNativeJS")`.
-  - `testID` maps to `testTag` (and `accessibilityLabel` to `contentDescription`) in `ui_dump_hierarchy`.
-  - All JS `fetch()`/`axios`/`XHR` traffic is captured and mockable when `OkHttpClientProvider` attaches `DroidXRayOkHttp.interceptor()`.
-  - `expo-sqlite` stores `.db` files under `files/SQLite/` by default (inspect with `fs_list_or_read(root="files", relativePath="SQLite")`, or open in `databases/` for live SQL queries). `react-native-mmkv` v4 requires `MMKV.initialize(this)` in Debug `MainApplication.onCreate()`.
+  - `testID` maps to `testTag` (and `accessibilityLabel` to `contentDescription`) in `ui_dump_hierarchy`, and `ui_perform_action` interacts directly with Paper/Fabric views.
+  - All JS `fetch()`/`axios`/`XHR` traffic is captured and mockable when `OkHttpClientProvider` attaches `DroidXRayOkHttp.interceptor()`. `react-native-mmkv` v4 requires `MMKV.initialize(this)` in Debug `MainApplication.onCreate()`.
 - **Flutter:**
-  - `sqflite` databases, `shared_preferences` (`SP` store `FlutterSharedPreferences`, `flutter.*` keys), and `mmkv` work automatically.
+  - `sqflite` (`databases/`), `drift` / custom SQLite files under `app_flutter/` (`app_flutter/<name>`) and `files/` (`files/<relPath>`), `shared_preferences` (`SP` store `FlutterSharedPreferences`, `flutter.*` keys), and `mmkv` work automatically.
+  - `ui_dump_hierarchy` reads Flutter Semantics nodes (`framework: "flutter"`, `flutterDetected: true`, `Semantics.identifier` → `testTag`), auto-enabling semantics on cold start if accessibility is off; `ui_perform_action` dispatches `tap`, `long_press`, `swipe`, `input_text`, and `key_event` directly to `FlutterView` and Flutter Semantics nodes.
   - Dart `print()`/`debugPrint()` output appears under `logs_query_recent(minLevel="I", tagContains="flutter")`.
-  - `path_provider` Support/Temp/External folders map to `fs_list_or_read` roots `files`/`cache`/`external_files` (`drift` needs `getDatabasesPath()` to appear in `db_inspect_schema`).
-  - Dart `http`/`dio` bypasses Java `OkHttp` and Flutter renders on `FlutterSurfaceView` (`ui_dump_hierarchy` sees the outer `FlutterView` + native `PlatformView`s). Check `tools/list` for any host custom tool registered via `DroidXRay.registerCustomTool` + `MethodChannel` (e.g., `flutter_inspect_state`).
+  - `path_provider` Support/Temp/External folders map to `fs_list_or_read` roots `files`/`cache`/`external_files`.
+  - Dart `http`/`dio` uses Dart VM `dart:io` sockets (bypassing Java `OkHttp`), so pure-Flutter apps without a Java `OkHttp` plugin report `network_*` as `UNAVAILABLE` (`"OkHttp not found on classpath"`). Check `tools/list` for any host custom tool registered via `DroidXRay.registerCustomTool` + `MethodChannel` (e.g., `flutter_inspect_state`).
 - **Kotlin Multiplatform (KMP & Compose Multiplatform):**
   - Ktor `OkHttp` engine + `DroidXRayOkHttp.interceptor()` provides full capture and live mocking for shared `commonMain` calls.
   - Compose Multiplatform renders via `AndroidComposeView`, so `ui_dump_hierarchy` inspects every `@Composable` and `Modifier.testTag(...)` natively.
@@ -139,4 +146,4 @@ DroidXRay persists the fatal crash snapshot (`cacheDir/droidxray_last_crash.json
 
 ## 4. Built-in Tool Reference
 
-Load [references/tool-cheatsheet.md](references/tool-cheatsheet.md) when you need the exact parameter names, enums, defaults, bounds, and error codes for all 14 built-in DroidXRay MCP tools.
+Load [references/tool-cheatsheet.md](references/tool-cheatsheet.md) when you need the exact parameter names, enums, defaults, bounds, and error codes for all 15 built-in DroidXRay MCP tools.

@@ -30,12 +30,12 @@ import io.droidxray.internal.probes.sqlite.SqliteProbeModule
 import io.droidxray.internal.probes.sqlite.SqliteQueryResult
 import io.droidxray.internal.probes.sqlite.SqliteSchemaSnapshot
 import io.droidxray.internal.probes.sqlite.SqliteTableSchema
+import io.droidxray.internal.probes.ui.UiActionExecutor
 import io.droidxray.internal.probes.ui.UiBounds
 import io.droidxray.internal.probes.ui.UiCaptureSnapshot
-import io.droidxray.internal.probes.ui.UiNodeIdentity
 import io.droidxray.internal.probes.ui.UiNodeSnapshot
-import io.droidxray.internal.probes.ui.UiNodeState
 import io.droidxray.internal.probes.ui.UiProbeModule
+import io.droidxray.internal.probes.ui.UiTargetEntry
 import io.droidxray.internal.server.ConsoleAssetSource
 import io.droidxray.internal.server.McpServerHost
 import io.droidxray.internal.util.DroidXRayDispatchers
@@ -66,7 +66,7 @@ class DroidXRayFullServerIntegrationTest {
     val tempFolder: TemporaryFolder = TemporaryFolder()
 
     @Test
-    fun `wires all 14 built-in tools, eager OkHttp capture and mock, and 3 MB streaming upload and download`() {
+    fun `wires all 15 built-in tools, eager OkHttp capture and mock, and 3 MB streaming upload and download`() {
         val dispatchers = DroidXRayDispatchers.createIsolated("full-14")
         val ioExec = Executors.newSingleThreadExecutor()
         val host = McpServerHost(dispatchers)
@@ -99,8 +99,8 @@ class DroidXRayFullServerIntegrationTest {
             engine.start(env)
             assertTrue("Expected full server to start", waitUntil { engine.isRunning && engine.activePort == port })
 
-            // 2. Verify tools/list exposes all 14 frozen built-in tools.
-            verifyAll14ToolsListed(port)
+            // 2. Verify tools/list exposes all 15 built-in tools.
+            verifyAll15ToolsListed(port)
 
             // 3. Verify all 6 domains end-to-end over /mcp JSON-RPC.
             verifyOverviewAndLogs(port)
@@ -114,12 +114,12 @@ class DroidXRayFullServerIntegrationTest {
         }
     }
 
-    private fun verifyAll14ToolsListed(port: Int) {
+    private fun verifyAll15ToolsListed(port: Int) {
         val listResp = postJsonRpc(port, """{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")
         assertEquals(200, listResp.statusCode)
         val toolsArray = JSONObject(listResp.bodyText()).getJSONObject("result").getJSONArray("tools")
         val toolNames = (0 until toolsArray.length()).map { toolsArray.getJSONObject(it).getString("name") }.toSet()
-        assertEquals(EXPECTED_14_TOOLS, toolNames)
+        assertEquals(EXPECTED_15_TOOLS, toolNames)
     }
 
     private fun verifyOverviewAndLogs(port: Int) {
@@ -250,6 +250,16 @@ class DroidXRayFullServerIntegrationTest {
         val uiDump = callTool(port, "ui_dump_hierarchy")
         assertEquals("io.droidxray.sample.MainActivity", uiDump.getString("foregroundActivity"))
         assertEquals("btn_login", uiDump.getJSONArray("roots").getJSONObject(0).getString("testTag"))
+        assertFalse(uiDump.getBoolean("flutterDetected"))
+
+        val uiAction =
+            callTool(
+                port,
+                "ui_perform_action",
+                JSONObject().put("action", "tap").put("nodeId", "compose_1"),
+            )
+        assertTrue(uiAction.getBoolean("success"))
+        assertEquals("compose_1", uiAction.getString("target"))
     }
 
     @Test
@@ -418,32 +428,64 @@ class DroidXRayFullServerIntegrationTest {
                         roots =
                             listOf(
                                 UiNodeSnapshot(
-                                    identity =
-                                        UiNodeIdentity(
-                                            id = "compose_1",
-                                            framework = UiNodeSnapshot.FRAMEWORK_COMPOSE,
-                                            className = "SemanticsNode",
-                                            role = "Button",
-                                            resourceId = null,
-                                            testTag = "btn_login",
-                                        ),
+                                    id = "compose_1",
+                                    framework = UiNodeSnapshot.FRAMEWORK_COMPOSE,
+                                    className = "SemanticsNode",
+                                    role = "Button",
+                                    resourceId = null,
+                                    testTag = "btn_login",
                                     text = "Login & Load Profile",
                                     contentDescription = null,
                                     bounds = UiBounds(0, 0, 200, 80),
-                                    state =
-                                        UiNodeState(
-                                            visible = true,
-                                            clickable = true,
-                                            enabled = true,
-                                            selected = false,
-                                            focused = false,
-                                        ),
+                                    visible = true,
+                                    clickable = true,
+                                    enabled = true,
+                                    selected = false,
+                                    focused = false,
                                     children = emptyList(),
                                 ),
                             ),
+                        targets = mapOf("compose_1" to UiTargetEntry(bounds = UiBounds(0, 0, 200, 80))),
                     )
                 },
                 mainThreadRunner = { _, task -> Result.success(task()) },
+                actionDriverFactory = {
+                    object : UiActionExecutor(null) {
+                        override fun isOnMainThread(): Boolean = false
+
+                        override fun windowBoundsOnScreen(): UiBounds = UiBounds(0, 0, 1080, 2400)
+
+                        override fun dispatchTouch(
+                            downTimeMs: Long,
+                            eventTimeMs: Long,
+                            action: Int,
+                            windowX: Float,
+                            windowY: Float,
+                            toolType: Int,
+                            source: Int,
+                        ): Boolean = true
+
+                        override fun dispatchKey(
+                            keyCode: Int,
+                            isBack: Boolean,
+                        ): Boolean = true
+
+                        override fun inputText(
+                            target: UiTargetEntry?,
+                            text: String,
+                        ): String = "edit_text"
+
+                        override fun postOnMain(
+                            delayMs: Long,
+                            task: Runnable,
+                        ): Boolean {
+                            task.run()
+                            return true
+                        }
+
+                        override fun uptimeMillis(): Long = 100L
+                    }
+                },
             )
         val roots = SandboxRootsProvider.fromDirectories(filesDir = filesDir, cacheDir = cacheDir)
         return object : DroidXRayRuntimeEngine.RuntimeEnvironment {
@@ -685,7 +727,7 @@ class DroidXRayFullServerIntegrationTest {
         val NEXT_INTEGRATION_PORT: java.util.concurrent.atomic.AtomicInteger =
             java.util.concurrent.atomic
                 .AtomicInteger(30_100)
-        val EXPECTED_14_TOOLS: Set<String> =
+        val EXPECTED_15_TOOLS: Set<String> =
             setOf(
                 "app_get_overview",
                 "logs_query_recent",
@@ -701,6 +743,7 @@ class DroidXRayFullServerIntegrationTest {
                 "fs_list_or_read",
                 "fs_write_or_delete",
                 "ui_dump_hierarchy",
+                "ui_perform_action",
             )
     }
 }

@@ -18,11 +18,11 @@
 
 | 调试能力 | 原生 Android（`View` / Compose） | React Native（`0.73+` / 新架构）与 Expo | Flutter（`3.22+`） | Kotlin Multiplatform（KMP / CMP） | Capacitor / 混合 WebView |
 | --- | --- | --- | --- | --- | --- |
-| **SQLite 数据库与一键导出 `.db`** | 自动发现（`Room` / `SQLite`）+ `DroidXRaySqlite` | 自动发现 `AsyncStorage`（`RKStorage`）、`WatermelonDB`、`quick-sqlite`、`op-sqlite`*（`expo-sqlite` 见目录提示）* | 自动发现 `sqflite`*（`drift` 加一行目录配置即可自动发现）* | 自动发现（`Room KMP`、`SQLDelight` `AndroidSqliteDriver`） | 自动发现（`@capacitor-community/sqlite` → `<name>SQLite.db`） |
+| **SQLite 数据库与一键导出 `.db`** | 自动发现（`databases/` 与 `files/` 下 `Room` / `SQLite`）+ `DroidXRaySqlite` | 自动发现 `AsyncStorage`（`RKStorage`）、`WatermelonDB`、`quick-sqlite`、`op-sqlite` 与 **`expo-sqlite`**（`files/SQLite/...`） | 自动发现 **`sqflite`**（`databases/`）与 **`drift`**（`app_flutter/...`、`files/...`） | 自动发现（`Room KMP`、`SQLDelight` `AndroidSqliteDriver`） | 自动发现（`@capacitor-community/sqlite` → `<name>SQLite.db`） |
 | **键值存储（`SP` / DataStore / MMKV）** | 自动发现 `SP` 与 `MMKV`；1 行注册 `DataStore` | 自动发现 `SP`；`react-native-mmkv` v4 加 1 行初始化即可*（v2/v3 见说明）* | 自动发现 `shared_preferences`（`FlutterSharedPreferences`）与 `mmkv` | 自动发现 `multiplatform-settings`（`SP`）与 `MMKV`；1 行注册 `DataStore` | 自动发现 `@capacitor/preferences`（`CapacitorStorage`） |
 | **应用沙盒文件（`filesDir` / `cacheDir`）** | 自动支持 | 自动支持（`expo-file-system`、`react-native-fs`、`expo-sqlite` 库文件） | 自动支持（`path_provider` 的 Support / Temp / External 目录） | 自动支持 | 自动支持（`@capacitor/filesystem` 的 Data / Cache / External） |
-| **网络抓包与免重编在线 Mock** | 1 行 `DroidXRayOkHttp.interceptor()` | **4 行 `OkHttpClientProvider` 配置**即可抓取并在线 Mock **所有 JS `fetch` / `axios` / `XHR`** | Dart `http`/`dio` 走 Dart VM 自带 Socket（不经过 Java `OkHttp`）；可用 15 行 `MethodChannel` 暴露给 AI | **1 行 Ktor `OkHttp` 引擎拦截器**即可抓取并在线 Mock 全部共享请求 | WebView 内 JS `fetch` 走 Chromium 内核（非 `OkHttp`）；原生 `OkHttp` 插件可抓 |
-| **真机实时画面与 UI 控件树** | 实时画面 + `View` 与 `Compose` 融合树 | 实时画面 + RN Paper/Fabric `View` 树（`testID` 自动映射为 `testTag`） | 实时画面正常投射 `FlutterSurfaceView`；控件树看到外层 `FlutterView` 及内嵌 `PlatformView` | 实时画面 + **100% 原生支持 Compose Multiplatform 语义树**（含 `Modifier.testTag`） | 实时投射 WebView 画面；控件树看到外层 `WebView` 容器 |
+| **网络抓包与免重编在线 Mock** | 1 行 `DroidXRayOkHttp.interceptor()` | **4 行 `OkHttpClientProvider` 配置**即可抓取并在线 Mock **所有 JS `fetch` / `axios` / `XHR`** | Dart `http`/`dio` 走 Dart VM 自带 Socket（纯 Flutter 应用下 `network_*` 返回 `UNAVAILABLE`：`"OkHttp not found on classpath"`）；可用 15 行 `MethodChannel` 暴露给 AI | **1 行 Ktor `OkHttp` 引擎拦截器**即可抓取并在线 Mock 全部共享请求 | WebView 内 JS `fetch` 走 Chromium 内核（非 `OkHttp`）；原生 `OkHttp` 插件可抓 |
+| **真机实时画面、UI 控件树与进程内交互** | 实时画面 + `View` 与 `Compose` 融合树 + **`ui_perform_action`** | 实时画面 + RN Paper/Fabric `View` 树（`testID` → `testTag`）+ **`ui_perform_action`** | 实时画面投射 `FlutterSurfaceView` + **Flutter Semantics 语义树**（`framework: "flutter"`）+ **`ui_perform_action`** | 实时画面 + **100% 原生 Compose Multiplatform 语义树**（`Modifier.testTag`）+ **`ui_perform_action`** | 实时投射 WebView 画面；控件树看到外层 `WebView` 容器 |
 | **单进程日志、闪退现场与自定义 AI 工具** | 自动支持 + `registerCustomTool` | 自动支持（`ReactNativeJS` 标签下的 JS `console.*` 与原生闪退）+ 自定义工具 | 自动支持（`print` / `debugPrint` 与插件/JNI 闪退）+ `MethodChannel` 自定义工具 | 自动支持 + `registerCustomTool` | 自动支持（`chromium` 标签下的 WebView JS `console.error`）+ 自定义工具 |
 
 ---
@@ -130,7 +130,7 @@ module.exports = function withDroidXRay(config) {
 
 - **JS `fetch` / `axios` 抓包与免刷新在线 Mock** — 直接查看请求/响应 JSON，并随时在浏览器或让 Claude Code / Cursor 动态把某个接口改成 `401`、`500` 或自定义返回数据，立刻生效。
 - **`AsyncStorage` 自动识别** — `@react-native-async-storage/async-storage` 在 Android 底层其实是一个名叫 **`RKStorage`** 的 SQLite 数据库（表名为 `catalystLocalStorage`，包含 `key` 和 `value` 两列），在**数据库**面板里就能直接查改和导出。
-- **各类 SQLite 库** — `WatermelonDB`、`react-native-quick-sqlite`、`@op-engineering/op-sqlite` 会自动出现在**数据库**面板。*（**`expo-sqlite` 小贴士**：Expo 默认把 `.db` 文件存在 `${filesDir}/SQLite/` 下，你可以在**沙盒文件 → `files/SQLite/`** 里直接看到并下载它；如果想在**数据库**面板里直接跑 SQL 在线查改，在调用 `openDatabaseAsync` / `openDatabaseSync` 时把 `directory` 设为 `/data/data/<你的包名>/databases` 即可。）*
+- **各类 SQLite 库（含 `expo-sqlite` 自动发现）** — `WatermelonDB`、`react-native-quick-sqlite`、`@op-engineering/op-sqlite` 以及默认把 `.db` 存在 `${filesDir}/SQLite/` 下的 **`expo-sqlite`** 都会自动出现在**数据库**面板、`db_inspect_schema` / `db_execute_query`（如 `files/SQLite/app.db`）和**一键导出 `.db`** 中，无需手动修改数据库目录。
 - **`react-native-mmkv` 小贴士** — **`react-native-mmkv` v4** 自带了 `com.tencent.mmkv.MMKV`，但默认只从 C++ 侧初始化；只要在 `MainApplication.onCreate()` 里补一行 `if (BuildConfig.DEBUG) com.tencent.mmkv.MMKV.initialize(this)`，所有 v4 的 MMKV 实例就会自动出现在**键值存储**面板里支持实时读写！*（旧版 v2/v3 只静态编译了 C++ 层，没有 Java 类，可在**沙盒文件 → `files/mmkv/`** 中查看和导出原始文件。）*
 - **真机画面、`testID` 布局框与双端口共存** — RN 控件上的 `testID` 会自动映射为控件树里的 `testTag`（`accessibilityLabel` 映射为 `contentDescription`）；JS 里的 `console.log` / `console.error` 会干净地出现在 `ReactNativeJS` 日志标签下；而且 Metro 打包服务（`adb reverse tcp:8081 tcp:8081`）与 DroidXRay（`adb forward tcp:18080 tcp:18080`）走同一根数据线互不冲突。
 
@@ -173,17 +173,17 @@ dependencies {
 
 ### 不用写一行 Dart 或 Kotlin 代码就能直接用的功能
 
-- **`sqflite` 数据库查改与一键导出 `.db`** — `sqflite` 默认存在 Android 标准 `databases/` 目录下，表结构浏览、在线 SQL 查询、行内改数据和一键下载 `.db` 文件全部自动就绪。*（如果用 **`drift` / `drift_flutter`**：它默认存在 `app_flutter/` 目录，传入 `DriftNativeOptions(databaseDirectory: () async => Directory(await getDatabasesPath()))` 即可让数据库面板自动识别。）*
+- **`sqflite`、`drift` 与自定义路径 SQLite 数据库（含一键导出 `.db`）** — DroidXRay 会自动扫描 `databases/`（`sqflite`）、`app_flutter/`（`drift` / `drift_flutter` 默认目录，以 `app_flutter/<路径>` 暴露）以及 `files/`（以 `files/<路径>` 暴露）下的标准 SQLite 文件，表结构浏览、在线 SQL 查询、行内改数据和一键下载 `.db` 全部零配置自动就绪，无需修改 `getDatabasesPath()`。
+- **Flutter Semantics 语义树（`ui_dump_hierarchy`）与进程内交互（`ui_perform_action`）** — 零 Flutter 依赖，`ui_dump_hierarchy` 会直接读取 Flutter `AccessibilityBridge` 语义树（冷启动未开系统无障碍时自动触发语义初始化），返回 `framework: "flutter"` 节点、文本/值、`Semantics(identifier: ...)` 映射的 `testTag`、屏幕坐标 `bounds` 以及交互状态（`checked`、`focusable`、`scrollable`）；AI 助手还可以直接通过 `ui_perform_action` 按 `nodeId` 或屏幕坐标在进程内执行 `tap`、`long_press`、`swipe`、`input_text`、`key_event`，无需外部 `adb`。*（建议给需要 AI 精准点击的自定义 Widget 加上 `Semantics(identifier: 'login_btn')` 或文本标签；系统权限弹窗等跨应用界面仍需外部 `adb`。）*
 - **`shared_preferences` 与 `mmkv`** — `FlutterSharedPreferences`（`flutter.*` 键值）和腾讯官方 `mmkv` Flutter 插件（调用 `await MMKV.initialize()` 后）都会自动出现在**键值存储**面板中，支持随时搜索和修改。
-- **`path_provider` 沙盒文件管理** — 直接在网页或通过 AI 浏览、上传和下载 `getApplicationSupportDirectory()`（`files`）、`getTemporaryDirectory()`（`cache`）与 `getExternalStorageDirectory()`（`external_files`）下的文件。*（注：`getApplicationDocumentsDirectory()` 对应 `app_flutter/` 目录，不在 `filesDir` 内。）*
+- **`path_provider` 沙盒文件管理** — 直接在网页或通过 AI 浏览、上传和下载 `getApplicationSupportDirectory()`（`files`）、`getTemporaryDirectory()`（`cache`）与 `getExternalStorageDirectory()`（`external_files`）下的文件。*（注：`getApplicationDocumentsDirectory()` 对应 `app_flutter/` 目录，存放在其中的 SQLite 数据库会直接在**数据库**面板和 `db_inspect_schema` 中自动发现。）*
 - **真机实时画面与纯净日志** — **真机画面**面板可以直接实时投射 `FlutterSurfaceView` 渲染画面（Android 8.0+），**日志**面板只看当前 App 自己的 Dart `print()` / `debugPrint()`（`flutter` 标签）和原生插件/JNI 闪退堆栈。
 
-### 坦诚说明：Dart 网络请求、Widget 树，以及如何用 15 行代码把 Dart 状态暴露给 AI
+### 坦诚说明：Dart 网络请求，以及如何用 15 行代码把 Dart 状态暴露给 AI
 
-因为 Flutter 自带独立渲染引擎与 Dart 虚拟机，有两个地方和原生 Android 不同：
+因为 Flutter 在 Android 进程内运行独立的 Dart 虚拟机，有一项能力与原生 Android 存在框架边界：
 
-1. **Dart 的 `http` / `dio` 不走 Java `OkHttp`**：Dart 默认通过 Dart VM 内部的 `dart:io` 直接建 Socket 发请求，不会经过 Android 层的 `OkHttpClient`。
-2. **Flutter 自绘 Widget 画面**：**真机画面**面板能看到完整的 Flutter 页面，而 `ui_dump_hierarchy` 看到的是外层 `FlutterView` 容器（以及页面里内嵌的原生 `WebView`、地图等 `PlatformView`）。
+- **Dart 的 `http` / `dio` 不走 Java `OkHttp`**：Dart 默认通过 Dart VM 内部的 `dart:io` 直接建 Socket 发请求，不会经过 Android 层的 `OkHttpClient`。在未引入 Java `OkHttp` 插件/桥接的纯 Flutter 应用中，`app_get_overview` 和 `network_*` 工具会如实报告网络探针为 `UNAVAILABLE`（`"OkHttp not found on classpath"`）。
 
 **想让 Claude Code 或 Cursor 直接读取 Riverpod / Bloc 内存状态或最近失败的 `Dio` 请求日志？** 在 `MainActivity.kt` 里加下面这段主线程安全的 `MethodChannel` 桥接即可（无需引入额外依赖，`profile` 和 `release` 包下会被 `droidxray-noop` 自动清空）：
 

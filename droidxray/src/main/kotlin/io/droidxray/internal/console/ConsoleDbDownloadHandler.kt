@@ -2,6 +2,7 @@ package io.droidxray.internal.console
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import io.droidxray.internal.probes.sqlite.SqliteFileDiscovery
 import io.droidxray.internal.server.HttpResponse
 import io.droidxray.internal.server.HttpWireCodec
 import io.droidxray.internal.util.SafeCatcher
@@ -86,44 +87,30 @@ internal class ConsoleDbDownloadHandler(
     internal companion object {
         private const val PARAM_DB_NAME: String = "dbName"
         private const val FALLBACK_DB_NAME: String = "database.db"
-        private val FORBIDDEN_NAME_CHARS: CharArray = charArrayOf('/', '\\', '"')
+        internal const val WAL_CHECKPOINT_OPEN_FLAGS: Int =
+            SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS
 
-        internal fun isSafeDatabaseName(dbName: String): Boolean {
-            if (dbName.isBlank() || dbName == "." || dbName.contains("..")) {
+        internal fun isSafeDatabaseName(dbName: String): Boolean = SqliteFileDiscovery.isSafeDatabaseName(dbName)
+
+        internal fun shouldCheckpointWal(dbFile: File): Boolean {
+            if (!dbFile.canWrite()) {
                 return false
             }
-            for (ch in dbName) {
-                if (ch.code < 0x20 || ch in FORBIDDEN_NAME_CHARS) {
-                    return false
-                }
-            }
-            return true
+            val walFile = File("${dbFile.path}-wal")
+            return walFile.isFile && walFile.length() > 0L
         }
 
         internal fun resolveAndroidDatabaseFile(
             appContext: Context,
             dbName: String,
         ): File? {
-            if (!isSafeDatabaseName(dbName)) {
-                return null
-            }
-            val canonicalTarget =
-                SafeCatcher.runIsolatedOrNull {
-                    val dbRoot =
-                        appContext.getDatabasePath("x").parentFile?.canonicalFile
-                            ?: return@runIsolatedOrNull null
-                    val target = appContext.getDatabasePath(dbName).canonicalFile
-                    val rootPrefix = dbRoot.path + File.separator
-                    if (!target.isFile || !target.path.startsWith(rootPrefix)) {
-                        return@runIsolatedOrNull null
-                    }
-                    target
-                } ?: return null
-
-            SafeCatcher.runIsolated {
-                SQLiteDatabase.openDatabase(canonicalTarget.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-                    db.rawQuery("PRAGMA wal_checkpoint(PASSIVE)", null).use { cursor ->
-                        cursor.moveToFirst()
+            val canonicalTarget = SqliteFileDiscovery.resolve(appContext, dbName) ?: return null
+            if (shouldCheckpointWal(canonicalTarget)) {
+                SafeCatcher.runIsolated {
+                    SQLiteDatabase.openDatabase(canonicalTarget.path, null, WAL_CHECKPOINT_OPEN_FLAGS).use { db ->
+                        db.rawQuery("PRAGMA wal_checkpoint(PASSIVE)", null).use { cursor ->
+                            cursor.moveToFirst()
+                        }
                     }
                 }
             }

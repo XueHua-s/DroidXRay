@@ -194,7 +194,7 @@ DROIDXRAY_TOKEN="&lt;token-from-logcat&gt;" npx -y droidxray-mcp-bridge --url ht
 
           <article class="card">
             <h3>Playbook B: Room, SQLite &amp; SQLCipher Inspection</h3>
-            <p><em>Setup:</em> Standard DBs auto-discover; register encrypted DBs once with <code>DroidXRaySqlite.register("cipher_db", db)</code>.</p>
+            <p><em>Setup:</em> Standard DBs across <code>databases/</code>, <code>files/</code>, and <code>app_flutter/</code> auto-discover; register encrypted DBs once with <code>DroidXRaySqlite.register("cipher_db", db)</code>.</p>
             <ol>
               <li><code>db_inspect_schema()</code> lists all discovered and registered databases.</li>
               <li><code>db_inspect_schema(dbName="app.db")</code> returns exact tables, columns, primary keys, and indexes.</li>
@@ -219,7 +219,7 @@ DROIDXRAY_TOKEN="&lt;token-from-logcat&gt;" npx -y droidxray-mcp-bridge --url ht
             <ol>
               <li>Re-launch the app; <code>droidxray-mcp-bridge</code> automatically refreshes <code>adb forward</code> and replays MCP <code>initialize</code> against the new PID.</li>
               <li>Call <code>logs_query_recent(includeLastCrash=true)</code> to read the saved fatal stack trace, last 20 single-PID app logs, and last 12 failed HTTP requests (credentials already masked).</li>
-              <li>Combine with <code>ui_dump_hierarchy</code> to verify the restored screen layout after applying the patch.</li>
+              <li>Combine with <code>ui_dump_hierarchy</code> (View, Compose &amp; Flutter semantics) and <code>ui_perform_action</code> to inspect and verify the restored screen flow after applying the patch.</li>
             </ol>
           </article>
         </div>
@@ -227,7 +227,7 @@ DROIDXRAY_TOKEN="&lt;token-from-logcat&gt;" npx -y droidxray-mcp-bridge --url ht
 
       <div class="callout callout-ok">
         <strong>Next:</strong> Building with React Native, Expo, Flutter, KMP, or Capacitor? Read the
-        <a href="../cross-platform/">Cross-Platform Android Debugging Guide</a> or inspect all 14 tool
+        <a href="../cross-platform/">Cross-Platform Android Debugging Guide</a> or inspect all 15 tool
         schemas in <a href="../../llms-full.txt"><code>llms-full.txt</code></a
         >.
       </div>

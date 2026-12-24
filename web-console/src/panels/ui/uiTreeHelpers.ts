@@ -108,7 +108,9 @@ export function nodeLabel(node: UiNode): string {
     const parts = node.className.split(".");
     return parts[parts.length - 1] ?? node.className;
   }
-  return node.framework === "compose" ? "ComposeNode" : "View";
+  if (node.framework === "compose") return "ComposeNode";
+  if (node.framework === "flutter") return "SemanticsNode";
+  return "View";
 }
 
 export function shortNodeTitle(node: UiNode): string {

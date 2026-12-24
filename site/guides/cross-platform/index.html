@@ -134,8 +134,8 @@
             <tbody>
               <tr>
                 <td><strong>SQLite &amp; 1-Click <code>.db</code> Export</strong></td>
-                <td>Auto: <code>AsyncStorage</code> (<code>RKStorage</code>), WatermelonDB, <code>quick-sqlite</code>, <code>op-sqlite</code> (<code>expo-sqlite</code> in Sandbox Files or pass <code>databases</code> dir)</td>
-                <td>Auto: <code>sqflite</code> (1-line <code>getDatabasesPath()</code> option for <code>drift</code>)</td>
+                <td>Auto: <code>AsyncStorage</code> (<code>RKStorage</code>), WatermelonDB, <code>quick-sqlite</code>, <code>op-sqlite</code>, <strong><code>expo-sqlite</code></strong> (<code>files/SQLite/...</code>)</td>
+                <td>Auto: <strong><code>sqflite</code></strong> (<code>databases/</code>) &amp; <strong><code>drift</code></strong> (<code>app_flutter/...</code>, <code>files/...</code>)</td>
                 <td>Auto: Room KMP, SQLDelight (<code>AndroidSqliteDriver</code>)</td>
                 <td>Auto: <code>@capacitor-community/sqlite</code> (<code>&lt;name&gt;SQLite.db</code>)</td>
               </tr>
@@ -156,15 +156,15 @@
               <tr>
                 <td><strong>Network &amp; Live Mock</strong></td>
                 <td><strong>4-line <code>OkHttpClientProvider</code> hook</strong> captures &amp; mocks all JS <code>fetch</code> / <code>axios</code> / <code>XHR</code></td>
-                <td>Dart <code>http</code>/<code>dio</code> uses Dart VM sockets; expose via <code>MethodChannel</code> custom tool</td>
+                <td>Dart <code>http</code>/<code>dio</code> uses Dart VM sockets (pure-Flutter apps report <code>network_*</code> as <code>UNAVAILABLE</code>: <code>"OkHttp not found on classpath"</code>); bridge via <code>MethodChannel</code> tool</td>
                 <td><strong>1-line Ktor <code>OkHttp</code> interceptor</strong> captures &amp; mocks all Ktor calls</td>
                 <td>WebView JS uses Chromium stack; native <code>OkHttp</code> plugins work</td>
               </tr>
               <tr>
-                <td><strong>Live Screen &amp; UI Tree</strong></td>
-                <td>Live screen + Paper/Fabric View tree (<code>testID</code> &rarr; <code>testTag</code>)</td>
-                <td>Live <code>FlutterSurfaceView</code> screen; tree sees outer <code>FlutterView</code> + <code>PlatformView</code>s</td>
-                <td>Live screen + <strong>100% native Compose Multiplatform</strong> tree</td>
+                <td><strong>Live Screen, UI Tree &amp; Actions</strong></td>
+                <td>Live screen + Paper/Fabric View tree (<code>testID</code> &rarr; <code>testTag</code>) + <strong><code>ui_perform_action</code></strong></td>
+                <td>Live <code>FlutterSurfaceView</code> screen + <strong>Flutter Semantics tree</strong> (<code>framework: "flutter"</code>) + <strong><code>ui_perform_action</code></strong></td>
+                <td>Live screen + <strong>100% native Compose Multiplatform</strong> tree + <strong><code>ui_perform_action</code></strong></td>
                 <td>Live WebView screen; pair with <code>chrome://inspect</code> for DOM</td>
               </tr>
               <tr>
@@ -209,7 +209,7 @@ OkHttpClientProvider.setOkHttpClientFactory {
         .build()
 }</code></pre>
         <ul>
-          <li><code>AsyncStorage</code> auto-appears as SQLite DB <code>RKStorage</code> (<code>catalystLocalStorage</code> table).</li>
+          <li><code>AsyncStorage</code> auto-appears as SQLite DB <code>RKStorage</code> (<code>catalystLocalStorage</code> table), and <code>expo-sqlite</code> databases under <code>files/SQLite/</code> auto-appear directly in <strong>Databases</strong> and <code>db_inspect_schema</code>.</li>
           <li>For <code>react-native-mmkv</code> v4, add <code>if (BuildConfig.DEBUG) com.tencent.mmkv.MMKV.initialize(this)</code> in <code>MainApplication.onCreate()</code> to edit keys live.</li>
           <li>Metro (<code>adb reverse tcp:8081 tcp:8081</code>) and DroidXRay (<code>adb forward tcp:18080 tcp:18080</code>) run side by side with zero port conflict. Managed Expo Config Plugin recipe lives in <a href="https://github.com/XueHua-s/DroidXRay/blob/main/docs/cross-platform.md"><code>docs/cross-platform.md</code></a>.</li>
         </ul>
@@ -230,12 +230,17 @@ dependencies {
     releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
 }</code></pre>
         <p>
-          <code>sqflite</code>, <code>FlutterSharedPreferences</code>, Flutter <code>mmkv</code>,
-          <code>path_provider</code>, live <code>FlutterSurfaceView</code> frames, and Dart
-          <code>print</code> logs work immediately. Because Dart <code>http</code>/<code>dio</code>
-          uses Dart VM sockets, optionally bridge live Riverpod/Bloc/Dio state into MCP via
-          <code>DroidXRay.registerCustomTool</code> + <code>MethodChannel</code> in
-          <code>MainActivity.kt</code> (stripped automatically in <code>profile</code>/<code>release</code>):
+          <code>sqflite</code>, <code>drift</code> (<code>app_flutter/</code> &amp; <code>files/</code>
+          auto-discovered), <code>FlutterSharedPreferences</code>, Flutter <code>mmkv</code>,
+          <code>path_provider</code>, live <code>FlutterSurfaceView</code> frames, <strong>Flutter
+          Semantics</strong> in <code>ui_dump_hierarchy</code> (with cold-start auto-enable),
+          in-process <code>ui_perform_action</code>, and Dart <code>print</code> logs work
+          immediately. Because Dart <code>http</code>/<code>dio</code> uses Dart VM sockets
+          (pure-Flutter apps report <code>network_*</code> as <code>UNAVAILABLE</code>:
+          <code>"OkHttp not found on classpath"</code>), optionally bridge live Riverpod/Bloc/Dio
+          state into MCP via <code>DroidXRay.registerCustomTool</code> + <code>MethodChannel</code>
+          in <code>MainActivity.kt</code> (stripped automatically in
+          <code>profile</code>/<code>release</code>):
         </p>
         <pre><code>DroidXRay.registerCustomTool("flutter_inspect_state", "Read live Dart state or recent Dio logs") { argsJson -&gt;
     suspendCoroutine { cont -&gt;

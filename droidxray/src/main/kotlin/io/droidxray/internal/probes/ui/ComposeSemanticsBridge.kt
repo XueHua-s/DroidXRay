@@ -102,29 +102,21 @@ internal object ComposeSemanticsBridge {
             return null
         }
 
-        val identity =
-            UiNodeIdentity(
-                id = "compose_${node.id}",
-                framework = UiNodeSnapshot.FRAMEWORK_COMPOSE,
-                className = COMPOSE_NODE_CLASS,
-                role = config.getOrNull(SemanticsProperties.Role)?.toString(),
-                resourceId = null,
-                testTag = config.getOrNull(SemanticsProperties.TestTag),
-            )
-        val state =
-            UiNodeState(
-                visible = visible,
-                clickable = SemanticsActions.OnClick in config,
-                enabled = SemanticsProperties.Disabled !in config,
-                selected = isSelectedOrToggledOn(config),
-                focused = config.getOrNull(SemanticsProperties.Focused) == true,
-            )
         return UiNodeSnapshot(
-            identity = identity,
+            id = "compose_${node.id}",
+            framework = UiNodeSnapshot.FRAMEWORK_COMPOSE,
+            className = COMPOSE_NODE_CLASS,
+            role = config.getOrNull(SemanticsProperties.Role)?.toString(),
+            resourceId = null,
+            testTag = config.getOrNull(SemanticsProperties.TestTag),
             text = extractText(config),
             contentDescription = extractContentDescription(config),
             bounds = bounds,
-            state = state,
+            visible = visible,
+            clickable = SemanticsActions.OnClick in config,
+            enabled = SemanticsProperties.Disabled !in config,
+            selected = isSelectedOrToggledOn(config),
+            focused = config.getOrNull(SemanticsProperties.Focused) == true,
             children = children,
         )
     }
