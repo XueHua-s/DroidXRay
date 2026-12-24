@@ -206,35 +206,46 @@ internal open class UiActionExecutor(
     ): Boolean {
         val currentLatch = CountDownLatch(1)
         latch = currentLatch
-        done.set(false)
-        touchActive.set(false)
-        step = 0
         mode = actionMode
+        step = 0
+        touchActive.set(false)
+        done.set(false)
         if (!postOnMain(0L, this)) {
             errCode = ERR_ACTION_FAILED
             errMsg = "Main looper unavailable."
             return false
         }
+        var interrupted = false
         val ok =
             try {
                 currentLatch.await(timeoutMs, TimeUnit.MILLISECONDS)
             } catch (_: InterruptedException) {
-                Thread.currentThread().interrupt()
+                interrupted = true
                 false
             }
-        if (!ok && done.compareAndSet(false, true)) {
+        val timedOut = !ok && done.compareAndSet(false, true)
+        if (timedOut) {
             errCode = ERR_ACTION_TIMEOUT
             errMsg = "UI action timed out."
             if (mode == 0) {
                 removeMainCallbacks(this)
                 if (touchActive.get()) postOnMain(0L, this)
             }
-            return false
+        } else if (!ok) {
+            while (currentLatch.count > 0L) {
+                try {
+                    currentLatch.await()
+                } catch (_: InterruptedException) {
+                    interrupted = true
+                }
+            }
         }
-        return errCode == null
+        if (interrupted) Thread.currentThread().interrupt()
+        return !timedOut && errCode == null
     }
 
     override fun run() {
+        var failureMsg: String? = null
         if (!done.get()) {
             val outcome =
                 SafeCatcher.runIsolated {
@@ -243,19 +254,20 @@ internal open class UiActionExecutor(
                         1 -> {
                             strArg = inputText(target, strArg.orEmpty())
                             finishMain(if (strArg == null) "No editable text target found." else null)
+                            null
                         }
                         else -> {
                             val code = meta.toInt()
                             val ok = dispatchKey(code, code == KeyEvent.KEYCODE_BACK)
                             finishMain(if (ok) null else "Activity inactive.")
+                            null
                         }
                     }
                 }
-            outcome.exceptionOrNull()?.let { err ->
-                finishMain(err.message.orEmpty().ifEmpty { "UI action failed." })
-            }
+            failureMsg = outcome.getOrElse { err -> err.message.orEmpty().ifEmpty { "UI action failed." } }
         }
-        if (done.get() && mode == 0 && touchActive.compareAndSet(true, false)) {
+        val shouldCancel = (failureMsg != null || done.get()) && mode == 0
+        if (shouldCancel && touchActive.compareAndSet(true, false)) {
             val pts = line
             if (pts != null && pts.size >= 4) {
                 val cx = (pts[0] - winOx).toFloat()
@@ -265,9 +277,10 @@ internal open class UiActionExecutor(
                 }
             }
         }
+        failureMsg?.let { finishMain(it) }
     }
 
-    private fun stepGesture() {
+    private fun stepGesture(): String? {
         val cur = step
         val steps = (meta ushr 32).toInt().coerceAtLeast(1)
         val pts: IntArray
@@ -276,21 +289,17 @@ internal open class UiActionExecutor(
         val action: Int
         val ts: Long
         if (cur == 0) {
-            val win = windowBoundsOnScreen()
-            if (win == null || !win.isNonEmpty) {
-                finishMain("Window bounds unavailable.")
-                return
-            }
+            val win = windowBoundsOnScreen()?.takeIf { it.isNonEmpty } ?: return "Window bounds unavailable."
             winOx = win.left
             winOy = win.top
             val curLine = line
-            val anchor = if (curLine != null && curLine.size == 2) curLine else null
+            val anchor = curLine?.takeIf { it.size == 2 }
             val dir = strArg
             pts =
                 if (dir != null) {
                     resolveSwipeLine(IntArray(4), dir, target?.bounds, anchor, win)
                 } else {
-                    curLine ?: return
+                    curLine ?: return "UI action failed."
                 }
             line = pts
             downMs = uptimeMillis()
@@ -299,29 +308,28 @@ internal open class UiActionExecutor(
             wy = (pts[1] - winOy).toFloat()
             action = MotionEvent.ACTION_DOWN
         } else {
-            pts = line ?: return
+            pts = line ?: return "UI action failed."
             val ratio = cur.toFloat() / steps.toFloat()
             wx = (pts[0] - winOx) + (pts[2] - pts[0]) * ratio
             wy = (pts[1] - winOy) + (pts[3] - pts[1]) * ratio
             action = if (cur >= steps) MotionEvent.ACTION_UP else MotionEvent.ACTION_MOVE
             ts = uptimeMillis()
         }
-        dispatchTouch(downMs, ts, action, wx, wy, TOUCH_TOOL_TYPE, TOUCH_SOURCE)
-        if (action == MotionEvent.ACTION_DOWN) touchActive.set(true)
-        if (action == MotionEvent.ACTION_UP) {
-            touchActive.set(false)
-            finishMain(null)
-        } else {
-            step = cur + 1
-            if (!postOnMain(((meta and 0xFFFFFFFFL) / steps).coerceAtLeast(1L), this)) {
-                if (touchActive.compareAndSet(true, false)) {
-                    SafeCatcher.runIsolated {
-                        dispatchTouch(downMs, uptimeMillis(), MotionEvent.ACTION_CANCEL, wx, wy)
-                    }
+        var err: String? = null
+        if (!done.get()) {
+            dispatchTouch(downMs, ts, action, wx, wy, TOUCH_TOOL_TYPE, TOUCH_SOURCE)
+            if (action == MotionEvent.ACTION_DOWN) touchActive.set(true)
+            if (action == MotionEvent.ACTION_UP) {
+                touchActive.set(false)
+                finishMain(null)
+            } else if (!done.get()) {
+                step = cur + 1
+                if (!postOnMain(((meta and 0xFFFFFFFFL) / steps).coerceAtLeast(1L), this)) {
+                    err = "Main looper rejected step."
                 }
-                finishMain("Main looper rejected step.")
             }
         }
+        return err
     }
 
     private fun finishMain(msg: String?) {

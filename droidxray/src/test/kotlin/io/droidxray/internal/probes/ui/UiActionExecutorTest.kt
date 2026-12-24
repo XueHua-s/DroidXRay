@@ -10,8 +10,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 class UiActionExecutorTest {
     private data class TouchRecord(
@@ -30,18 +33,26 @@ class UiActionExecutorTest {
         private val failStepIndex: Int = -1,
         private val rejectPostAfter: Int = Int.MAX_VALUE,
         private val stallStepIndex: Int = -1,
+        private val awaitStallOnFirstPost: Boolean = false,
+        private val yieldBeforeCancel: Boolean = false,
         private val inputStrategy: String? = "flutter_semantics_set_text",
     ) : UiActionExecutor(null) {
         val touches: CopyOnWriteArrayList<TouchRecord> = CopyOnWriteArrayList()
         val postedDelays: CopyOnWriteArrayList<Long> = CopyOnWriteArrayList()
         val keys: CopyOnWriteArrayList<Pair<Int, Boolean>> = CopyOnWriteArrayList()
         val removeCallbacksCount: AtomicInteger = AtomicInteger(0)
-        var lastStalledTask: Runnable? = null
-        var lastInputTarget: UiTargetEntry? = null
-        var lastInputText: String? = null
-        private var clockMs: Long = 1_000L
-        private var postCount: Int = 0
-        private var touchCount: Int = 0
+        val downDispatchedLatch: CountDownLatch = CountDownLatch(1)
+        val stalledLatch: CountDownLatch = CountDownLatch(1)
+
+        @Volatile var lastStalledTask: Runnable? = null
+
+        @Volatile var lastInputTarget: UiTargetEntry? = null
+
+        @Volatile var lastInputText: String? = null
+
+        private val clockMs: AtomicLong = AtomicLong(1_000L)
+        private val postCount: AtomicInteger = AtomicInteger(0)
+        private val touchCount: AtomicInteger = AtomicInteger(0)
         private val executor = Executors.newSingleThreadExecutor()
 
         override fun isOnMainThread(): Boolean = onMain
@@ -57,11 +68,17 @@ class UiActionExecutorTest {
             toolType: Int,
             source: Int,
         ): Boolean {
-            val current = touchCount++
+            if (action == MotionEvent.ACTION_CANCEL && yieldBeforeCancel) {
+                repeat(16) { Thread.yield() }
+            }
+            val current = touchCount.getAndIncrement()
             if (current == failStepIndex && action != MotionEvent.ACTION_CANCEL) {
                 error("Injected dispatch failure at step $current")
             }
             touches.add(TouchRecord(downTimeMs, eventTimeMs, action, windowX, windowY, toolType, source))
+            if (action == MotionEvent.ACTION_DOWN) {
+                downDispatchedLatch.countDown()
+            }
             return true
         }
 
@@ -86,15 +103,21 @@ class UiActionExecutorTest {
             delayMs: Long,
             task: Runnable,
         ): Boolean {
-            val idx = postCount++
+            val idx = postCount.getAndIncrement()
             if (idx >= rejectPostAfter) return false
             postedDelays.add(delayMs)
-            clockMs += delayMs
+            clockMs.addAndGet(delayMs)
             if (idx == stallStepIndex) {
                 lastStalledTask = task
+                stalledLatch.countDown()
                 return true
             }
             executor.execute(task)
+            if (idx == 0 && awaitStallOnFirstPost) {
+                assertTrue("Timed out waiting for step-0 ACTION_DOWN", downDispatchedLatch.await(5, TimeUnit.SECONDS))
+                assertTrue("Timed out waiting for stalled step", stalledLatch.await(5, TimeUnit.SECONDS))
+                drain()
+            }
             return true
         }
 
@@ -102,7 +125,11 @@ class UiActionExecutorTest {
             removeCallbacksCount.incrementAndGet()
         }
 
-        override fun uptimeMillis(): Long = clockMs
+        override fun uptimeMillis(): Long = clockMs.get()
+
+        fun drain() {
+            executor.submit {}.get(5, TimeUnit.SECONDS)
+        }
 
         fun shutdown() {
             executor.shutdownNow()
@@ -278,69 +305,50 @@ class UiActionExecutorTest {
         }
     }
 
+    private fun tapArgs(
+        x: Int = 100,
+        y: Int = 200,
+    ): JSONObject =
+        JsonHelpers.obj {
+            put("action", "tap")
+            put("x", x)
+            put("y", y)
+        }
+
     @Test
     fun `emits 0 ACTION_CANCEL on pre-DOWN timeout and exactly 1 ACTION_CANCEL on post-DOWN timeout or failure`() {
         val preDownDriver = FakeActionDriver(stallStepIndex = 0)
-        val postDownDriver = FakeActionDriver(stallStepIndex = 1)
-        val failDriver = FakeActionDriver(failStepIndex = 1)
+        val postDownDriver = FakeActionDriver(stallStepIndex = 1, awaitStallOnFirstPost = true)
+        val failDriver = FakeActionDriver(failStepIndex = 1, yieldBeforeCancel = true)
         try {
             // Pre-DOWN timeout (step 0 stalled): 0 ACTION_CANCEL even if late task executes later
-            val preRes =
-                preDownDriver.perform(
-                    arguments =
-                        JsonHelpers.obj {
-                            put("action", "tap").also {
-                                put("x", 100)
-                                put("y", 200)
-                            }
-                        },
-                    latestTargets = emptyMap(),
-                    timeoutHeadroomMs = 20L,
-                )
+            val preRes = preDownDriver.perform(tapArgs(), emptyMap(), timeoutHeadroomMs = 20L)
             assertTrue(preRes.isError)
             assertEquals(UiActionExecutor.ERR_ACTION_TIMEOUT, JSONObject(preRes.text).getString("errorCode"))
             assertEquals(1, preDownDriver.removeCallbacksCount.get())
             preDownDriver.lastStalledTask?.run()
             assertEquals(0, preDownDriver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
 
-            // Post-DOWN timeout (step 1 stalled): removeCallbacks called, 1 ACTION_CANCEL even if late task fires
-            val postRes =
-                postDownDriver.perform(
-                    arguments =
-                        JsonHelpers.obj {
-                            put("action", "tap").also {
-                                put("x", 100)
-                                put("y", 200)
-                            }
-                        },
-                    latestTargets = emptyMap(),
-                    timeoutHeadroomMs = 20L,
-                )
+            // Post-DOWN timeout (step 1 stalled after deterministic step-0 DOWN): exact-once ACTION_CANCEL
+            val postRes = postDownDriver.perform(tapArgs(), emptyMap(), timeoutHeadroomMs = 20L)
             assertTrue(postRes.isError)
             assertEquals(UiActionExecutor.ERR_ACTION_TIMEOUT, JSONObject(postRes.text).getString("errorCode"))
             assertEquals(1, postDownDriver.removeCallbacksCount.get())
-            Thread.sleep(50L)
+            postDownDriver.drain()
             postDownDriver.lastStalledTask?.run()
+            assertEquals(MotionEvent.ACTION_DOWN, postDownDriver.touches.first().action)
             assertEquals(1, postDownDriver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
             val cancel = postDownDriver.touches.single { it.action == MotionEvent.ACTION_CANCEL }
             assertEquals(MotionEvent.TOOL_TYPE_FINGER, cancel.toolType)
             assertEquals(InputDevice.SOURCE_TOUCHSCREEN, cancel.source)
 
-            // Failure on ACTION_UP -> must emit exactly 1 ACTION_CANCEL
-            val failRes =
-                failDriver.perform(
-                    arguments =
-                        JsonHelpers.obj {
-                            put("action", "tap").also {
-                                put("x", 100)
-                                put("y", 200)
-                            }
-                        },
-                    latestTargets = emptyMap(),
-                )
+            // Failure on ACTION_UP -> ACTION_CANCEL must complete BEFORE perform() returns (no drain needed)
+            val failRes = failDriver.perform(tapArgs(), emptyMap())
             assertTrue(failRes.isError)
             assertEquals(UiActionExecutor.ERR_ACTION_FAILED, JSONObject(failRes.text).getString("errorCode"))
             assertEquals(MotionEvent.ACTION_DOWN, failDriver.touches.first().action)
+            assertEquals(1, failDriver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
+            failDriver.drain()
             assertEquals(1, failDriver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
         } finally {
             preDownDriver.shutdown()
@@ -350,8 +358,37 @@ class UiActionExecutorTest {
     }
 
     @Test
+    fun `emits exact-once ACTION_CANCEL before perform returns on step rejection and repeated failures`() {
+        val rejectDriver = FakeActionDriver(rejectPostAfter = 1, yieldBeforeCancel = true)
+        try {
+            val rejectRes = rejectDriver.perform(tapArgs(), emptyMap())
+            assertTrue(rejectRes.isError)
+            assertEquals(UiActionExecutor.ERR_ACTION_FAILED, JSONObject(rejectRes.text).getString("errorCode"))
+            assertEquals(MotionEvent.ACTION_DOWN, rejectDriver.touches.first().action)
+            assertEquals(1, rejectDriver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
+            rejectDriver.drain()
+            assertEquals(1, rejectDriver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
+        } finally {
+            rejectDriver.shutdown()
+        }
+
+        repeat(20) {
+            val driver = FakeActionDriver(failStepIndex = 1, yieldBeforeCancel = true)
+            try {
+                val res = driver.perform(tapArgs(), emptyMap())
+                assertTrue(res.isError)
+                assertEquals(UiActionExecutor.ERR_ACTION_FAILED, JSONObject(res.text).getString("errorCode"))
+                assertEquals(1, driver.touches.count { it.action == MotionEvent.ACTION_CANCEL })
+            } finally {
+                driver.shutdown()
+            }
+        }
+    }
+
+    @Test
     fun `validates missing Activity, unknown nodeId, and main thread guard`() {
         val driver = FakeActionDriver()
+        val mainDriver = FakeActionDriver(onMain = true)
         try {
             val noAct =
                 UiProbeModule(foregroundActivityProvider = { null }).executeAction(
@@ -367,13 +404,14 @@ class UiActionExecutorTest {
             assertEquals(UiActionExecutor.ERR_NODE_NOT_FOUND, JSONObject(missingNode.text).getString("errorCode"))
 
             val mainThreadGuard =
-                FakeActionDriver(onMain = true).perform(
+                mainDriver.perform(
                     arguments = JsonHelpers.obj { put("action", "key_event").also { put("key", "enter") } },
                     latestTargets = emptyMap(),
                 )
             assertEquals(UiActionExecutor.ERR_ACTION_FAILED, JSONObject(mainThreadGuard.text).getString("errorCode"))
         } finally {
             driver.shutdown()
+            mainDriver.shutdown()
         }
     }
 }
