@@ -14,7 +14,7 @@
     "build": "pnpm -r build",
     "verify": "pnpm -r verify",
     "check": "pnpm lint && pnpm typecheck && pnpm build && pnpm verify",
-    "site:build": "node scripts/build-site.mjs",
+    "site:build": "pnpm --filter @droidxray/site build:astro && node scripts/build-site.mjs",
     "release:bump": "node scripts/bump-version.mjs",
     "release:bump:check": "node scripts/bump-version.mjs --check",
     "prepare": "lefthook install"
