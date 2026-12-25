@@ -3,30 +3,54 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildDemoSite } from "./site/build-demo.mjs";
+import { generateAllLocalizedPages } from "./site/render-pages.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE_SRC = path.join(ROOT, "site");
 const OUT_DIR = path.join(ROOT, "_site");
 
-const REQUIRED_FILES = [
+const LOCALE_PREFIXES = ["", "zh/", "zh-tw/", "ja/", "ko/", "es/", "fr/", "de/"];
+const PAGE_SUFFIXES = [
   "index.html",
   "alternatives/index.html",
   "guides/ai-agents/index.html",
   "guides/cross-platform/index.html",
   "benchmarks/index.html",
+];
+
+const REQUIRED_FILES = [
+  ...LOCALE_PREFIXES.flatMap((prefix) => PAGE_SUFFIXES.map((suffix) => `${prefix}${suffix}`)),
+  "demo/index.html",
+  "demo/catalog.json",
+  "404.html",
+  "favicon.svg",
+  "favicon.ico",
+  "apple-touch-icon.png",
+  "icon-192.png",
+  "icon-512.png",
+  "site.webmanifest",
   "styles.css",
   "_headers",
+  "robots.txt",
+  "sitemap.xml",
   "llms.txt",
   "llms-full.txt",
   "server.json",
-  "robots.txt",
-  "sitemap.xml",
   "assets/demo.gif",
   "assets/icon.svg",
   "assets/og-card.png",
 ];
 
+const PNG_SPECS = [
+  ["assets/og-card.png", 1280, 640],
+  ["icon-192.png", 192, 192],
+  ["icon-512.png", 512, 512],
+  ["apple-touch-icon.png", 180, 180],
+];
+
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const ICO_MAGIC = Buffer.from([0x00, 0x00, 0x01, 0x00]);
 const SKIP_PROTOCOLS = [
   "http://",
   "https://",
@@ -34,6 +58,7 @@ const SKIP_PROTOCOLS = [
   "tel:",
   "#",
   "data:",
+  "blob:",
   "javascript:",
   "//",
 ];
@@ -81,15 +106,33 @@ function validateRequiredFiles() {
   }
 }
 
-function validateOgCard() {
-  const buf = fs.readFileSync(path.join(OUT_DIR, "assets", "og-card.png"));
+function validatePng(relPath, expectedWidth, expectedHeight) {
+  const buf = fs.readFileSync(path.join(OUT_DIR, relPath));
   if (buf.length < 24 || !buf.subarray(0, 8).equals(PNG_MAGIC)) {
-    throw new Error("assets/og-card.png is not a valid PNG file");
+    throw new Error(`${relPath} is not a valid PNG file`);
   }
   const width = buf.readUInt32BE(16);
   const height = buf.readUInt32BE(20);
-  if (width !== 1280 || height !== 640) {
-    throw new Error(`assets/og-card.png dimensions must be 1280x640, got ${width}x${height}`);
+  if (width !== expectedWidth || height !== expectedHeight) {
+    throw new Error(
+      `${relPath} dimensions must be ${expectedWidth}x${expectedHeight}, got ${width}x${height}`,
+    );
+  }
+}
+
+function validateAssets() {
+  for (const [relPath, width, height] of PNG_SPECS) {
+    validatePng(relPath, width, height);
+  }
+
+  const ico = fs.readFileSync(path.join(OUT_DIR, "favicon.ico"));
+  if (ico.length < 22 || !ico.subarray(0, 4).equals(ICO_MAGIC) || ico.readUInt16LE(4) < 1) {
+    throw new Error("favicon.ico is not a valid ICO file");
+  }
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(OUT_DIR, "site.webmanifest"), "utf8"));
+  if (!manifest || typeof manifest !== "object" || !Array.isArray(manifest.icons)) {
+    throw new Error("site.webmanifest must contain an icons array");
   }
 }
 
@@ -104,6 +147,55 @@ function validateServerJson() {
   }
   if (typeof parsed.version !== "string" || !parsed.version) {
     throw new Error("server.json is missing a non-empty version field");
+  }
+}
+
+function validateDemoCatalog() {
+  const raw = fs.readFileSync(path.join(OUT_DIR, "demo", "catalog.json"), "utf8");
+  const catalog = JSON.parse(raw);
+  if (!catalog || typeof catalog !== "object" || Array.isArray(catalog)) {
+    throw new Error("demo/catalog.json must be a JSON object");
+  }
+  for (const key of [
+    "name",
+    "version",
+    "license",
+    "homepage",
+    "repository",
+    "llmsTxt",
+    "demoUrl",
+  ]) {
+    if (typeof catalog[key] !== "string" || !catalog[key]) {
+      throw new Error(`demo/catalog.json missing required string field "${key}"`);
+    }
+  }
+  if (!Array.isArray(catalog.scenarios) || catalog.scenarios.length !== 4) {
+    throw new Error(
+      `demo/catalog.json must contain 4 scenarios, got ${catalog.scenarios?.length ?? 0}`,
+    );
+  }
+  const expectedIds = ["login-401", "room-dirty-data", "compose-inspector", "crash-forensics"];
+  const actualIds = catalog.scenarios.map((s) => s.id);
+  for (const id of expectedIds) {
+    if (!actualIds.includes(id)) {
+      throw new Error(`demo/catalog.json missing scenario "${id}"`);
+    }
+  }
+  for (const scenario of catalog.scenarios) {
+    if (
+      !scenario.title?.en ||
+      !scenario.title?.zh ||
+      !scenario.summary?.en ||
+      !scenario.summary?.zh ||
+      !scenario.prompts?.en ||
+      !scenario.prompts?.zh ||
+      !Array.isArray(scenario.mcpTools) ||
+      scenario.mcpTools.length === 0 ||
+      !scenario.url ||
+      !scenario.urlZh
+    ) {
+      throw new Error(`demo/catalog.json scenario "${scenario.id}" is missing required metadata`);
+    }
   }
 }
 
@@ -131,7 +223,7 @@ function validateJsonLd(pagePath, html) {
     }
   }
 
-  if (count === 0) {
+  if (count === 0 && relPage !== "404.html") {
     throw new Error(`No JSON-LD script blocks found in ${relPage}`);
   }
   return count;
@@ -141,7 +233,8 @@ function validateLocalLinks(pagePath, html) {
   const relPage = path.relative(OUT_DIR, pagePath);
   const stripped = html
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
 
   const tagRe = /<[a-zA-Z][a-zA-Z0-9:-]*\b([^>]*)>/g;
   const attrRe = /\b(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
@@ -180,15 +273,18 @@ function validateLocalLinks(pagePath, html) {
   return checked;
 }
 
-function main() {
+async function main() {
   assembleSite();
+  await generateAllLocalizedPages(OUT_DIR, SITE_SRC);
+  await buildDemoSite(ROOT, OUT_DIR);
   validateRequiredFiles();
-  validateOgCard();
+  validateAssets();
   validateServerJson();
+  validateDemoCatalog();
 
   const htmlFiles = collectHtmlFiles(OUT_DIR);
-  if (htmlFiles.length < 5) {
-    throw new Error(`Expected at least 5 HTML pages in _site/, found ${htmlFiles.length}`);
+  if (htmlFiles.length < 41) {
+    throw new Error(`Expected at least 41 HTML pages in _site/, found ${htmlFiles.length}`);
   }
 
   let totalJsonLd = 0;
@@ -200,13 +296,11 @@ function main() {
   }
 
   console.log(
-    `OK: built _site/ and validated ${htmlFiles.length} HTML pages, ${totalJsonLd} JSON-LD blocks, ${totalLinks} local links, og-card.png (1280x640), server.json, and _headers.`,
+    `OK: built _site/ and validated ${htmlFiles.length} HTML pages, ${totalJsonLd} JSON-LD blocks, ${totalLinks} local links, PNG icons/OG card, demo/catalog.json, server.json, and _headers.`,
   );
 }
 
-try {
-  main();
-} catch (error) {
+main().catch((error) => {
   console.error(`Site build failed: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
-}
+});
