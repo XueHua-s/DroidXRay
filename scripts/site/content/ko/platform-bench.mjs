@@ -17,7 +17,7 @@ export const PLATFORM_BENCH = {
     howToSteps: [
       {
         name: "Android 모듈에 DroidXRay Gradle 의존성 추가",
-        text: 'debugImplementation("io.github.xuehua-s:droidxray:0.1.2")와 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")를 추가하고 Flutter에서는 profileImplementation도 droidxray-noop으로 지정합니다.',
+        text: 'debugImplementation("io.github.xuehua-s:droidxray:0.1.3")와 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")를 추가하고 Flutter에서는 profileImplementation도 droidxray-noop으로 지정합니다.',
         hash: "#react-native",
       },
       {
@@ -49,8 +49,8 @@ export const PLATFORM_BENCH = {
     matrixRows: [
       [
         "<strong>SQLite 및 원클릭 <code>.db</code></strong>",
-        "자동: AsyncStorage(<code>RKStorage</code>), WatermelonDB, quick-sqlite, op-sqlite",
-        "자동: <code>sqflite</code> (<code>drift</code>는 1줄 경로 옵션)",
+        "자동: AsyncStorage(<code>RKStorage</code>), <code>expo-sqlite</code>(<code>files/SQLite/</code>), WatermelonDB, quick-sqlite, op-sqlite",
+        "자동: <code>sqflite</code>(<code>databases/</code>) 및 <code>drift</code>(<code>app_flutter/</code>)",
         "자동: Room KMP, SQLDelight(<code>AndroidSqliteDriver</code>)",
         "자동: <code>@capacitor-community/sqlite</code>",
       ],
@@ -76,11 +76,11 @@ export const PLATFORM_BENCH = {
         "WebView는 Chromium 스택, 네이티브 OkHttp 플러그인 지원",
       ],
       [
-        "<strong>실시간 화면 및 UI 트리</strong>",
-        "실시간 화면 + Paper/Fabric View 트리(<code>testID</code> → <code>testTag</code>)",
-        "실시간 <code>FlutterSurfaceView</code> 화면 + 외부 View / PlatformView",
-        "실시간 화면 + <strong>100% 네이티브 Compose Multiplatform</strong> 트리",
-        "실시간 WebView 화면, DOM은 <code>chrome://inspect</code>와 병행",
+        "<strong>실시간 화면, UI 트리 및 액션</strong>",
+        "실시간 화면 + Paper/Fabric View 트리(<code>testID</code> → <code>testTag</code>) + <code>ui_perform_action</code>",
+        "실시간 <code>FlutterSurfaceView</code> 화면 + <strong>Flutter 시맨틱(<code>ui_dump_hierarchy</code>)</strong> + <code>ui_perform_action</code>",
+        "실시간 화면 + <strong>100% 네이티브 Compose Multiplatform</strong> 트리 + <code>ui_perform_action</code>",
+        "실시간 WebView 화면 + <code>ui_perform_action</code>, DOM은 <code>chrome://inspect</code>와 병행",
       ],
       [
         "<strong>로그 및 커스텀 AI 도구</strong>",
@@ -104,7 +104,7 @@ export const PLATFORM_BENCH = {
     flutterLead:
       "Kotlin <code>2.0.21+</code>을 확인하고 <code>profile</code>과 <code>release</code> 모두 <code>droidxray-noop</code>에 매핑해 프로파일링 영향을 차단하세요.",
     flutterBridgeLead:
-      "<code>sqflite</code>, <code>FlutterSharedPreferences</code>, <code>mmkv</code>, <code>path_provider</code>, 실시간 화면, Dart 로그가 즉시 동작하며 필요 시 <code>MethodChannel</code>로 Riverpod/Bloc/Dio 상태를 연결할 수 있습니다.",
+      "<code>sqflite</code>, <code>drift</code>(<code>app_flutter/</code>), <code>FlutterSharedPreferences</code>, <code>mmkv</code>, <code>path_provider</code>, 실시간 화면, <strong>Flutter 시맨틱(<code>ui_dump_hierarchy</code>)</strong>, 프로세스 내 <code>ui_perform_action</code>, Dart 로그가 즉시 동작하며 필요 시 <code>MethodChannel</code>로 Riverpod/Bloc/Dio 상태를 연결할 수 있습니다.",
     kmpHeading: "3. Kotlin Multiplatform (KMP & Compose Multiplatform)",
     kmpLead:
       "KMP와 Compose Multiplatform은 Kotlin 2.0+, <code>AndroidComposeView</code>, Room KMP, SQLDelight, Ktor <code>OkHttp</code>와 네이티브로 호환됩니다.",
@@ -116,31 +116,31 @@ export const PLATFORM_BENCH = {
   benchmarks: {
     title: "검증된 용량·지연 및 Release 제로 영향 벤치마크 — DroidXRay",
     description:
-      "DroidXRay v0.1.2 실측 산출물 바이트(116,373 B 웹 UI, +392 B / 0 B Release DEX), CI 강제 예산, 런타임 SLO 및 로컬 재현 명령을 공개합니다.",
+      "DroidXRay v0.1.3 실측 산출물 바이트(116,443 B 웹 UI, +392 B / 0 B Release DEX), CI 강제 예산, 런타임 SLO 및 로컬 재현 명령을 공개합니다.",
     ogImageAlt:
-      "DroidXRay v0.1.2 검증 벤치마크: 113.6 KiB 웹 UI, +392 B / 0 B Release DEX 및 CI 런타임 SLO",
+      "DroidXRay v0.1.3 검증 벤치마크: 113.7 KiB 웹 UI, +392 B / 0 B Release DEX 및 CI 런타임 SLO",
     breadcrumb: "벤치마크 및 예산",
     aboutTopics: [
-      "DroidXRay v0.1.2 실측 산출물 크기",
+      "DroidXRay v0.1.3 실측 산출물 크기",
       "Android R8 Release 제로 풋프린트 검증",
       "내장 웹 콘솔 Gzip 용량 예산",
       "Android 메인 스레드 시작 SLO",
       "MCP 32 KB 응답 절단 보호",
     ],
     h1: "검증된 용량·지연 및 Release 제로 영향 벤치마크",
-    lead: "이 페이지는 <strong>v0.1.2 빌드에서 직접 실측한 바이트 수</strong>와 <strong>CI 강제 Gradle 예산 및 아키텍처 SLO</strong>를 명확히 구분하며, 모든 수치는 로컬 명령으로 재현할 수 있습니다.",
-    measuredHeading: "1. 실측 산출물 크기 (v0.1.2 워크스페이스 빌드)",
+    lead: "이 페이지는 <strong>v0.1.3 빌드에서 직접 실측한 바이트 수</strong>와 <strong>CI 강제 Gradle 예산 및 아키텍처 SLO</strong>를 명확히 구분하며, 모든 수치는 로컬 명령으로 재현할 수 있습니다.",
+    measuredHeading: "1. 실측 산출물 크기 (v0.1.3 워크스페이스 빌드)",
     measuredCols: ["산출물", "실측 크기", "하드 예산", "여유분 / 의존성 프로필"],
     measuredRows: [
       [
         "<code>web-console/dist/index.html.gz</code> (AAR <code>assets/droidxray/index.html.gzip</code>)",
-        "<strong>116,373 B</strong> (113.65 KiB)",
+        "<strong>116,443 B</strong> (113.71 KiB)",
         "&le; 184,320 B (180 KiB)",
-        '<span class="pill">여유 67,947 B</span> (예산의 63.1%, gzip 매직 <code>1f 8b</code> 검증)',
+        '<span class="pill">여유 67,877 B</span> (예산의 63.2%, gzip 매직 <code>1f 8b</code> 검증)',
       ],
       [
         "<code>web-console/dist/index.html</code> (비압축 단일 HTML)",
-        "<strong>398,971 B</strong> (389.62 KiB)",
+        "<strong>399,185 B</strong> (389.83 KiB)",
         "단일 파일 번들",
         "외부 CDN 요청 0건; 7개 탭·8개 언어·라이트/다크 테마 내장",
       ],
@@ -151,13 +151,13 @@ export const PLATFORM_BENCH = {
         '<span class="pill">의존성 0</span> (<code>node:*</code> 내장 모듈만 사용, Node &ge; 22.12.0)',
       ],
       [
-        "<code>io.github.xuehua-s:droidxray:0.1.2</code> Debug AAR",
-        "<strong>345,490 B</strong> (337.4 KiB)",
+        "<code>io.github.xuehua-s:droidxray:0.1.3</code> Debug AAR",
+        "<strong>353,370 B</strong> (345.1 KiB)",
         "&le; 358,400 B (350 KiB)",
         "<code>kotlin-stdlib</code> + <code>startup-runtime</code>만 의존; 선택 SDK는 <code>compileOnly</code>",
       ],
       [
-        "<code>io.github.xuehua-s:droidxray-noop:0.1.2</code> Release AAR",
+        "<code>io.github.xuehua-s:droidxray-noop:0.1.3</code> Release AAR",
         "<strong>8,345 B</strong> (8.1 KiB)",
         "제로 풋프린트 게이트",
         "R8 적용 후 <code>:sample-app</code> <code>+392 B</code>, <code>:sample-barebone</code> <code>0 B</code>",

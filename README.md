@@ -40,7 +40,7 @@
 
 When building web apps, AI coding assistants can look straight at browser DevTools to check failed API calls, local storage, and DOM elements. On Android, AI tools can't see inside your app — so they end up taking slow screenshots and digging through thousands of noisy system logs to guess what went wrong. **DroidXRay puts a lightweight debug hub directly inside your Debug app:**
 
-- **Let AI inspect what's actually happening inside your app** — Claude Code, Cursor, and Codex can directly read failed OkHttp `401/500` responses, query and edit local databases (Room / SQLite) and key-value storage (`SharedPreferences`, DataStore, Tencent MMKV), read/write app files, and inspect the live `View` + **Jetpack Compose** UI tree.
+- **Let AI inspect & drive what's actually happening inside your app** — Claude Code, Cursor, and Codex can directly read failed OkHttp `401/500` responses, query and edit local databases (Room / SQLite across `databases/`, `files/`, and `app_flutter/`) and key-value storage (`SharedPreferences`, DataStore, Tencent MMKV), read/write app files, inspect the live `View` + **Jetpack Compose** + **Flutter** semantics tree, and perform in-process UI actions (`tap`, `long_press`, `swipe`, `input_text`, `key_event`).
 - **Open a full visual debug dashboard in your desktop browser** — No desktop app to install. Open `http://localhost:18080` to browse network traffic, edit database rows like a spreadsheet, and inspect your phone's live screen with interactive UI bounds (`8` UI languages plus Light and Dark themes built in).
 - **Mock API responses without rebuilding & keep crash clues after a crash** — Change any endpoint's status code, JSON body, or delay live without waiting for Gradle to recompile; if your app crashes, the fatal stack trace, last 20 app logs, and last 12 failed API calls are saved automatically so you or your AI assistant can still read them.
 - **Drop-in safe, with zero bloat in your Release APK** — Zero third-party networking or JSON library conflicts in Debug, missing optional SDKs (like MMKV or Compose) never crash your app, and the `droidxray-noop` Release stub adds less than `2 KB` after R8.
@@ -63,7 +63,7 @@ When building web apps, AI coding assistants can look straight at browser DevToo
 ## 30-Second Quickstart
 
 > **Building with React Native, Expo, Flutter, Kotlin Multiplatform (KMP), or Capacitor?** Jump to the [**60-Second Cross-Platform Android Setup Guide →**](./docs/cross-platform.md).
-> Local SQLite databases (`AsyncStorage` / `sqflite` / `SQLDelight`), `SharedPreferences` / MMKV, sandbox files, app logs, and the live phone screen work out of the box — plus 4 lines capture & live-mock all React Native `fetch`/`axios` calls (or 1 line for KMP `Ktor`).
+> Local SQLite databases (`AsyncStorage` / `expo-sqlite` / `sqflite` / `drift` / `SQLDelight`), `SharedPreferences` / MMKV, sandbox files, app logs, live phone screen, **Flutter Semantics**, and in-process **`ui_perform_action`** work out of the box — plus 4 lines capture & live-mock all React Native `fetch`/`axios` calls (or 1 line for KMP `Ktor`).
 
 ### Step 1: Add two lines to `app/build.gradle.kts`
 
@@ -71,8 +71,8 @@ Requires **Android 6.0+ (`API 23+`)** and **Kotlin `2.0+`**. **No initialization
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.3")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")
 }
 ```
 
@@ -153,16 +153,16 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <token-f
 
 ## Feature Overview
 
-The browser dashboard (default port `18080`, auto-stepping across `18081..18099` if busy) and your AI coding tool share the exact same live data across **7 visual tabs** and **14 built-in AI tools** ([full tool parameters](./docs/06-Domain-Contracts-Spec.md)):
+The browser dashboard (default port `18080`, auto-stepping across `18081..18099` if busy) and your AI coding tool share the exact same live data across **7 visual tabs** and **15 built-in AI tools** ([full tool parameters](./docs/06-Domain-Contracts-Spec.md)):
 
 | Area | Browser Dashboard (`http://localhost:18080`) | AI Tools Exposed via MCP |
 | --- | --- | --- |
 | **App Overview & Custom Actions** | Check PID, current Activity, memory usage, active modules, and trigger custom app actions | `app_get_overview` + `DroidXRay.registerCustomTool(...)` |
 | **Network Traffic & Live Mock** | Inspect request/response headers & formatted JSON; override status codes, bodies, or latency live | `network_list_recent`, `network_get_detail`, `network_upsert_mock_rule`, `network_remove_mock_rules` |
-| **Databases (SQLite / Room)** | Auto-discover DBs, inspect schemas, run queries, edit rows inline & **1-click export `.db` files** | `db_inspect_schema`, `db_execute_query`, `db_execute_mutation` |
+| **Databases (SQLite / Room)** | Auto-discover DBs (`databases/`, `files/`, `app_flutter/`), inspect schemas, run queries, edit rows inline & **1-click export `.db` files** | `db_inspect_schema`, `db_execute_query`, `db_execute_mutation` |
 | **Key-Value (`SP` / DataStore / MMKV)** | Search, add, and edit `SharedPreferences`, **DataStore**, and **Tencent MMKV** in one place | `kv_list_stores_and_keys`, `kv_mutate_entry` |
 | **App Sandbox Files** | Browse app-private folders (`filesDir` / `cacheDir`) with drag-and-drop upload, download & preview | `fs_list_or_read`, `fs_write_or_delete` |
-| **Live Screen & UI Layout** | Stream the phone's live screen (Android 8.0+) with interactive `View` and **Compose** layout boxes | `ui_dump_hierarchy` |
+| **Live Screen, UI Layout & Actions** | Stream the phone's live screen (Android 8.0+) with interactive `View`, **Compose**, and **Flutter** layout boxes | `ui_dump_hierarchy`, `ui_perform_action` |
 | **App Logs & Crash Records** | Clean logs filtered strictly to your app's process, plus saved crash stack traces & failed requests | `logs_query_recent` (`includeLastCrash = true`) |
 
 ---
@@ -171,7 +171,7 @@ The browser dashboard (default port `18080`, auto-stepping across `18081..18099`
 
 | Tool | AI MCP & Crash Recovery | UI Workbench & Setup | Network & Live Mocking | Databases & Key-Value | Debug Deps & Release Impact |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`DroidXRay`** | **14 built-in MCP tools** + auto `adb forward` & auto-reconnect after crashes; saves crash stack, last 20 logs & 12 failed requests | **Built-in `113 KB` desktop browser workbench** (`http://localhost:18080`, zero desktop install, 8 languages, live screen + View/Compose) | Full OkHttp payloads + **live status/body/delay mocking** without rebuilding | SQLite/Room + **SQLCipher** + **1-click `.db` export**; unified `SP` + **DataStore** + **Tencent MMKV** | Only `kotlin-stdlib` + `startup-runtime` (zero Compose/SQLite/HTTP deps); `< 350 KB` Debug AAR, **`< 2 KB` Release DEX** (`+392 B` / `0 B` measured) |
+| **`DroidXRay`** | **15 built-in MCP tools** (including in-process `ui_perform_action`) + auto `adb forward` & auto-reconnect after crashes; saves crash stack, last 20 logs & 12 failed requests | **Built-in `113 KB` desktop browser workbench** (`http://localhost:18080`, zero desktop install, 8 languages, live screen + View/Compose/Flutter) | Full OkHttp payloads + **live status/body/delay mocking** without rebuilding | Auto SQLite/Room (`databases/`, `files/`, `app_flutter/`) + **SQLCipher** + **1-click `.db` export**; unified `SP` + **DataStore** + **Tencent MMKV** | Only `kotlin-stdlib` + `startup-runtime` (zero Compose/SQLite/HTTP deps); `< 350 KB` Debug AAR, **`< 2 KB` Release DEX** (`+392 B` / `0 B` measured) |
 | **External `adb` MCPs** *(e.g. `mobile-mcp`)* | External shell & tap/swipe automation; blind to in-process app internals | No visual inspector; relies on screenshots & `uiautomator` XML | Cannot see in-process HTTP calls | Needs root or fragile shell commands | Zero APK code (great for UI tapping across apps you don't own) |
 | **`WormaCeptor`** | Optional MCP hooks; on-device tooling without auto-reconnecting stdio bridge | On-device phone overlay UI directly inside the app (handy away from a laptop, cramped vs desktop browser) | On-device network capture & inspection | On-device storage views; lacks DroidXRay's unified MMKV + 1-click `.db` export combo | Pulls in-app overlay UI toolkit dependencies into Debug builds |
 | **`Android-Debug-Database`** | No MCP; no crash forensics | Zero-install browser viewer (unmaintained 6+ yrs) | No | Unencrypted SQLite & `SharedPreferences` only (no DataStore/MMKV/SQLCipher) | Lightweight, outdated Gradle/AndroidX compatibility |
@@ -186,7 +186,7 @@ The browser dashboard (default port `18080`, auto-stepping across `18081..18099`
 ## Is It Safe for My App & Release Builds?
 
 - **Near-zero impact on Release APKs (`< 2 KB`, verified `+392 B` / `0 B`)** — `droidxray-noop` is an empty stub with zero sockets, reflection, file I/O, background threads, or extra permissions; CI verifies binary API parity and `< 2 KB` Release DEX delta on every build ([verified benchmarks](./docs/benchmarks.md) · [verification matrix](./docs/07-Golden-Verification.md)).
-- **No dependency conflicts with your app** — The Debug library is `337 KB` (`345,490 B`, `<= 350 KB` cap, Android 6.0 / `API 23`+) and depends only on `kotlin-stdlib` and AndroidX `startup-runtime` — zero Compose, SQLite, Ktor, Netty, or Gson transitive dependencies to clash with your build.
+- **No dependency conflicts with your app** — The Debug library is `345 KB` (`353,370 B`, `<= 350 KB` cap, Android 6.0 / `API 23`+) and depends only on `kotlin-stdlib` and AndroidX `startup-runtime` — zero Compose, SQLite, Ktor, Netty, or Gson transitive dependencies to clash with your build.
 - **USB-local by default** — Listens only on `127.0.0.1` and blocks cross-site browser requests by default, so nobody else on your Wi-Fi can reach it unless you explicitly turn on `allowLanAccess = true` (which requires a random one-time pairing token; see [SECURITY.md](./SECURITY.md)).
 - **Automatic password & token masking** — Sensitive headers and fields (`Authorization`, `Cookie`, `password`, `access_token`, `refresh_token`, plus any custom keys you add) are masked before entering memory or crash logs.
 - **Won't lag your UI or blow up memory** — Targets `< 3 ms` cold startup on the main thread, caps network history at `4 MB`, and automatically paginates AI tool responses at `32 KB` so large payloads never flood your AI context window.
@@ -197,11 +197,11 @@ The browser dashboard (default port `18080`, auto-stepping across `18081..18099`
 
 ### What is the best Android MCP server for Claude Code, Cursor, or Codex?
 
-It depends on whether you want **outside-the-app UI tapping** or **inside-the-app inspection**. External `adb` MCPs (like `mobile-mcp`) tap buttons and grab screenshots from outside the OS, while **DroidXRay** runs inside your Debug process so Claude Code, Cursor, Windsurf, and Codex can directly inspect failed OkHttp `401/500` JSON payloads, inject live API mocks without rebuilding, query/edit Room/SQLite/SQLCipher tables and `SharedPreferences`/DataStore/Tencent MMKV keys, inspect fused `View` + Jetpack Compose semantics, and read saved post-crash snapshots. Many teams pair DroidXRay with `adb` input automation so AI can both drive the screen and see inside the app.
+It depends on whether you want **cross-app OS automation** or **inside-the-app inspection & interaction**. External `adb` MCPs (like `mobile-mcp`) tap buttons across any app or OS permission dialog from outside the process, while **DroidXRay** runs inside your Debug process so Claude Code, Cursor, Windsurf, and Codex can directly inspect failed OkHttp `401/500` JSON payloads, inject live API mocks without rebuilding, query/edit Room/SQLite/SQLCipher tables (`databases/`, `files/`, `app_flutter/`) and `SharedPreferences`/DataStore/Tencent MMKV keys, inspect fused `View` + Jetpack Compose + **Flutter** semantics, perform in-process UI actions (`ui_perform_action`), and read saved post-crash snapshots. Pair DroidXRay with external `adb` when you also need to handle OS system dialogs or multi-app flows.
 
 ### Can DroidXRay replace Android-Debug-Database, Flipper, Chucker, and Stetho?
 
-Yes — for everyday local debugging, DroidXRay replaces all four with a single `< 350 KB` Debug dependency and a built-in `113 KB` desktop browser workbench (`http://localhost:18080`, zero desktop install): it picks up where unmaintained **Android-Debug-Database** and **Stetho** left off (adding Room, SQLCipher, Jetpack DataStore, Tencent MMKV, sandbox files, and 1-click `.db` export), avoids **Flipper's** heavy desktop client and C++/`SoLoader` dependency headaches, and goes beyond view-only **Chucker** by adding live OkHttp response mocking and 14 native MCP tools for AI assistants.
+Yes — for everyday local debugging, DroidXRay replaces all four with a single `< 350 KB` Debug dependency and a built-in `113 KB` desktop browser workbench (`http://localhost:18080`, zero desktop install): it picks up where unmaintained **Android-Debug-Database** and **Stetho** left off (adding Room, SQLCipher, Jetpack DataStore, Tencent MMKV, sandbox files, and 1-click `.db` export), avoids **Flipper's** heavy desktop client and C++/`SoLoader` dependency headaches, and goes beyond view-only **Chucker** by adding live OkHttp response mocking and 15 native MCP tools for AI assistants.
 
 ### How does DroidXRay compare to on-device overlay toolkits like WormaCeptor?
 
@@ -209,11 +209,11 @@ On-device overlay toolkits like **WormaCeptor** are great when you want to inspe
 
 ### Does DroidXRay work with React Native, Expo, Flutter, and Kotlin Multiplatform (KMP)?
 
-Yes. Local SQLite (`AsyncStorage` `RKStorage`, `WatermelonDB`, `sqflite`, `SQLDelight`, `Room KMP`), `SharedPreferences`/MMKV, sandbox files, app logs, and live device screen streaming work out of the box across all of them. Add 4 lines to `OkHttpClientProvider` in **React Native / Expo** (or 1 line to Ktor's `OkHttp` engine in **KMP**) to capture and live-mock all API calls; **Flutter** apps map both `profile` and `release` to `droidxray-noop` and can optionally expose live Riverpod/Bloc/Dio state via a 15-line `MethodChannel` custom tool. See the [**60-Second Cross-Platform Setup Guide**](./docs/cross-platform.md).
+Yes. Local SQLite (`AsyncStorage` `RKStorage`, `expo-sqlite` under `files/SQLite/`, `WatermelonDB`, `sqflite`, `drift` under `app_flutter/`, `SQLDelight`, `Room KMP`), `SharedPreferences`/MMKV, sandbox files, app logs, live device screen streaming, **Flutter Semantics** (`ui_dump_hierarchy`), and in-process **`ui_perform_action`** work out of the box across all of them. Add 4 lines to `OkHttpClientProvider` in **React Native / Expo** (or 1 line to Ktor's `OkHttp` engine in **KMP**) to capture and live-mock all API calls; **Flutter** apps map both `profile` and `release` to `droidxray-noop` (pure-Flutter Dart `http`/`dio` bypasses Java `OkHttp`, so `network_*` reports `UNAVAILABLE` and live Riverpod/Bloc/Dio state can be exposed via a 15-line `MethodChannel` custom tool). See the [**60-Second Cross-Platform Setup Guide**](./docs/cross-platform.md).
 
 ### Will DroidXRay bloat my Release APK or cause dependency conflicts?
 
-No. In Release builds, `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")` strips away every socket, thread, manifest entry, and internal class — CI measures **`+392 B` DEX** on `:sample-app` and **`0 B` DEX** on `:sample-barebone` after R8 (hard limit `< 2 KB`; see [verified benchmarks](./docs/benchmarks.md)). In Debug builds, every optional integration (OkHttp, Room/SQLite, DataStore, MMKV, Compose) is `compileOnly` behind a class-presence gate, so missing libraries never cause `NoClassDefFoundError` or version clashes.
+No. In Release builds, `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")` strips away every socket, thread, manifest entry, and internal class — CI measures **`+392 B` DEX** on `:sample-app` and **`0 B` DEX** on `:sample-barebone` after R8 (hard limit `< 2 KB`; see [verified benchmarks](./docs/benchmarks.md)). In Debug builds, every optional integration (OkHttp, Room/SQLite, DataStore, MMKV, Compose) is `compileOnly` behind a class-presence gate, so missing libraries never cause `NoClassDefFoundError` or version clashes.
 
 ### What happens when my Android app crashes or restarts mid-session?
 

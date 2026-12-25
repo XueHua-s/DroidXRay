@@ -17,7 +17,7 @@ export const PLATFORM_BENCH = {
     howToSteps: [
       {
         name: "在 Android 模块添加 DroidXRay Gradle 依赖",
-        text: '添加 debugImplementation("io.github.xuehua-s:droidxray:0.1.2") 与 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")，Flutter 同步将 profileImplementation 指向 droidxray-noop。',
+        text: '添加 debugImplementation("io.github.xuehua-s:droidxray:0.1.3") 与 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")，Flutter 同步将 profileImplementation 指向 droidxray-noop。',
         hash: "#react-native",
       },
       {
@@ -49,8 +49,8 @@ export const PLATFORM_BENCH = {
     matrixRows: [
       [
         "<strong>SQLite 与一键导出 <code>.db</code></strong>",
-        "自动：AsyncStorage（<code>RKStorage</code>）、WatermelonDB、quick-sqlite、op-sqlite",
-        "自动：<code>sqflite</code>（<code>drift</code> 一行指定 databases 目录）",
+        "自动：AsyncStorage（<code>RKStorage</code>）、<code>expo-sqlite</code>（<code>files/SQLite/</code>）、WatermelonDB、quick-sqlite、op-sqlite",
+        "自动：<code>sqflite</code>（<code>databases/</code>）与 <code>drift</code>（<code>app_flutter/</code>）",
         "自动：Room KMP、SQLDelight（<code>AndroidSqliteDriver</code>）",
         "自动：<code>@capacitor-community/sqlite</code>",
       ],
@@ -76,11 +76,11 @@ export const PLATFORM_BENCH = {
         "WebView 走 Chromium 栈；原生 OkHttp 插件直接可用",
       ],
       [
-        "<strong>真机同屏与 UI 树</strong>",
-        "实时同屏 + Paper/Fabric View 树（<code>testID</code> 映射 <code>testTag</code>）",
-        "实时 <code>FlutterSurfaceView</code> 同屏 + 外层 View / PlatformView",
-        "实时同屏 + <strong>100% 原生 Compose Multiplatform</strong> 语义树",
-        "实时 WebView 画面；DOM 调试搭配 <code>chrome://inspect</code>",
+        "<strong>真机同屏、UI 树与交互</strong>",
+        "实时同屏 + Paper/Fabric View 树（<code>testID</code> 映射 <code>testTag</code>）+ <code>ui_perform_action</code>",
+        "实时 <code>FlutterSurfaceView</code> 同屏 + <strong>Flutter 语义树（<code>ui_dump_hierarchy</code>）</strong> + <code>ui_perform_action</code>",
+        "实时同屏 + <strong>100% 原生 Compose Multiplatform</strong> 语义树 + <code>ui_perform_action</code>",
+        "实时 WebView 画面 + <code>ui_perform_action</code>；DOM 调试搭配 <code>chrome://inspect</code>",
       ],
       [
         "<strong>日志与自定义 AI 工具</strong>",
@@ -104,7 +104,7 @@ export const PLATFORM_BENCH = {
     flutterLead:
       "确认 Kotlin 插件版本为 <code>2.0.21+</code>，并将 <code>profile</code> 与 <code>release</code> 构建类型统一指向 <code>droidxray-noop</code>，保证 <code>flutter run --profile</code> 性能剖析不受干扰：",
     flutterBridgeLead:
-      "<code>sqflite</code>、<code>FlutterSharedPreferences</code>、<code>mmkv</code>、<code>path_provider</code>、真机同屏与 Dart 日志开箱即用；可通过 <code>MethodChannel</code> 将 Riverpod/Bloc/Dio 状态注册为自定义 MCP 工具：",
+      "<code>sqflite</code>、<code>drift</code>（<code>app_flutter/</code>）、<code>FlutterSharedPreferences</code>、<code>mmkv</code>、<code>path_provider</code>、真机同屏、<strong>Flutter 语义树（<code>ui_dump_hierarchy</code>）</strong>、进程内 <code>ui_perform_action</code> 与 Dart 日志全部开箱即用；也可通过 <code>MethodChannel</code> 将 Riverpod/Bloc/Dio 状态注册为自定义 MCP 工具：",
     kmpHeading: "3. Kotlin Multiplatform（KMP 与 Compose Multiplatform）",
     kmpLead:
       "KMP 与 Compose Multiplatform 原生运行于 Kotlin 2.0+、<code>AndroidComposeView</code>、Room KMP、SQLDelight 与 Ktor <code>OkHttp</code>：",
@@ -116,31 +116,31 @@ export const PLATFORM_BENCH = {
   benchmarks: {
     title: "实测体积、耗时与 Release 零残留基准 — DroidXRay",
     description:
-      "公开 DroidXRay v0.1.2 实测产物体积（116,373 B 压缩 Web UI、+392 B / 0 B Release DEX）、CI 硬性体积门禁、运行时延迟 SLO 与本地复现命令。",
+      "公开 DroidXRay v0.1.3 实测产物体积（116,443 B 压缩 Web UI、+392 B / 0 B Release DEX）、CI 硬性体积门禁、运行时延迟 SLO 与本地复现命令。",
     ogImageAlt:
-      "DroidXRay v0.1.2 实测性能与体积基准：113.6 KiB Web 调试台、+392 B / 0 B Release DEX 与 CI 门禁",
+      "DroidXRay v0.1.3 实测性能与体积基准：113.7 KiB Web 调试台、+392 B / 0 B Release DEX 与 CI 门禁",
     breadcrumb: "性能与体积基准",
     aboutTopics: [
-      "DroidXRay v0.1.2 产物体积实测",
+      "DroidXRay v0.1.3 产物体积实测",
       "Android R8 Release 零残留验证",
       "单文件 Web 调试台 Gzip 体积预算",
       "Android 主线程启动耗时 SLO",
       "MCP 响应 32 KB 截断护栏",
     ],
     h1: "实测体积、耗时与 Release 零残留基准",
-    lead: "本页严格区分 <strong>v0.1.2 构建产物直接实测字节数</strong> 与 <strong>CI 强制执行的 Gradle 体积门禁及架构 SLO</strong>，每项数据均源自仓库构建输出与自动化校验任务，并支持本地一键复现。",
-    measuredHeading: "1. 实测产物体积（v0.1.2 工作区构建）",
+    lead: "本页严格区分 <strong>v0.1.3 构建产物直接实测字节数</strong> 与 <strong>CI 强制执行的 Gradle 体积门禁及架构 SLO</strong>，每项数据均源自仓库构建输出与自动化校验任务，并支持本地一键复现。",
+    measuredHeading: "1. 实测产物体积（v0.1.3 工作区构建）",
     measuredCols: ["构建产物", "实测体积", "硬性预算", "余量与依赖特征"],
     measuredRows: [
       [
         "<code>web-console/dist/index.html.gz</code>（AAR <code>assets/droidxray/index.html.gzip</code>）",
-        "<strong>116,373 B</strong>（113.65 KiB）",
+        "<strong>116,443 B</strong>（113.71 KiB）",
         "&le; 184,320 B（180 KiB）",
-        '<span class="pill">余量 67,947 B</span>（仅占预算 63.1%，校验 gzip 魔数 <code>1f 8b</code>）',
+        '<span class="pill">余量 67,877 B</span>（仅占预算 63.2%，校验 gzip 魔数 <code>1f 8b</code>）',
       ],
       [
         "<code>web-console/dist/index.html</code>（未压缩单文件 HTML）",
-        "<strong>398,971 B</strong>（389.62 KiB）",
+        "<strong>399,185 B</strong>（389.83 KiB）",
         "单文件零外链",
         "零外部 CDN 请求；完整内联 7 个面板、8 种语言与明暗双主题",
       ],
@@ -151,13 +151,13 @@ export const PLATFORM_BENCH = {
         '<span class="pill">0 运行时依赖</span>（仅使用 <code>node:*</code> 内置模块，Node &ge; 22.12.0）',
       ],
       [
-        "<code>io.github.xuehua-s:droidxray:0.1.2</code> Debug AAR",
-        "<strong>345,490 B</strong>（337.4 KiB）",
+        "<code>io.github.xuehua-s:droidxray:0.1.3</code> Debug AAR",
+        "<strong>353,370 B</strong>（345.1 KiB）",
         "&le; 358,400 B（350 KiB）",
         "仅依赖 <code>kotlin-stdlib</code> 与 <code>startup-runtime</code>；三方 SDK 全部 <code>compileOnly</code>",
       ],
       [
-        "<code>io.github.xuehua-s:droidxray-noop:0.1.2</code> Release AAR",
+        "<code>io.github.xuehua-s:droidxray-noop:0.1.3</code> Release AAR",
         "<strong>8,345 B</strong>（8.1 KiB）",
         "零残留门禁",
         "经 R8 裁剪后 <code>:sample-app</code> 实测 <code>+392 B</code>，<code>:sample-barebone</code> 为 <code>0 B</code>",

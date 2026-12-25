@@ -1,6 +1,6 @@
 export const SITE_ORIGIN = "https://droidxray.pages.dev";
 export const REPO_URL = "https://github.com/XueHua-s/DroidXRay";
-export const DEMO_VERSION = "0.1.2";
+export const DEMO_VERSION = "0.1.3";
 
 export const DEMO_SCENARIOS = [
   {
@@ -60,13 +60,13 @@ export const DEMO_SCENARIOS = [
       zh: "Compose 语义树与实时投屏",
     },
     summary: {
-      en: "Inspect a live 1080x2400 Pixel 9 Pro screen fused with Android View and Jetpack Compose semantics (testTag: btn_pay_now, promo_banner_card, order_total_text).",
-      zh: "检视 Pixel 9 Pro（1080x2400）实时屏幕与 Android View / Jetpack Compose 融合语义树（btn_pay_now、promo_banner_card、order_total_text）。",
+      en: "Inspect a live 1080x2400 Pixel 9 Pro screen fused with Android View, Jetpack Compose, and Flutter semantics (testTag: btn_pay_now, promo_banner_card, order_total_text), and execute in-process tap/swipe/input via ui_perform_action.",
+      zh: "检视 Pixel 9 Pro（1080x2400）实时屏幕与 Android View / Jetpack Compose / Flutter 融合语义树（btn_pay_now、promo_banner_card、order_total_text），并支持进程内 ui_perform_action 点击/滑动/输入。",
     },
-    mcpTools: ["ui_dump_hierarchy", "app_get_overview"],
+    mcpTools: ["ui_dump_hierarchy", "ui_perform_action", "app_get_overview"],
     prompts: {
-      en: "Inspect the foreground CheckoutComposeActivity in com.acme.shop.debug with ui_dump_hierarchy. Locate btn_pay_now, promo_banner_card, and order_total_text, check bounds and clickable state, and tell me if token_error_banner overlaps any checkout controls.",
-      zh: "请调用 ui_dump_hierarchy 检视 com.acme.shop.debug 当前前台 CheckoutComposeActivity，定位 btn_pay_now、promo_banner_card 与 order_total_text 的坐标与可点击状态，并确认 token_error_banner 是否遮挡结算控件。",
+      en: "Inspect the foreground CheckoutComposeActivity in com.acme.shop.debug with ui_dump_hierarchy. Locate btn_pay_now, promo_banner_card, and order_total_text, check bounds and clickable state, confirm token_error_banner does not overlap controls, and verify tapping compose_btn_pay_now via ui_perform_action.",
+      zh: "请调用 ui_dump_hierarchy 检视 com.acme.shop.debug 当前前台 CheckoutComposeActivity，定位 btn_pay_now、promo_banner_card 与 order_total_text 的坐标与可点击状态，确认 token_error_banner 未遮挡控件，并调用 ui_perform_action 验证点击 compose_btn_pay_now。",
     },
   },
   {
@@ -316,7 +316,7 @@ export function buildDemoJsonLd() {
         url: demoUrl,
         name: "DroidXRay Live Interactive Sandbox — Inspect Android Without a Phone",
         description:
-          "Zero-phone interactive browser sandbox running DroidXRay's real 7-tab inspector and 14 built-in Android MCP tools across OkHttp live mocking, Room/SQLite editing, DataStore/MMKV, Compose UI, and crash forensics.",
+          "Zero-phone interactive browser sandbox running DroidXRay's real 7-tab inspector and 15 built-in Android MCP tools across OkHttp live mocking, Room/SQLite editing, DataStore/MMKV, View/Compose/Flutter UI inspection & actions, and crash forensics.",
         inLanguage: "en",
         isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
         about: { "@id": `${SITE_ORIGIN}/#app` },

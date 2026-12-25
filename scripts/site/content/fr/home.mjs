@@ -1,7 +1,7 @@
 export const HOME = {
   ui: {
     siteDesc:
-      "Runtime Android Debug léger intégrant un serveur MCP de 14 outils et un inspecteur web local de 113 Ko sans empreinte en Release.",
+      "Runtime Android Debug léger intégrant un serveur MCP de 15 outils et un inspecteur web local de 113 Ko sans empreinte en Release.",
     appAltName: "Serveur MCP in-process pour Android et Inspecteur Web Local",
     appSubCategory: "Débogage Android et Serveur MCP",
     browserReq: "Tout navigateur de bureau moderne (Chrome, Safari, Edge, Firefox)",
@@ -33,7 +33,7 @@ export const HOME = {
       "3. Optionnel : installer la Skill officielle droidxray-debug",
       "4. Ouvrir le tableau de bord web intégré",
     ],
-    footerMeta: "DroidXRay v0.1.2 · Licence Apache-2.0 · ID MCP",
+    footerMeta: "DroidXRay v0.1.3 · Licence Apache-2.0 · ID MCP",
     datasetName: "Catalogue de scénarios du bac à sable interactif DroidXRay",
     datasetDesc:
       "Catalogue lisible par machine de 4 scénarios Android réalistes (mock OkHttp 401, réparation Room SQLite, inspecteur Compose UI, analyse post-crash) avec prompts IA.",
@@ -68,31 +68,31 @@ export const HOME = {
   overview: {
     title: "DroidXRay — Serveur MCP in-process Android et Inspecteur Web Local",
     description:
-      "Runtime Android Debug embarquant un serveur MCP de 14 outils et un inspecteur navigateur de 113 Ko pour mock OkHttp live, Room/SQLite/SQLCipher, DataStore/MMKV et Compose UI avec < 2 Ko DEX en Release.",
+      "Runtime Android Debug embarquant un serveur MCP de 15 outils et un inspecteur navigateur de 113 Ko pour mock OkHttp live, Room/SQLite/SQLCipher, DataStore/MMKV et UI View/Compose/Flutter avec < 2 Ko DEX en Release.",
     ogImageAlt:
-      "Aperçu DroidXRay : serveur MCP in-process de 14 outils et inspecteur web local pour Android",
+      "Aperçu DroidXRay : serveur MCP in-process de 15 outils et inspecteur web local pour Android",
     keywords:
-      "serveur MCP Android, inspecteur navigateur Android, mock OkHttp live, explorateur Room SQLite, inspecteur SQLCipher, éditeur DataStore MMKV, inspecteur Jetpack Compose, débogage Android Claude Code, Cursor Android MCP",
+      "serveur MCP Android, inspecteur navigateur Android, mock OkHttp live, explorateur Room SQLite, inspecteur SQLCipher, éditeur DataStore MMKV, inspecteur Jetpack Compose Flutter, débogage Android Claude Code, Cursor Android MCP",
     featureList: [
-      "14 outils MCP Streamable HTTP intégrés pour Claude Code, Cursor, Windsurf, Codex et Claude Desktop",
-      "Inspecteur web monofichier de 113,6 Kio remplaçant Android-Debug-Database, Stetho, Chucker et Flipper sans installation",
+      "15 outils MCP Streamable HTTP intégrés (dont ui_perform_action in-process) pour Claude Code, Cursor, Windsurf, Codex et Claude Desktop",
+      "Inspecteur web monofichier de 113,7 Kio remplaçant Android-Debug-Database, Stetho, Chucker et Flipper sans installation",
       "Capture complète OkHttp et injection de mocks live (statut, corps, latence) sans recompiler",
-      "Détection automatique Room, SQLite et SQLCipher, console SQL, édition directe et export .db en 1 clic",
+      "Détection automatique Room, SQLite (databases/, files/, app_flutter/) et SQLCipher, console SQL, édition directe et export .db en 1 clic",
       "Recherche et édition en direct de SharedPreferences, Jetpack DataStore et Tencent MMKV",
-      "Flux écran PixelCopy combiné à la sémantique View + Jetpack Compose et snapshots post-crash persistés",
+      "Flux écran PixelCopy combiné à la sémantique View, Jetpack Compose et Flutter, actions UI in-process et snapshots post-crash",
     ],
     eyebrow: "MCP Streamable HTTP · Inspecteur Web Intégré · Apache-2.0",
     h1: "Serveur MCP in-process Android et Inspecteur Web Local",
-    lead: "Offrez à votre <strong>navigateur de bureau</strong> et à vos <strong>agents IA</strong> (Claude Code, Cursor, Windsurf, Codex) une vue rayons X sur toute app Android Debug en cours d'exécution. Inspectez les payloads OkHttp <code>401/500</code>, injectez des mocks live sans recompiler, éditez Room/SQLite/SQLCipher et <code>SharedPreferences</code>/DataStore/MMKV, et explorez <code>View</code> + Compose en direct — sans root, sans client lourd, <code>&lt; 2 Ko</code> DEX en Release.",
+    lead: "Offrez à votre <strong>navigateur de bureau</strong> et à vos <strong>agents IA</strong> (Claude Code, Cursor, Windsurf, Codex) une vue rayons X sur toute app Android Debug en cours d'exécution. Inspectez les payloads OkHttp <code>401/500</code>, injectez des mocks live sans recompiler, éditez Room/SQLite/SQLCipher et <code>SharedPreferences</code>/DataStore/MMKV, et explorez et pilotez <code>View</code> + Compose + Flutter en direct — sans root, sans client lourd, <code>&lt; 2 Ko</code> DEX en Release.",
     bookmarkMicro:
       "Pas de téléphone Android branché sous la main ? Lancez la démo sans appareil ci-dessus ou mettez une Star sur GitHub pour votre prochaine session.",
     stats: [
       {
-        value: "14 Outils · 7 Onglets",
+        value: "15 Outils · 7 Onglets",
         label: "Serveur MCP (/mcp) et console web sur le même port",
       },
       {
-        value: "113,6 Kio",
+        value: "113,7 Kio",
         label: "UI web gzippée monofichier mesurée (budget <= 180 Kio)",
       },
       {
@@ -123,7 +123,7 @@ export const HOME = {
       ],
       [
         "<strong>Déboguer Android sur React Native, Expo, Flutter, Kotlin Multiplatform ou Capacitor</strong>",
-        "Ajoutez DroidXRay dans <code>android/</code> pour AsyncStorage/sqflite/SQLDelight, MMKV et les requêtes JS RN via <code>OkHttpClientProvider</code>.",
+        "Ajoutez DroidXRay dans <code>android/</code> pour découvrir AsyncStorage/<code>expo-sqlite</code>/<code>sqflite</code>/<code>drift</code>/SQLDelight, lire la sémantique Flutter et lancer <code>ui_perform_action</code>, plus MMKV et RN via <code>OkHttpClientProvider</code>.",
       ],
       [
         "<strong>Évaluer les 7 onglets et outils MCP en 3 secondes sans téléphone branché</strong>",
@@ -131,7 +131,7 @@ export const HOME = {
       ],
       [
         "<strong>Vérifier l'empreinte zéro en Release et R8 avant déploiement en production</strong>",
-        "Consultez les mesures réelles v0.1.2 (<code>+392 o</code> / <code>0 o</code> Release DEX, <code>345 Ko</code> AAR Debug) et les commandes dans Mesures.",
+        "Consultez les mesures réelles v0.1.3 (<code>+392 o</code> / <code>0 o</code> Release DEX, <code>345 Ko</code> AAR Debug) et les commandes dans Mesures.",
       ],
     ],
     quickHeading: "Démarrage rapide en 30 secondes",
@@ -145,7 +145,7 @@ export const HOME = {
       },
       {
         title: "2. Connectez Claude Code, Cursor, Windsurf ou Codex (Optionnel)",
-        body: "<code>droidxray-mcp-bridge@0.1.2</code> (zéro dépendance npm, Node &gt;= 22.12.0) gère <code>adb forward</code> et rejoue la session MCP après un crash.",
+        body: "<code>droidxray-mcp-bridge@0.1.3</code> (zéro dépendance npm, Node &gt;= 22.12.0) gère <code>adb forward</code> et rejoue la session MCP après un crash.",
         snippetKey: "mcpQuick",
       },
       {
@@ -154,7 +154,7 @@ export const HOME = {
         snippetKey: "browser",
       },
     ],
-    capHeading: "14 Outils MCP intégrés et 7 Onglets Navigateur",
+    capHeading: "15 Outils MCP intégrés et 7 Onglets Navigateur",
     capLead:
       "Votre navigateur et votre assistant IA lisent exactement le même état en mémoire, extensible via <code>DroidXRay.registerCustomTool(...)</code>.",
     capCols: ["Domaine", "Onglet navigateur (localhost:18080)", "Outils MCP (POST /mcp)"],
@@ -171,7 +171,7 @@ export const HOME = {
       ],
       [
         "<strong>SQLite / Room / SQLCipher</strong>",
-        "Découverte auto, DDL, console SQL, édition directe et export <code>.db</code> en 1 clic",
+        "Découverte auto (<code>databases/</code>, <code>files/</code>, <code>app_flutter/</code>), DDL, console SQL, édition directe et export <code>.db</code> en 1 clic",
         "<code>db_inspect_schema</code>, <code>db_execute_query</code>, <code>db_execute_mutation</code>",
       ],
       [
@@ -185,9 +185,9 @@ export const HOME = {
         "<code>fs_list_or_read</code>, <code>fs_write_or_delete</code>",
       ],
       [
-        "<strong>Écran live et arbre UI</strong>",
-        "Écran WebP PixelCopy avec boîtes interactives View et Jetpack Compose",
-        "<code>ui_dump_hierarchy</code>",
+        "<strong>Écran live, arbre UI et actions</strong>",
+        "Écran WebP PixelCopy avec sémantique View, Compose et Flutter plus actions in-process",
+        "<code>ui_dump_hierarchy</code>, <code>ui_perform_action</code>",
       ],
       [
         "<strong>Journaux et indices post-crash</strong>",
@@ -200,22 +200,22 @@ export const HOME = {
       "Successeur moderne et sans installation d'Android-Debug-Database et Stetho, enrichi d'un serveur MCP natif.",
     cmpCols: [
       "Capacité",
-      "DroidXRay v0.1.2",
+      "DroidXRay v0.1.3",
       "Android-Debug-DB / Stetho / Flipper",
       "MCP ADB externes",
     ],
     cmpRows: [
       [
         "<strong>Inspecteur web</strong>",
-        "UI intégrée de 113,6 Kio (0 installation, 8 langues)",
+        "UI intégrée de 113,7 Kio (0 installation, 8 langues)",
         "Abandonnés/archivés ou client Electron lourd + C++",
         "CLI / chat uniquement (aucun tableau de bord visuel)",
       ],
       [
         "<strong>MCP IA et Mock live</strong>",
-        "14 outils in-process + mocks OkHttp sans recompiler",
+        "15 outils in-process (dont actions UI) + mocks OkHttp sans recompiler",
         "Aucun serveur MCP ; capture réseau en lecture seule",
-        "Clics et captures externes ; aucune visibilité HTTP",
+        "Clics et captures externes hors app ; aucune visibilité HTTP",
       ],
       [
         "<strong>Room, SQLCipher et MMKV</strong>",
@@ -235,7 +235,7 @@ export const HOME = {
     safetyCards: [
       {
         title: "Empreinte zéro en production",
-        body: "<code>droidxray-noop:0.1.2</code> fournit des API Kotlin strictement identiques sans socket, thread, réflexion ni permission ; CI impose <code>&lt; 2 Ko</code> DEX après R8.",
+        body: "<code>droidxray-noop:0.1.3</code> fournit des API Kotlin strictement identiques sans socket, thread, réflexion ni permission ; CI impose <code>&lt; 2 Ko</code> DEX après R8.",
       },
       {
         title: "Zéro conflit de dépendances",
@@ -270,7 +270,7 @@ export const HOME = {
       {
         kind: "benchmarks",
         title: "Mesures vérifiées et budgets CI →",
-        body: "Tailles mesurées v0.1.2, contrôles CI Release zéro empreinte, SLOs runtime et commandes de reproduction.",
+        body: "Tailles mesurées v0.1.3, contrôles CI Release zéro empreinte, SLOs runtime et commandes de reproduction.",
       },
     ],
     machineCallout:
@@ -283,15 +283,15 @@ export const HOME = {
       },
       {
         q: "Quelle est la différence entre DroidXRay et un serveur MCP adb externe ?",
-        a: "Les serveurs MCP adb externes opèrent hors processus via captures d'écran, XML uiautomator et Logcat système bruité. DroidXRay s'exécute dans votre processus Debug pour lire les JSON 401/500 OkHttp, injecter des mocks sans recompiler, interroger Room/SQLite/SQLCipher et DataStore/MMKV, lire la sémantique View + Compose et récupérer les snapshots post-crash.",
+        a: "Les serveurs MCP adb externes opèrent hors processus via captures d'écran, XML uiautomator et Logcat système bruité. DroidXRay s'exécute dans votre processus Debug pour lire les JSON 401/500 OkHttp, injecter des mocks sans recompiler, interroger Room/SQLite/SQLCipher (databases/, files/, app_flutter/) et DataStore/MMKV, lire la sémantique View + Compose + Flutter, exécuter ui_perform_action in-process et récupérer les snapshots post-crash.",
       },
       {
         q: "DroidXRay alourdit-il l'APK Release ou crée-t-il des conflits de dépendances ?",
-        a: "Non. En Release, io.github.xuehua-s:droidxray-noop:0.1.2 garde une API binaire identique sans socket, thread, réflexion ni permission, avec +392 o mesurés sur sample-app et 0 o sur sample-barebone après R8. L'AAR Debug dépend uniquement de kotlin-stdlib et startup-runtime.",
+        a: "Non. En Release, io.github.xuehua-s:droidxray-noop:0.1.3 garde une API binaire identique sans socket, thread, réflexion ni permission, avec +392 o mesurés sur sample-app et 0 o sur sample-barebone après R8. L'AAR Debug dépend uniquement de kotlin-stdlib et startup-runtime.",
       },
       {
         q: "DroidXRay fonctionne-t-il avec React Native, Expo, Flutter, KMP et Capacitor ?",
-        a: "Oui. Ces applications tournent dans des processus Android standard : SQLite (AsyncStorage RKStorage, sqflite, SQLDelight), SharedPreferences/MMKV, fichiers, logs et écran live fonctionnent immédiatement. Quatre lignes OkHttpClientProvider capturent et mockent fetch/axios sous React Native.",
+        a: "Oui. Ces applications tournent dans des processus Android standard : SQLite (AsyncStorage RKStorage, expo-sqlite dans files/SQLite/, sqflite, drift dans app_flutter/, SQLDelight), SharedPreferences/MMKV, fichiers, logs, sémantique Flutter (ui_dump_hierarchy) et ui_perform_action fonctionnent immédiatement. Quatre lignes OkHttpClientProvider capturent et mockent fetch/axios sous React Native.",
       },
       {
         q: "Comment DroidXRay sécurise-t-il le débogage local et LAN ?",

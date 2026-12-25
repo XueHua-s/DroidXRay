@@ -167,6 +167,7 @@ internal object OverviewDiscovery {
     const val CLASS_ANDROIDX_SQLITE: String = "androidx.sqlite.db.SupportSQLiteDatabase"
     const val CLASS_MMKV: String = "com.tencent.mmkv.MMKV"
     const val CLASS_COMPOSE_UI: String = "androidx.compose.ui.platform.AndroidComposeView"
+    const val CLASS_FLUTTER_VIEW: String = "io.flutter.embedding.android.FlutterView"
 
     fun filterSqliteDatabaseNames(
         discoveredNames: Array<String>?,
@@ -213,6 +214,7 @@ internal object OverviewDiscovery {
         val hasAndroidxSqlite = isClassPresent(CLASS_ANDROIDX_SQLITE)
         val hasMmkv = isClassPresent(CLASS_MMKV)
         val hasCompose = isClassPresent(CLASS_COMPOSE_UI)
+        val hasFlutter = isClassPresent(CLASS_FLUTTER_VIEW)
 
         val probes = linkedMapOf<String, ProbeActivationEntry>()
         probes["overview_logcat"] = buildOverviewLogcatStatus(registeredToolNames)
@@ -220,7 +222,7 @@ internal object OverviewDiscovery {
         probes["sqlite"] = buildSqliteStatus(registeredToolNames, hasAndroidxSqlite, registeredSqliteCount)
         probes["kv"] = buildKvStatus(registeredToolNames, hasDataStore, hasMmkv, registeredDataStoreCount)
         probes["files"] = buildFilesStatus(registeredToolNames)
-        probes["ui_tree"] = buildUiTreeStatus(registeredToolNames, hasCompose)
+        probes["ui_tree"] = buildUiTreeStatus(registeredToolNames, hasCompose, hasFlutter)
         return probes
     }
 
@@ -331,13 +333,17 @@ internal object OverviewDiscovery {
     private fun buildUiTreeStatus(
         tools: Set<String>,
         hasCompose: Boolean,
+        hasFlutter: Boolean,
     ): ProbeActivationEntry {
         val composeStatus =
             if (hasCompose) ProbeStatus.AVAILABLE.wireValue else ProbeStatus.UNAVAILABLE.wireValue
+        val flutterStatus =
+            if (hasFlutter) ProbeStatus.AVAILABLE.wireValue else ProbeStatus.UNAVAILABLE.wireValue
         val details =
             mapOf(
                 "androidView" to ProbeStatus.AVAILABLE.wireValue,
                 "composeSemantics" to composeStatus,
+                "flutterSemantics" to flutterStatus,
             )
         return if ("ui_dump_hierarchy" in tools) {
             ProbeActivationEntry(

@@ -1,6 +1,6 @@
-# DroidXRay MCP Tool Cheatsheet (All 14 Built-In Tools)
+# DroidXRay MCP Tool Cheatsheet (All 15 Built-In Tools)
 
-Compact parameter reference locked to DroidXRay `0.1.2` (`docs/06-Domain-Contracts-Spec.md`). Every tool returns a compact JSON string inside MCP `CallToolResult.content[0].text`, strictly bounded to `<= 32_768` UTF-8 bytes by `McpOutputGuard` (with `truncated: true` and pagination hints when exceeded).
+Compact parameter reference locked to DroidXRay `0.1.3` (`docs/06-Domain-Contracts-Spec.md`). Every tool returns a compact JSON string inside MCP `CallToolResult.content[0].text`, strictly bounded to `<= 32_768` UTF-8 bytes by `McpOutputGuard` (with `truncated: true` and pagination hints when exceeded).
 
 ## Quick Index
 
@@ -19,7 +19,8 @@ Compact parameter reference locked to DroidXRay `0.1.2` (`docs/06-Domain-Contrac
 | 11 | `kv_mutate_entry` | Mutating | Key-Value Stores |
 | 12 | `fs_list_or_read` | Read-only | Sandbox Files |
 | 13 | `fs_write_or_delete` | Mutating | Sandbox Files |
-| 14 | `ui_dump_hierarchy` | Read-only | View + Compose UI |
+| 14 | `ui_dump_hierarchy` | Read-only | View + Compose + Flutter UI |
+| 15 | `ui_perform_action` | Mutating | View + Compose + Flutter UI |
 
 *(Host apps may also expose custom business tools via `DroidXRay.registerCustomTool(...)`; they appear at the end of `tools/list` and broadcast `notifications/tools/list_changed` over `GET /mcp` SSE.)*
 
@@ -80,7 +81,7 @@ Lists active mock rules, removes one by ID, or clears all active rules.
 ## Domain 3: SQLite / Room Databases
 
 ### 7. `db_inspect_schema` *(READ_ONLY)*
-Lists all auto-discovered (`databases/`) and manually registered (`DroidXRaySqlite.register`) databases, or returns tables, views, columns, primary keys, and index DDL for a specific `dbName`.
+Lists all auto-discovered (`databases/` as bare names, `files/` as `files/<relPath>`, `app_flutter/` as `app_flutter/<relPath>`) and manually registered (`DroidXRaySqlite.register`) databases, or returns tables, views, columns, primary keys, and index DDL for a specific `dbName`.
 - `dbName`: `string` *(optional)*
 
 ### 8. `db_execute_query` *(READ_ONLY)*
@@ -139,13 +140,24 @@ Atomically writes a UTF-8 text or Base64 file (up to `512 KB`) or deletes a file
 
 ---
 
-## Domain 6: Merged View + Jetpack Compose UI Tree
+## Domain 6: Merged View + Jetpack Compose + Flutter UI Tree & In-Process Actions
 
 ### 14. `ui_dump_hierarchy` *(READ_ONLY)*
-Captures a compact UI hierarchy snapshot of the foreground Activity merging Android Views and Jetpack Compose Semantics nodes (`framework`, `className`, `role`, `resourceId`, `testTag`, `text`, `contentDescription`, `bounds`, and state flags). Main-thread capture times out at `1500 ms`.
+Captures a compact UI hierarchy snapshot of the foreground Activity merging Android Views, Jetpack Compose Semantics, and Flutter Semantics nodes (`id`, `framework`: `"view" | "compose" | "flutter"`, `className`, `role`, `resourceId`, `testTag`, `text`, `contentDescription`, screen pixel `bounds`, `checked`/`focusable`/`scrollable`/interactive state flags, and top-level `composeDetected` / `flutterDetected`). Auto-enables Flutter semantics on cold start if Android accessibility is off. Main-thread capture times out at `1500 ms`.
 - `maxDepth`: `integer` `1..40` (default `18`)
 - `onlyVisible`: `boolean` (default `true`)
 - `includeComposeUnmerged`: `boolean` (default `false`)
+
+### 15. `ui_perform_action` *(MUTATING)*
+Executes an in-process UI interaction inside the host foreground Activity window (no `adb` required), targeting a `nodeId` from the latest `ui_dump_hierarchy` snapshot or screen pixel coordinates across Android Views, Jetpack Compose, and Flutter. Operates only inside the host foreground Activity window (cannot tap OS dialogs or other apps).
+- `action`: `"tap" | "long_press" | "swipe" | "input_text" | "key_event"` **(required)**
+- `nodeId`: `string` *(optional; from latest `ui_dump_hierarchy`, e.g., `"view_3"`, `"compose_10"`, `"flutter_5"`)*
+- `x`, `y`: `integer` *(optional; screen pixel coordinates for `tap`/`long_press`, or `swipe` start/anchor)*
+- `endX`, `endY`: `integer` *(optional; `swipe` end screen pixel coordinates)*
+- `direction`: `"up" | "down" | "left" | "right"` *(optional; `swipe` finger-movement shorthand inside `nodeId` or window `20%..80%`)*
+- `durationMs`: `integer` *(optional; `long_press` default `600` range `100..2000`, `swipe` default `300` range `50..1500`)*
+- `text`: `string` *(required for `input_text`, max `4096` chars; tries Flutter `ACTION_SET_TEXT`, then `EditText`/`TextView`, then `InputConnection.commitText`)*
+- `key`: `"back" | "enter" | "delete" | "tab" | "escape" | "dpad_up" | "dpad_down" | "dpad_left" | "dpad_right"` *(required for `key_event`; `"back"` falls back to `OnBackPressedDispatcher` / `onBackPressed()`)*
 
 ---
 
@@ -158,4 +170,7 @@ Captures a compact UI hierarchy snapshot of the foreground Activity merging Andr
 | `ERR_NOT_FOUND` / `ERR_FILE_NOT_FOUND` | Requested `requestId`, database, store, or file path does not exist. |
 | `ERR_MULTI_STATEMENT_FORBIDDEN` / `ERR_READONLY_VIOLATION` | SQL guard blocked multi-statement `;` or write statement in `db_execute_query`. |
 | `ERR_UI_CAPTURE_TIMEOUT` | Foreground main thread did not respond within `1500 ms` (possible UI stall/ANR). |
+| `ERR_NO_FOREGROUND_ACTIVITY` | No resumed host Activity is active in the foreground; ask the user to foreground the app. |
+| `ERR_NODE_NOT_FOUND` | `nodeId` is missing or stale; call `ui_dump_hierarchy` again to refresh node IDs. |
+| `ERR_ACTION_TIMEOUT` / `ERR_ACTION_FAILED` | In-process UI action timed out or target could not accept input (e.g., empty bounds or non-editable target). |
 | `ERR_PAYLOAD_TOO_LARGE` | `fs_write_or_delete` content exceeded the `512 KB` single-write limit. |

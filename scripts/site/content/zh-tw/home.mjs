@@ -1,7 +1,7 @@
 export const HOME = {
   ui: {
     siteDesc:
-      "一行依賴嵌入 Android Debug 行程的開源執行階段，內建 14 個 MCP 工具與 113 KB 單檔瀏覽器除錯台，Release 正式版零殘留。",
+      "一行依賴嵌入 Android Debug 行程的開源執行階段，內建 15 個 MCP 工具與 113 KB 單檔瀏覽器除錯台，Release 正式版零殘留。",
     appAltName: "Android 行程內 MCP 伺服器與本機瀏覽器除錯台",
     appSubCategory: "Android 除錯與 MCP 開發工具",
     browserReq: "現代桌面瀏覽器（Chrome、Safari、Edge 或 Firefox）",
@@ -32,7 +32,7 @@ export const HOME = {
       "3. 選用：安裝官方 droidxray-debug Agent Skill",
       "4. 開啟內建桌面瀏覽器除錯台",
     ],
-    footerMeta: "DroidXRay v0.1.2 · Apache-2.0 授權 · MCP 識別碼",
+    footerMeta: "DroidXRay v0.1.3 · Apache-2.0 授權 · MCP 識別碼",
     datasetName: "DroidXRay 線上互動沙盒情境目錄",
     datasetDesc:
       "包含 4 個高頻 Android 除錯情境（登入 401 即時 Mock、Room 資料庫修復、Compose 版面透視、當機現場還原）與 AI 提示詞的機器可讀目錄。",
@@ -67,30 +67,30 @@ export const HOME = {
   overview: {
     title: "DroidXRay — Android 行程內 MCP 伺服器與本機瀏覽器除錯台",
     description:
-      "一行 debugImplementation 嵌入 Android 執行階段的開源除錯工具：內建 14 個 MCP 工具與 113 KB 瀏覽器除錯台，支援 OkHttp 即時 Mock、Room/SQLite/SQLCipher、DataStore/MMKV 與 Compose 視圖透視，Release 增量 < 2 KB。",
-    ogImageAlt: "DroidXRay 總覽：14 個 Android 行程內 MCP 工具與內建桌面瀏覽器除錯工作台",
+      "一行 debugImplementation 嵌入 Android 執行階段的開源除錯工具：內建 15 個 MCP 工具與 113 KB 瀏覽器除錯台，支援 OkHttp 即時 Mock、Room/SQLite/SQLCipher、DataStore/MMKV 與 View/Compose/Flutter 語意透視及互動，Release 增量 < 2 KB。",
+    ogImageAlt: "DroidXRay 總覽：15 個 Android 行程內 MCP 工具與內建桌面瀏覽器除錯工作台",
     keywords:
-      "Android MCP 伺服器, Android 瀏覽器除錯台, OkHttp 即時 Mock, Room SQLite 檢視器, SQLCipher 資料庫除錯, DataStore MMKV 編輯器, Jetpack Compose 版面檢查器, Claude Code Android 除錯, Cursor Android 除錯",
+      "Android MCP 伺服器, Android 瀏覽器除錯台, OkHttp 即時 Mock, Room SQLite 檢視器, SQLCipher 資料庫除錯, DataStore MMKV 編輯器, Jetpack Compose Flutter 語意檢查器, Claude Code Android 除錯, Cursor Android 除錯",
     featureList: [
-      "內建 14 個 MCP Streamable HTTP 工具，直連 Claude Code、Cursor、Windsurf、Codex 與 Claude Desktop",
-      "113.6 KiB 單檔桌面瀏覽器除錯台，免安裝桌面軟體，全面取代 Android-Debug-Database、Stetho、Chucker 與 Flipper",
+      "內建 15 個 MCP Streamable HTTP 工具（含行程內 ui_perform_action），直連 Claude Code、Cursor、Windsurf、Codex 與 Claude Desktop",
+      "113.7 KiB 單檔桌面瀏覽器除錯台，免安裝桌面軟體，全面取代 Android-Debug-Database、Stetho、Chucker 與 Flipper",
       "攔截 OkHttp 完整請求/回應內容並注入狀態碼、回應體與延遲即時 Mock，免重新編譯",
-      "自動偵測並線上編輯 Room、SQLite 與 SQLCipher 資料庫，支援一鍵匯出 .db 檔案",
+      "自動偵測（涵蓋 databases/、files/ 與 app_flutter/）並線上編輯 Room、SQLite 與 SQLCipher 資料庫，支援一鍵匯出 .db 檔案",
       "統一搜尋並即時修改 SharedPreferences、Jetpack DataStore 與騰訊 MMKV 鍵值儲存",
-      "PixelCopy 即時實機畫面疊加 View 與 Jetpack Compose 語意樹，並持久化保存當機前快照",
+      "PixelCopy 即時實機畫面疊加 View、Jetpack Compose 與 Flutter 語意樹，支援行程內互動並持久化保存當機前快照",
     ],
     eyebrow: "MCP Streamable HTTP · 內建桌面瀏覽器除錯台 · Apache-2.0",
     h1: "Android 行程內 MCP 伺服器與本機瀏覽器除錯台",
-    lead: "不論是直接用<strong>桌面瀏覽器</strong>取代傳統資料庫與抓包工具，或是讓 <strong>Claude Code、Cursor、Windsurf、Codex</strong> 透過 MCP 透視執行中的 Android Debug 行程：DroidXRay 皆可免 Root 檢視 OkHttp <code>401/500</code> 內容並免編譯注入 Mock、編輯 Room/SQLite/SQLCipher 與 <code>SharedPreferences</code>/DataStore/MMKV、檢視實機畫面與 Compose 語意樹，且 Release 增量 <code>&lt; 2 KB</code>。",
+    lead: "不論是直接用<strong>桌面瀏覽器</strong>取代傳統資料庫與抓包工具，或是讓 <strong>Claude Code、Cursor、Windsurf、Codex</strong> 透過 MCP 透視執行中的 Android Debug 行程：DroidXRay 皆可免 Root 檢視 OkHttp <code>401/500</code> 內容並免編譯注入 Mock、編輯 Room/SQLite/SQLCipher 與 <code>SharedPreferences</code>/DataStore/MMKV、檢視並操作 <code>View</code> + Compose + Flutter 語意樹，且 Release 增量 <code>&lt; 2 KB</code>。",
     bookmarkMicro:
       "手邊沒接 Android 手機？點上方按鈕 3 秒免實機體驗線上沙盒，或先到 GitHub 點 Star 收藏備用。",
     stats: [
       {
-        value: "14 個工具 · 7 大分頁",
+        value: "15 個工具 · 7 大分頁",
         label: "單一連接埠同時提供 /mcp 與瀏覽器視覺化工作台",
       },
       {
-        value: "113.6 KiB",
+        value: "113.7 KiB",
         label: "實測單檔 Gzip 前端體積（預算上限 <= 180 KiB）",
       },
       {
@@ -120,7 +120,7 @@ export const HOME = {
       ],
       [
         "<strong>除錯 React Native、Expo、Flutter、KMP 或 Capacitor 的 Android 版本</strong>",
-        "在 <code>android/</code> 模組加入 DroidXRay，即時檢視 AsyncStorage/sqflite/SQLDelight、MMKV 與 RN <code>OkHttpClientProvider</code> 請求。",
+        "在 <code>android/</code> 模組加入 DroidXRay，自動探索 AsyncStorage/<code>expo-sqlite</code>/<code>sqflite</code>/<code>drift</code>/SQLDelight，檢視 Flutter 語意樹並執行 <code>ui_perform_action</code>，同時編輯 MMKV 與 RN <code>OkHttpClientProvider</code> 請求。",
       ],
       [
         "<strong>手邊沒有測試機，想在 3 秒內體驗全部 7 個面板與 MCP 工具</strong>",
@@ -128,7 +128,7 @@ export const HOME = {
       ],
       [
         "<strong>導入正式倉庫前驗證 Release 零外洩與 R8 裁剪數據</strong>",
-        "檢視效能與體積基準頁中的 v0.1.2 實測位元組數（<code>+392 B</code> / <code>0 B</code> Release DEX、<code>345 KB</code> Debug AAR）與本機重現指令。",
+        "檢視效能與體積基準頁中的 v0.1.3 實測位元組數（<code>+392 B</code> / <code>0 B</code> Release DEX、<code>345 KB</code> Debug AAR）與本機重現指令。",
       ],
     ],
     quickHeading: "30 秒快速上手",
@@ -142,7 +142,7 @@ export const HOME = {
       },
       {
         title: "2. 連線 Claude Code、Cursor、Windsurf 或 Codex（選用）",
-        body: "<code>droidxray-mcp-bridge@0.1.2</code>（零 npm 依賴，Node &gt;= 22.12.0）自動維護 <code>adb forward</code>，並在 App 當機重啟後自動恢復 MCP 工作階段。",
+        body: "<code>droidxray-mcp-bridge@0.1.3</code>（零 npm 依賴，Node &gt;= 22.12.0）自動維護 <code>adb forward</code>，並在 App 當機重啟後自動恢復 MCP 工作階段。",
         snippetKey: "mcpQuick",
       },
       {
@@ -151,7 +151,7 @@ export const HOME = {
         snippetKey: "browser",
       },
     ],
-    capHeading: "14 個內建 MCP 工具與 7 大瀏覽器分頁",
+    capHeading: "15 個內建 MCP 工具與 7 大瀏覽器分頁",
     capLead:
       "瀏覽器除錯台與 AI 程式助手共用同一套行程內探針狀態，亦可透過 <code>DroidXRay.registerCustomTool(...)</code> 註冊專案專屬工具。",
     capCols: ["領域", "瀏覽器工作台分頁（localhost:18080）", "內建 MCP 工具（POST /mcp）"],
@@ -168,7 +168,7 @@ export const HOME = {
       ],
       [
         "<strong>SQLite / Room / SQLCipher</strong>",
-        "自動探索、DDL 結構檢視、SQL 主控台、表格內嵌編輯與一鍵匯出 <code>.db</code>",
+        "自動探索（<code>databases/</code>、<code>files/</code>、<code>app_flutter/</code>）、DDL 結構檢視、SQL 主控台、表格內嵌編輯與一鍵匯出 <code>.db</code>",
         "<code>db_inspect_schema</code>, <code>db_execute_query</code>, <code>db_execute_mutation</code>",
       ],
       [
@@ -182,9 +182,9 @@ export const HOME = {
         "<code>fs_list_or_read</code>, <code>fs_write_or_delete</code>",
       ],
       [
-        "<strong>實機畫面與 UI 層級</strong>",
-        "PixelCopy 即時 WebP 畫面疊加互動式 View 與 Jetpack Compose 邊框",
-        "<code>ui_dump_hierarchy</code>",
+        "<strong>實機畫面、UI 層級與互動</strong>",
+        "PixelCopy 即時 WebP 畫面疊加 View、Compose 與 Flutter 語意樹，支援行程內互動",
+        "<code>ui_dump_hierarchy</code>, <code>ui_perform_action</code>",
       ],
       [
         "<strong>應用日誌與當機取證</strong>",
@@ -197,22 +197,22 @@ export const HOME = {
       "既是 Android-Debug-Database 與 Stetho 的零安裝現代接班人，也是專為 AI 代理設計的行程內 MCP 伺服器。",
     cmpCols: [
       "比較項目",
-      "DroidXRay v0.1.2",
+      "DroidXRay v0.1.3",
       "Android-Debug-DB / Stetho / Flipper",
       "外部 ADB MCP",
     ],
     cmpRows: [
       [
         "<strong>瀏覽器除錯台</strong>",
-        "內建 113.6 KiB 單檔介面（零桌面安裝、8 種語言）",
+        "內建 113.7 KiB 單檔介面（零桌面安裝、8 種語言）",
         "多年停更封存，或需龐大 Electron 軟體與 C++ 依賴",
         "僅 CLI / AI 對話，無視覺化資料庫與網路面板",
       ],
       [
         "<strong>AI MCP 與免編譯 Mock</strong>",
-        "14 個行程內工具 + OkHttp 即時 Mock",
+        "15 個行程內工具（含 UI 互動）+ OkHttp 即時 Mock",
         "無 MCP 支援；網路僅能檢視無法即時覆寫",
-        "僅能外部截圖與點擊，看不到 HTTP 內容也無法 Mock",
+        "僅能外部跨應用截圖與點擊，看不到 HTTP 內容也無法 Mock",
       ],
       [
         "<strong>Room、SQLCipher 與 MMKV</strong>",
@@ -232,7 +232,7 @@ export const HOME = {
     safetyCards: [
       {
         title: "正式環境絕對零殘留",
-        body: "<code>droidxray-noop:0.1.2</code> 與正式版公共 Kotlin API 100% 位元組級一致，零 Socket、零執行緒、零反射、零清單權限；CI 強制驗證 R8 後 Release DEX 增量 <code>&lt; 2 KB</code>。",
+        body: "<code>droidxray-noop:0.1.3</code> 與正式版公共 Kotlin API 100% 位元組級一致，零 Socket、零執行緒、零反射、零清單權限；CI 強制驗證 R8 後 Release DEX 增量 <code>&lt; 2 KB</code>。",
       },
       {
         title: "零第三方傳遞依賴衝突",
@@ -267,7 +267,7 @@ export const HOME = {
       {
         kind: "benchmarks",
         title: "實測體積、延遲與 CI 基準 →",
-        body: "公開 v0.1.2 實測位元組數、Release 零殘留自動化斷言、執行階段 SLO 與本機重現指令。",
+        body: "公開 v0.1.3 實測位元組數、Release 零殘留自動化斷言、執行階段 SLO 與本機重現指令。",
       },
     ],
     machineCallout:
@@ -280,15 +280,15 @@ export const HOME = {
       },
       {
         q: "DroidXRay 與外部 adb MCP 伺服器有何不同？",
-        a: "外部 adb MCP 是在 App 外部依賴截圖、uiautomator XML 與混雜的全機 Logcat 推測問題；DroidXRay 執行於 Android Debug 行程內，讓 AI 直接讀取 OkHttp 401/500 JSON 內容、免編譯注入即時 Mock、查詢修改 Room/SQLite/SQLCipher 與 DataStore/MMKV、讀取 View + Compose 語意樹並還原當機快照。",
+        a: "外部 adb MCP 是在 App 外部依賴截圖、uiautomator XML 與混雜的全機 Logcat 推測問題；DroidXRay 執行於 Android Debug 行程內，讓 AI 直接讀取 OkHttp 401/500 JSON 內容、免編譯注入即時 Mock、查詢修改 Room/SQLite/SQLCipher（自動涵蓋 databases/、files/ 與 app_flutter/）與 DataStore/MMKV、讀取 View + Compose + Flutter 語意樹、在行程內執行點擊/滑動/輸入（ui_perform_action）並還原當機快照。",
       },
       {
         q: "加入 DroidXRay 會增加 Release APK 體積或造成依賴衝突嗎？",
-        a: "不會。Release 建置引入 io.github.xuehua-s:droidxray-noop:0.1.2，API 與 Debug 版完全一致但零網路、零執行緒、零反射與零權限，經 R8 裁剪後在 sample-app 僅增加 +392 B、sample-barebone 為 0 B。Debug AAR 僅依賴 kotlin-stdlib 與 startup-runtime，可選整合全部採 compileOnly 隔離。",
+        a: "不會。Release 建置引入 io.github.xuehua-s:droidxray-noop:0.1.3，API 與 Debug 版完全一致但零網路、零執行緒、零反射與零權限，經 R8 裁剪後在 sample-app 僅增加 +392 B、sample-barebone 為 0 B。Debug AAR 僅依賴 kotlin-stdlib 與 startup-runtime，可選整合全部採 compileOnly 隔離。",
       },
       {
         q: "DroidXRay 支援 React Native、Expo、Flutter、KMP 與 Capacitor 嗎？",
-        a: "支援。跨平台 Android App 皆執行於標準 Android 行程，因此 AsyncStorage（RKStorage）、sqflite、SQLDelight、SharedPreferences/MMKV、沙盒檔案、日誌與實機畫面皆可直接檢視；React Native 加 4 行 OkHttpClientProvider 即可攔截與 Mock JS fetch/axios 請求，KMP 只需 1 行 Ktor OkHttp 攔截器。",
+        a: "支援。跨平台 Android App 皆執行於標準 Android 行程，因此 AsyncStorage（RKStorage）、files/SQLite/ 的 expo-sqlite、sqflite、app_flutter/ 的 drift、SQLDelight、SharedPreferences/MMKV、沙盒檔案、日誌、Flutter 語意樹（ui_dump_hierarchy）與行程內 ui_perform_action 皆開箱即用；React Native 加 4 行 OkHttpClientProvider 即可攔截與 Mock JS fetch/axios 請求，KMP 只需 1 行 Ktor OkHttp 攔截器。",
       },
       {
         q: "DroidXRay 如何確保本機與區網除錯安全？",

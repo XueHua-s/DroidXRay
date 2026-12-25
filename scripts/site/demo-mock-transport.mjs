@@ -1,6 +1,7 @@
 import { createInitialDemoState } from "./demo-scenarios.mjs";
 import { createDemoUiTree, renderAndroidScreenBlob } from "./demo-screen-renderer.mjs";
 import { createDemoSqlEngine } from "./demo-sql-engine.mjs";
+import { createDemoStorageAndUiHandlers } from "./demo-storage-ui-handlers.mjs";
 import { createDemoToolDispatcher } from "./demo-tool-handlers.mjs";
 import { createDemoToolDescriptors } from "./demo-tool-schemas.mjs";
 
@@ -51,7 +52,8 @@ function installDemoMockTransport(config) {
     }
   }
 
-  const callTool = createDemoToolDispatcher(state, sqlEngine, createDemoUiTree, emitSse);
+  const storageUi = createDemoStorageAndUiHandlers(state, createDemoUiTree, emitSse);
+  const callTool = createDemoToolDispatcher(state, sqlEngine, storageUi, emitSse);
 
   function buildSqliteBlob(dbName) {
     const hdr = new Uint8Array(128);
@@ -295,6 +297,7 @@ export function buildMockTransportScript(scenarios) {
     createDemoUiTree.toString(),
     renderAndroidScreenBlob.toString(),
     createDemoSqlEngine.toString(),
+    createDemoStorageAndUiHandlers.toString(),
     createDemoToolDispatcher.toString(),
     installDemoMockTransport.toString(),
     `installDemoMockTransport(${JSON.stringify({ scenarios })});`,

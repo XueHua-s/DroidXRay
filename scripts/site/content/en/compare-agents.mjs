@@ -18,7 +18,7 @@ export const COMPARE_AGENTS = {
     matrixHeading: "Side-by-Side Capability Matrix",
     matrixCols: [
       "Capability",
-      "DroidXRay (v0.1.2)",
+      "DroidXRay (v0.1.3)",
       "External ADB MCPs",
       "WormaCeptor",
       "Android-Debug-DB",
@@ -29,8 +29,8 @@ export const COMPARE_AGENTS = {
     matrixRows: [
       [
         "<strong>AI MCP Server</strong>",
-        '<span class="pill">14 in-process tools</span> + auto adb forward &amp; crash reconnect',
-        "External taps, screenshots &amp; Logcat only",
+        '<span class="pill">15 in-process tools</span> (incl. <code>ui_perform_action</code>) + auto adb forward &amp; crash reconnect',
+        "External cross-app taps, screenshots &amp; Logcat only",
         "No built-in MCP",
         "No",
         "No",
@@ -49,7 +49,7 @@ export const COMPARE_AGENTS = {
       ],
       [
         "<strong>SQLite / Room / SQLCipher</strong>",
-        "Auto-discovery + SQLCipher + inline edit + 1-click <code>.db</code> export",
+        "Auto-discovery (<code>databases/</code>, <code>files/</code>, <code>app_flutter/</code>) + SQLCipher + inline edit + 1-click <code>.db</code> export",
         "Needs root or fragile shell pipes",
         "On-device DB inspector",
         "Unencrypted SQLite only (unmaintained)",
@@ -68,9 +68,9 @@ export const COMPARE_AGENTS = {
         "SharedPreferences only",
       ],
       [
-        "<strong>Live Screen &amp; Compose UI</strong>",
-        "Live WebP screen + fused View &amp; <strong>Compose</strong> semantics",
-        "Slow uiautomator XML; misses Compose tags",
+        "<strong>Live Screen, UI Tree &amp; Actions</strong>",
+        "Live WebP screen + fused View, <strong>Compose &amp; Flutter</strong> semantics + <code>ui_perform_action</code>",
+        "Slow uiautomator XML; misses Compose/Flutter tags",
         "On-device Compose overlay",
         "No",
         "No",
@@ -89,7 +89,7 @@ export const COMPARE_AGENTS = {
       ],
       [
         "<strong>UI / Desktop Setup</strong>",
-        "<strong>113.6 KiB browser workbench</strong> (0 install, 8 languages)",
+        "<strong>113.7 KiB browser workbench</strong> (0 install, 8 languages)",
         "CLI / AI host only",
         "Phone overlay UI",
         "Browser UI (outdated)",
@@ -121,8 +121,8 @@ export const COMPARE_AGENTS = {
       {
         title: "Pair with External ADB MCPs when…",
         items: [
-          "You want an AI agent to physically tap coordinates, swipe, press hardware keys, or install APKs across multiple apps.",
-          "Best pattern: let external adb drive UI taps while DroidXRay provides instant in-process visibility into HTTP, DB, KV, Compose semantics, and crashes.",
+          "You need system-level actions outside your app window — such as OS permission dialogs, system settings, notifications, or installing APKs across multiple apps.",
+          "Best pattern: use DroidXRay's in-process ui_perform_action and probes inside your app while pairing external adb for cross-app or OS-level flows.",
         ],
       },
       {
@@ -144,7 +144,7 @@ export const COMPARE_AGENTS = {
     faq: [
       {
         q: "What is the best modern replacement for Android-Debug-Database and Stetho?",
-        a: "DroidXRay is a direct modern successor to Android-Debug-Database (unmaintained for 6+ years) and Stetho (archived). It serves a built-in 113 KB desktop browser workbench at http://localhost:18080 supporting Room/SQLite, SQLCipher via DroidXRaySqlite, 1-click .db export, SharedPreferences, Jetpack DataStore, Tencent MMKV, OkHttp live mocking, sandbox files, Compose UI layout, and 14 MCP tools with < 2 KB Release DEX impact.",
+        a: "DroidXRay is a direct modern successor to Android-Debug-Database (unmaintained for 6+ years) and Stetho (archived). It serves a built-in 113 KB desktop browser workbench at http://localhost:18080 supporting Room/SQLite, SQLCipher via DroidXRaySqlite, 1-click .db export, SharedPreferences, Jetpack DataStore, Tencent MMKV, OkHttp live mocking, sandbox files, View/Compose/Flutter UI inspection, and 15 MCP tools with < 2 KB Release DEX impact.",
       },
       {
         q: "Should I use DroidXRay instead of Flipper or Chucker?",
@@ -152,7 +152,7 @@ export const COMPARE_AGENTS = {
       },
       {
         q: "How does DroidXRay compare to WormaCeptor and external ADB MCP servers?",
-        a: "WormaCeptor focuses on an on-device Jetpack Compose debug overlay running inside the phone UI, whereas DroidXRay exposes a zero-dependency desktop browser workbench (zero Compose or SQLite transitive deps) plus a 14-tool MCP server with live OkHttp mocking, Tencent MMKV, and SQLCipher support. External ADB MCP servers automate taps and screenshots from outside the app and pair well alongside DroidXRay's in-process inspection.",
+        a: "WormaCeptor focuses on an on-device Jetpack Compose debug overlay running inside the phone UI, whereas DroidXRay exposes a zero-dependency desktop browser workbench (zero Compose or SQLite transitive deps) plus a 15-tool MCP server with live OkHttp mocking, Tencent MMKV, SQLCipher, Flutter semantics, and in-process ui_perform_action. External ADB MCP servers remain useful for OS permission dialogs and cross-app automation alongside DroidXRay.",
       },
     ],
     ctaCallout:
@@ -178,7 +178,7 @@ export const COMPARE_AGENTS = {
     howToSteps: [
       {
         name: "Install DroidXRay in Android Debug builds",
-        text: 'Add debugImplementation("io.github.xuehua-s:droidxray:0.1.2") and releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2") to app/build.gradle.kts and attach DroidXRayOkHttp.interceptor() to OkHttpClient.Builder.',
+        text: 'Add debugImplementation("io.github.xuehua-s:droidxray:0.1.3") and releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3") to app/build.gradle.kts and attach DroidXRayOkHttp.interceptor() to OkHttpClient.Builder.',
         hash: "#client-setup",
       },
       {
@@ -198,7 +198,7 @@ export const COMPARE_AGENTS = {
       },
     ],
     h1: "Android Debugging with Claude Code, Cursor, Windsurf, OpenAI Codex & Claude Desktop",
-    lead: "Connect your AI coding assistant directly to DroidXRay's embedded MCP Streamable HTTP server (<code>http://127.0.0.1:18080/mcp</code>) using <code>droidxray-mcp-bridge@0.1.2</code> (<code>Node.js &gt;= 22.12.0</code>, zero runtime dependencies). The bridge runs <code>adb forward</code> automatically and replays MCP <code>initialize</code> after app crashes or reinstalls.",
+    lead: "Connect your AI coding assistant directly to DroidXRay's embedded MCP Streamable HTTP server (<code>http://127.0.0.1:18080/mcp</code>) using <code>droidxray-mcp-bridge@0.1.3</code> (<code>Node.js &gt;= 22.12.0</code>, zero runtime dependencies). The bridge runs <code>adb forward</code> automatically and replays MCP <code>initialize</code> after app crashes or reinstalls.",
     setupHeading: "1. MCP Client Setup Snippets",
     setupBlocks: [
       {
@@ -262,11 +262,11 @@ export const COMPARE_AGENTS = {
         steps: [
           "Re-launch the app; <code>droidxray-mcp-bridge</code> refreshes <code>adb forward</code> and replays MCP <code>initialize</code>.",
           "Call <code>logs_query_recent(includeLastCrash=true)</code> for the saved fatal stack trace, last 20 single-PID logs, and 12 failed requests.",
-          "Combine with <code>ui_dump_hierarchy</code> to verify the restored screen after fixing the crash.",
+          "Combine with <code>ui_dump_hierarchy</code> and <code>ui_perform_action</code> to verify and drive the restored screen after fixing the crash.",
         ],
       },
     ],
     ctaCallout:
-      "Building with React Native, Expo, Flutter, KMP, or Capacitor? Open the Cross-Platform Guide or read all 14 tool schemas in llms-full.txt.",
+      "Building with React Native, Expo, Flutter, KMP, or Capacitor? Open the Cross-Platform Guide or read all 15 tool schemas in llms-full.txt.",
   },
 };

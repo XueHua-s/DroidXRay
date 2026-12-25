@@ -33,7 +33,7 @@
 
 ---
 
-## 2. MCP 标准工具集精确契约（V1 冻结全部 14 个内置工具）
+## 2. MCP 标准工具集精确契约（V1 全部 15 个内置工具）
 
 所有工具返回值均包装在标准 MCP `CallToolResult` 结构中：
 
@@ -183,15 +183,28 @@
 
 ---
 
-### 域六：UI 语义树快照（1 个工具）
+### 域六：UI 语义树快照与进程内交互（2 个工具）
 
 #### 14. `ui_dump_hierarchy`
 
-* **描述**：抓取当前前台 Activity 窗口的精简 UI 组件层级树（自动融合传统 Android `ViewGroup/View` 节点与内嵌的 **Jetpack Compose Semantics** 节点），返回类名/角色、文本、`resourceId` / `testTag`、屏幕像素坐标 `[left, top, right, bottom]` 及可见/可点击/已选中状态。
+* **描述**：抓取当前前台 Activity 窗口的精简 UI 组件层级树（自动融合传统 Android `ViewGroup/View`、内嵌 **Jetpack Compose Semantics** 以及 **Flutter `FlutterView` Semantics** 节点），返回类名/角色、文本、`resourceId` / `testTag`（Flutter `identifier`）、屏幕像素坐标 `[left, top, right, bottom]`、顶层 `composeDetected` / `flutterDetected` 标记及可见/可点击/已选中/焦点/可勾选(`checked`)/可聚焦(`focusable`)/可滚动(`scrollable`)状态。当 Flutter 进程冷启动未开启系统无障碍时，自动在主线程触发 `onAndroidAccessibilityEnabled()` 并在后台线程短暂重试后回读语义树（不调用 `createAccessibilityNodeInfo()`，不篡改 `accessibleNavigation`）。
 * **入参 Schema**：
   * `maxDepth`: `integer`（默认 `18`，范围 `1..40`）
   * `onlyVisible`: `boolean`（默认 `true`）
   * `includeComposeUnmerged`: `boolean`（默认 `false`；默认导出符合用户感知的 Merged Semantics 树以减小体积，设为 `true` 则导出细粒度 Unmerged 树）
+
+#### 15. `ui_perform_action`
+
+* **描述**：在宿主前台 Activity 窗口内执行进程内 UI 交互操作（无需 `adb`），支持按最近一次 `ui_dump_hierarchy` 快照中的 `nodeId`（基于防泄漏 `WeakReference` 映射表，每次 dump 原子替换）或屏幕像素坐标定位，统一覆盖 Android View、Jetpack Compose 与 Flutter `FlutterView`。所有多阶段手势均通过 `Handler.postDelayed` 在主线程非阻塞分步派发 `MotionEvent`（严禁主线程 `Thread.sleep`），自动换算窗口坐标并在结束/异常时保障终端 `ACTION_UP`/`ACTION_CANCEL` 与 `MotionEvent.recycle()`。仅作用于宿主前台 Activity 窗口（无法点击系统权限弹窗或其他应用）。
+* **入参 Schema**：
+  * `action`: `"tap" | "long_press" | "swipe" | "input_text" | "key_event"`（必填）
+  * `nodeId`: `string`（可选；来自最近一次 `ui_dump_hierarchy` 的节点 `id`，如 `"view_3"` / `"compose_10"` / `"flutter_5"`；找不到时返回 `ERR_NODE_NOT_FOUND`）
+  * `x`, `y`: `integer`（可选；屏幕像素坐标，未传 `nodeId` 时用于 `tap`/`long_press`，或作为 `swipe` 起点/锚点）
+  * `endX`, `endY`: `integer`（可选；`swipe` 终点屏幕像素坐标）
+  * `direction`: `"up" | "down" | "left" | "right"`（可选；`swipe` 快捷方向，手指移动方向：`"up"` 由下向上滑动、`"down"` 由上向下滑动、`"left"` 由右向左、`"right"` 由左向右，默认在 `nodeId` 或窗口安全内边距 `20%..80%` 内滑动）
+  * `durationMs`: `integer`（可选；手势时长毫秒数，`long_press` 默认 `600` 范围 `100..2000`，`swipe` 默认 `300` 范围 `50..1500`）
+  * `text`: `string`（`input_text` 必填，上限 `4096` 字符；按 Flutter `AccessibilityBridge.performAction(ACTION_SET_TEXT)` → Android `EditText`/可编辑 `TextView` → 当前焦点/目标视图 `InputConnection.commitText` 顺序写入）
+  * `key`: `"back" | "enter" | "delete" | "tab" | "escape" | "dpad_up" | "dpad_down" | "dpad_left" | "dpad_right"`（`key_event` 必填；`"back"` 在 `dispatchKeyEvent` 未消费时自动降级调用 `OnBackPressedDispatcher` / `onBackPressed()`）
 
 *(外加动态扩展槽：宿主通过 `DroidXRay.registerCustomTool` 注册的任意业务工具将自动追加在 `tools/list` 末尾，并当注册表发生变更时向活跃 SSE 会话广播 `notifications/tools/list_changed`)*。
 
