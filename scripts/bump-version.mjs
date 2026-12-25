@@ -12,6 +12,7 @@ const FILES = {
   bridgePkg: "tools/mcp-stdio-bridge/package.json",
   bridgeConfig: "tools/mcp-stdio-bridge/src/config.ts",
   webPkg: "web-console/package.json",
+  sitePkg: "site/package.json",
   serverJson: "server.json",
   pluginJson: ".claude-plugin/plugin.json",
   marketplaceJson: ".claude-plugin/marketplace.json",
@@ -44,11 +45,6 @@ const LOCKSTEP_DOC_FILES = [
     `scripts/site/content/${loc}/compare-agents.mjs`,
     `scripts/site/content/${loc}/platform-bench.mjs`,
   ]),
-  "site/index.html",
-  "site/alternatives/index.html",
-  "site/benchmarks/index.html",
-  "site/guides/ai-agents/index.html",
-  "site/guides/cross-platform/index.html",
   ".github/ISSUE_TEMPLATE/bug_report.yml",
 ];
 
@@ -97,6 +93,7 @@ function validateParity(overrides = new Map()) {
 
   const bridgePkg = JSON.parse(get(FILES.bridgePkg));
   const webPkg = JSON.parse(get(FILES.webPkg));
+  const sitePkg = JSON.parse(get(FILES.sitePkg));
   const serverJson = JSON.parse(get(FILES.serverJson));
   const pluginJson = JSON.parse(get(FILES.pluginJson));
   const marketplaceJson = JSON.parse(get(FILES.marketplaceJson));
@@ -105,6 +102,7 @@ function validateParity(overrides = new Map()) {
 
   expectEq(`${FILES.bridgePkg} (.version)`, bridgePkg.version);
   expectEq(`${FILES.webPkg} (.version)`, webPkg.version);
+  expectEq(`${FILES.sitePkg} (.version)`, sitePkg.version);
   expectEq(`${FILES.serverJson} (.version)`, serverJson.version);
   expectEq(`${FILES.serverJson} (.packages[0].version)`, serverJson.packages?.[0]?.version);
   expectEq(
@@ -224,7 +222,7 @@ function buildBumpPlan(newVersion) {
     1,
     "VERSION_NAME",
   );
-  for (const f of [FILES.bridgePkg, FILES.webPkg, FILES.pluginJson]) {
+  for (const f of [FILES.bridgePkg, FILES.webPkg, FILES.sitePkg, FILES.pluginJson]) {
     applyRule(f, /^(\s*"version":\s*")[^"]+(")/m, `$1${newVersion}$2`, 1, ".version");
   }
   applyRule(
@@ -337,7 +335,7 @@ function main() {
       process.exit(1);
     }
     console.log(
-      `OK: lockstep version parity verified at ${expected} across 11 manifests/sources (mcpName: ${mcpName}).`,
+      `OK: lockstep version parity verified at ${expected} across 12 manifests/sources (mcpName: ${mcpName}).`,
     );
     return;
   }

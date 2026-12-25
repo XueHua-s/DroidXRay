@@ -4,10 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDemoSite } from "./site/build-demo.mjs";
-import { generateAllLocalizedPages } from "./site/render-pages.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SITE_SRC = path.join(ROOT, "site");
+const ASTRO_DIST = path.join(ROOT, "site", "dist");
 const OUT_DIR = path.join(ROOT, "_site");
 
 const LOCALE_PREFIXES = ["", "zh/", "zh-tw/", "ja/", "ko/", "es/", "fr/", "de/"];
@@ -64,9 +63,14 @@ const SKIP_PROTOCOLS = [
 ];
 
 function assembleSite() {
+  if (!fs.existsSync(path.join(ASTRO_DIST, "index.html"))) {
+    throw new Error(
+      `Missing Astro build output at ${ASTRO_DIST}/index.html. Run "pnpm site:build" or "pnpm --filter @droidxray/site build:astro" first.`,
+    );
+  }
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(path.join(OUT_DIR, "assets"), { recursive: true });
-  fs.cpSync(SITE_SRC, OUT_DIR, { recursive: true });
+  fs.cpSync(ASTRO_DIST, OUT_DIR, { recursive: true });
 
   for (const rootFile of ["llms.txt", "llms-full.txt", "server.json"]) {
     fs.copyFileSync(path.join(ROOT, rootFile), path.join(OUT_DIR, rootFile));
@@ -275,7 +279,6 @@ function validateLocalLinks(pagePath, html) {
 
 async function main() {
   assembleSite();
-  await generateAllLocalizedPages(OUT_DIR, SITE_SRC);
   await buildDemoSite(ROOT, OUT_DIR);
   validateRequiredFiles();
   validateAssets();

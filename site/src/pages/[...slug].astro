@@ -1,0 +1,86 @@
+---
+import { OverviewPage } from "../components/OverviewPage";
+import {
+  AiAgentsPage,
+  AlternativesPage,
+  BenchmarksPage,
+  CrossPlatformPage,
+} from "../components/SubPages";
+import Layout from "../layouts/Layout.astro";
+import {
+  CONTENT_BY_LOCALE,
+  LOCALES,
+  type LocaleDef,
+  PAGE_KINDS,
+  type PageKind,
+  routePath,
+} from "../lib/site-data";
+
+export function getStaticPaths() {
+  return LOCALES.flatMap((locale) =>
+    PAGE_KINDS.map((pageKind) => {
+      const slug = routePath(locale, pageKind).replace(/^\/+|\/+$/g, "");
+      return {
+        params: { slug: slug || undefined },
+        props: { locale, pageKind },
+      };
+    }),
+  );
+}
+
+interface Props {
+  locale: LocaleDef;
+  pageKind: PageKind;
+}
+
+const { locale, pageKind } = Astro.props;
+const content = CONTENT_BY_LOCALE[locale.id];
+---
+<Layout locale={locale} pageKind={pageKind}>
+  {
+    pageKind === "overview" && (
+      <OverviewPage
+        client:idle
+        locale={locale}
+        ui={content.ui}
+        scenarios={content.scenarios}
+        overview={content.overview}
+      />
+    )
+  }
+  {
+    pageKind === "alternatives" && (
+      <AlternativesPage
+        client:idle
+        locale={locale}
+        ui={content.ui}
+        alternatives={content.alternatives}
+      />
+    )
+  }
+  {
+    pageKind === "ai-agents" && (
+      <AiAgentsPage client:idle locale={locale} ui={content.ui} aiAgents={content.aiAgents} />
+    )
+  }
+  {
+    pageKind === "cross-platform" && (
+      <CrossPlatformPage
+        client:idle
+        locale={locale}
+        ui={content.ui}
+        crossPlatform={content.crossPlatform}
+      />
+    )
+  }
+  {
+    pageKind === "benchmarks" && (
+      <BenchmarksPage
+        client:idle
+        locale={locale}
+        ui={content.ui}
+        benchmarks={content.benchmarks}
+      />
+    )
+  }
+</Layout>
