@@ -193,7 +193,7 @@ function collectSchemasByType(schemas, targetType) {
 
 async function checkLocalizedPage(page, origin, locale, pageDef, enBaseline) {
   const relPath = `${locale.prefix}${pageDef.suffix}`;
-  const res = await page.goto(origin + relPath, { waitUntil: "domcontentloaded" });
+  const res = await page.goto(origin + relPath, { waitUntil: "load" });
   assert.equal(res?.status(), 200, relPath);
   assert.doesNotMatch(res.headers()["x-robots-tag"] ?? "", /noindex/i, relPath);
   assert.equal(await page.locator("html").getAttribute("lang"), locale.htmlLang, relPath);
@@ -347,7 +347,20 @@ async function main() {
 
       const missing = await staticPage.request.get(`${origin}/unknown-discovery-page/`);
       assert.equal(missing.status(), 404, "unknown URL must return 404");
-      assert.match(missing.headers()["x-robots-tag"] ?? "", /noindex/i, "404 must be noindex");
+      const missingBody = await missing.text();
+      assert.ok(
+        /noindex/i.test(missing.headers()["x-robots-tag"] ?? "") ||
+          /<meta\s+name="robots"\s+content="[^"]*noindex/i.test(missingBody),
+        "404 must declare noindex via header or meta robots",
+      );
+      const fourOhFourPage = await staticPage.request.get(`${origin}/404.html`, {
+        maxRedirects: 0,
+      });
+      assert.match(
+        fourOhFourPage.headers()["x-robots-tag"] ?? "",
+        /noindex/i,
+        "/404.html must carry X-Robots-Tag: noindex",
+      );
     } finally {
       await staticPage.close();
     }
