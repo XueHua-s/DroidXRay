@@ -1,38 +1,608 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://droidxray.pages.dev/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/zh/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/zh-tw/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ja/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ko/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/es/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/fr/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/de/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/" />
   </url>
   <url>
     <loc>https://droidxray.pages.dev/alternatives/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/alternatives/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/zh/alternatives/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/alternatives/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/zh-tw/alternatives/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/alternatives/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ja/alternatives/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/alternatives/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ko/alternatives/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/alternatives/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/es/alternatives/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/alternatives/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/fr/alternatives/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/alternatives/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/de/alternatives/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/alternatives/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/alternatives/" />
   </url>
   <url>
     <loc>https://droidxray.pages.dev/guides/ai-agents/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/ai-agents/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/zh/guides/ai-agents/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/ai-agents/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/zh-tw/guides/ai-agents/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/ai-agents/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ja/guides/ai-agents/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/ai-agents/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ko/guides/ai-agents/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/ai-agents/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/es/guides/ai-agents/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/ai-agents/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/fr/guides/ai-agents/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/ai-agents/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/de/guides/ai-agents/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/ai-agents/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/ai-agents/" />
   </url>
   <url>
     <loc>https://droidxray.pages.dev/guides/cross-platform/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/cross-platform/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/zh/guides/cross-platform/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/cross-platform/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/zh-tw/guides/cross-platform/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/cross-platform/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ja/guides/cross-platform/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/cross-platform/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ko/guides/cross-platform/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/cross-platform/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/es/guides/cross-platform/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/cross-platform/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/fr/guides/cross-platform/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/cross-platform/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/de/guides/cross-platform/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/guides/cross-platform/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/guides/cross-platform/" />
   </url>
   <url>
     <loc>https://droidxray.pages.dev/benchmarks/</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/benchmarks/" />
   </url>
   <url>
-    <loc>https://droidxray.pages.dev/llms.txt</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <loc>https://droidxray.pages.dev/zh/benchmarks/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/benchmarks/" />
   </url>
   <url>
-    <loc>https://droidxray.pages.dev/llms-full.txt</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <loc>https://droidxray.pages.dev/zh-tw/benchmarks/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/benchmarks/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ja/benchmarks/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/benchmarks/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/ko/benchmarks/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/benchmarks/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/es/benchmarks/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/benchmarks/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/fr/benchmarks/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/benchmarks/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/de/benchmarks/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/benchmarks/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/benchmarks/" />
+  </url>
+  <url>
+    <loc>https://droidxray.pages.dev/demo/</loc>
+    <lastmod>2026-12-24T18:29:17+08:00</lastmod>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/demo/" />
   </url>
 </urlset>
