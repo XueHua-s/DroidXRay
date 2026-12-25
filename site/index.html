@@ -3,445 +3,385 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#09090b" />
     <title>DroidXRay — In-Process Android MCP Server &amp; Local Web Inspector</title>
-    <meta
-      name="description"
-      content="Drop-in Android Debug runtime embedding a 14-tool MCP server and 113 KB browser inspector for OkHttp live mocking, Room/SQLite/SQLCipher, DataStore/MMKV, and Compose UI with < 2 KB Release DEX."
-    />
+    <meta name="description" content="Drop-in Android Debug runtime embedding a 14-tool MCP server and 113 KB browser inspector for OkHttp live mocking, Room/SQLite/SQLCipher, DataStore/MMKV, and Compose UI with &lt; 2 KB Release DEX." />
     <link rel="canonical" href="https://droidxray.pages.dev/" />
-    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
-    <meta property="og:site_name" content="DroidXRay" />
-    <meta property="og:title" content="DroidXRay — In-Process Android MCP Server &amp; Local Web Inspector" />
-    <meta
-      property="og:description"
-      content="Let Claude Code, Cursor, Codex, and your browser inspect OkHttp mocks, Room/SQLite/SQLCipher, DataStore/MMKV, and Compose UI inside any running Android app — no root, < 2 KB Release DEX."
-    />
+    <link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/" />
+    <link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/" />
+    <link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/" />
+    <link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/" />
+    <link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/" />
+    <link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/" />
+    <link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/" />
+    <link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/" />
+    <link rel="describedby" href="/llms.txt" type="text/plain" />
+    <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Full plain-text documentation for AI agents" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DroidXRay" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:locale:alternate" content="zh_TW" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:locale:alternate" content="ko_KR" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="de_DE" />
+    <meta property="og:title" content="DroidXRay — In-Process Android MCP Server &amp; Local Web Inspector" />
+    <meta property="og:description" content="Drop-in Android Debug runtime embedding a 14-tool MCP server and 113 KB browser inspector for OkHttp live mocking, Room/SQLite/SQLCipher, DataStore/MMKV, and Compose UI with &lt; 2 KB Release DEX." />
     <meta property="og:url" content="https://droidxray.pages.dev/" />
     <meta property="og:image" content="https://droidxray.pages.dev/assets/og-card.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="DroidXRay overview: 14-tool in-process Android MCP server and built-in desktop browser debug workbench" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="DroidXRay — In-Process Android MCP Server &amp; Local Web Inspector" />
-    <meta
-      name="twitter:description"
-      content="14 in-process Android MCP tools + 113 KB desktop browser workbench for OkHttp live mocking, SQLite/Room, DataStore/MMKV &amp; Compose UI. Zero desktop install, < 2 KB Release DEX."
-    />
+    <meta name="twitter:description" content="Drop-in Android Debug runtime embedding a 14-tool MCP server and 113 KB browser inspector for OkHttp live mocking, Room/SQLite/SQLCipher, DataStore/MMKV, and Compose UI with &lt; 2 KB Release DEX." />
     <meta name="twitter:image" content="https://droidxray.pages.dev/assets/og-card.png" />
-    <link rel="stylesheet" href="./styles.css" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "SoftwareApplication",
-            "name": "DroidXRay",
-            "softwareVersion": "0.1.2",
-            "applicationCategory": "DeveloperApplication",
-            "operatingSystem": "Android 6.0+ (API 23+)",
-            "license": "https://www.apache.org/licenses/LICENSE-2.0",
-            "url": "https://droidxray.pages.dev/",
-            "downloadUrl": "https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray",
-            "image": "https://droidxray.pages.dev/assets/og-card.png",
-            "description": "Drop-in Android Debug runtime and zero-footprint Release stub embedding a 14-tool MCP Streamable HTTP server and 113 KB single-file browser debug workbench for OkHttp live mocking, Room/SQLite/SQLCipher, SharedPreferences/DataStore/MMKV, sandbox files, live screen, and View/Compose UI inspection.",
-            "offers": {
-              "@type": "Offer",
-              "price": "0",
-              "priceCurrency": "USD"
-            }
-          },
-          {
-            "@type": "SoftwareSourceCode",
-            "name": "DroidXRay",
-            "version": "0.1.2",
-            "codeRepository": "https://github.com/XueHua-s/DroidXRay",
-            "programmingLanguage": ["Kotlin", "TypeScript"],
-            "runtimePlatform": ["Android JVM (API 23+)", "Node.js >= 22.12.0"],
-            "license": "https://www.apache.org/licenses/LICENSE-2.0",
-            "url": "https://droidxray.pages.dev/"
-          },
-          {
-            "@type": "HowTo",
-            "name": "Connect DroidXRay to Your Android App, Browser, and Claude Code or Cursor in 30 Seconds",
-            "description": "Add DroidXRay to Android Gradle, attach the optional OkHttp interceptor, and connect Claude Code, Cursor, or a desktop browser over localhost.",
-            "totalTime": "PT1M",
-            "step": [
-              {
-                "@type": "HowToStep",
-                "name": "Add DroidXRay Gradle dependencies",
-                "text": "Add debugImplementation(\"io.github.xuehua-s:droidxray:0.1.2\") and releaseImplementation(\"io.github.xuehua-s:droidxray-noop:0.1.2\") to app/build.gradle.kts, and optionally add DroidXRayOkHttp.interceptor() to OkHttpClient.Builder."
-              },
-              {
-                "@type": "HowToStep",
-                "name": "Connect Claude Code or Cursor via droidxray-mcp-bridge",
-                "text": "Run claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp or add droidxray-mcp-bridge to Cursor mcp.json. The bridge manages adb forward and reconnects automatically after crashes."
-              },
-              {
-                "@type": "HowToStep",
-                "name": "Open the built-in browser dashboard",
-                "text": "Run adb forward tcp:18080 tcp:18080 and open http://localhost:18080 in any desktop browser to inspect network traffic, databases, key-value stores, files, live screen, and logs."
-              }
-            ]
-          },
-          {
-            "@type": "FAQPage",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "What makes DroidXRay different from external adb MCP servers?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "External adb MCP servers operate outside the app using screenshots, uiautomator XML, and system-wide Logcat. DroidXRay runs inside your Android Debug process so AI coding tools can inspect OkHttp 401/500 JSON payloads, inject live HTTP mock rules without rebuilding, query Room/SQLite/SQLCipher databases and SharedPreferences/DataStore/MMKV keys, read fused View and Jetpack Compose semantics, and retrieve persisted post-crash snapshots."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Does DroidXRay bloat Release APKs or cause dependency conflicts?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "No. In Release builds, io.github.xuehua-s:droidxray-noop:0.1.2 provides 100% binary-identical Kotlin APIs with zero sockets, threads, reflection, file I/O, or AndroidManifest permissions, adding less than 2 KB DEX after R8. The Debug AAR depends only on kotlin-stdlib and androidx.startup:startup-runtime, with optional integrations isolated behind compileOnly facades."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Does DroidXRay support React Native, Expo, Flutter, Kotlin Multiplatform, and Capacitor?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Yes. Because cross-platform Android apps run inside standard Android processes, SQLite databases (AsyncStorage RKStorage, sqflite, SQLDelight), SharedPreferences/MMKV, sandbox files, logs, and live screen capture work immediately, plus a 4-line OkHttpClientProvider hook captures and live-mocks React Native fetch/axios requests and a 1-line Ktor OkHttp interceptor covers Kotlin Multiplatform."
-                }
-              }
-            ]
-          }
-        ]
-      }
-    </script>
+    <meta name="twitter:image:alt" content="DroidXRay overview: 14-tool in-process Android MCP server and built-in desktop browser debug workbench" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":["WebApplication","SoftwareApplication"],"@id":"https://droidxray.pages.dev/#app","url":"https://droidxray.pages.dev/","name":"DroidXRay","alternateName":"In-Process Android MCP Server & Local Web Inspector","description":"Drop-in Android Debug runtime embedding a 14-tool MCP server and 113 KB browser inspector for OkHttp live mocking, Room/SQLite/SQLCipher, DataStore/MMKV, and Compose UI with < 2 KB Release DEX.","inLanguage":"en","isAccessibleForFree":true,"applicationCategory":"DeveloperApplication","applicationSubCategory":"Android Debugging & MCP Server","operatingSystem":"Android 6.0+ (API 23+)","browserRequirements":"Any modern desktop browser (Chrome, Safari, Edge, Firefox)","softwareVersion":"0.1.2","codeRepository":"https://github.com/XueHua-s/DroidXRay","installUrl":"https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray","downloadUrl":"https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray","keywords":"Android MCP server, Android browser inspector, OkHttp live mock, Room SQLite viewer, SQLCipher inspector, DataStore MMKV editor, Jetpack Compose layout inspector, Claude Code Android debugging, Cursor Android MCP","featureList":["14 built-in MCP Streamable HTTP tools for Claude Code, Cursor, Windsurf, Codex, and Claude Desktop","113.6 KiB single-file desktop browser inspector replacing Android-Debug-Database, Stetho, Chucker, and Flipper","OkHttp payload capture and live status/body/delay API mocking without rebuilding","Room, SQLite, and SQLCipher schema inspection, SQL query/mutation, inline edits, and 1-click .db export","Unified SharedPreferences, Jetpack DataStore, and Tencent MMKV live key-value inspection and editing","Live PixelCopy screen streaming with fused View and Jetpack Compose semantics plus persisted post-crash snapshots"],"softwareHelp":[{"@type":"CreativeWork","name":"Compact AI docs index (llms.txt)","url":"https://droidxray.pages.dev/llms.txt"},{"@type":"CreativeWork","name":"Full plain-text reference (llms-full.txt)","url":"https://droidxray.pages.dev/llms-full.txt"},{"@type":"CreativeWork","name":"MCP Registry manifest (server.json)","url":"https://droidxray.pages.dev/server.json"}],"logo":"https://droidxray.pages.dev/icon-512.png","image":{"@type":"ImageObject","url":"https://droidxray.pages.dev/assets/og-card.png","width":1280,"height":640,"caption":"DroidXRay overview: 14-tool in-process Android MCP server and built-in desktop browser debug workbench"},"screenshot":{"@type":"ImageObject","url":"https://droidxray.pages.dev/assets/og-card.png","width":1280,"height":640,"caption":"DroidXRay overview: 14-tool in-process Android MCP server and built-in desktop browser debug workbench"},"sameAs":["https://github.com/XueHua-s/DroidXRay","https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray","https://www.npmjs.com/package/droidxray-mcp-bridge"],"license":"https://www.apache.org/licenses/LICENSE-2.0","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","@id":"https://github.com/XueHua-s#person","name":"XueHua-s","url":"https://github.com/XueHua-s"},"publisher":{"@type":"Organization","@id":"https://droidxray.pages.dev/#publisher","name":"DroidXRay","url":"https://droidxray.pages.dev/","logo":{"@type":"ImageObject","url":"https://droidxray.pages.dev/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/XueHua-s/DroidXRay","https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray","https://www.npmjs.com/package/droidxray-mcp-bridge"]},"isPartOf":{"@type":"WebSite","@id":"https://droidxray.pages.dev/#website","name":"DroidXRay","url":"https://droidxray.pages.dev/","description":"Drop-in Android Debug runtime embedding a 14-tool MCP Streamable HTTP server and 113 KB desktop browser inspector with zero Release footprint.","inLanguage":"en","publisher":{"@type":"Organization","@id":"https://droidxray.pages.dev/#publisher","name":"DroidXRay","url":"https://droidxray.pages.dev/","logo":{"@type":"ImageObject","url":"https://droidxray.pages.dev/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/XueHua-s/DroidXRay","https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray","https://www.npmjs.com/package/droidxray-mcp-bridge"]}},"isBasedOn":{"@type":"SoftwareSourceCode","@id":"https://droidxray.pages.dev/#source","name":"DroidXRay","codeRepository":"https://github.com/XueHua-s/DroidXRay","programmingLanguage":["Kotlin","TypeScript"],"runtimePlatform":["Android JVM (API 23+)","Node.js >= 22.12.0"],"version":"0.1.2","license":"https://www.apache.org/licenses/LICENSE-2.0","author":{"@type":"Person","@id":"https://github.com/XueHua-s#person","name":"XueHua-s","url":"https://github.com/XueHua-s"}},"hasPart":{"@type":"Dataset","@id":"https://droidxray.pages.dev/demo/catalog.json#dataset","name":"DroidXRay Live Sandbox Scenarios Catalog","description":"Machine-readable catalog of 4 interactive Android debugging scenarios (OkHttp 401 mock, Room SQLite repair, Compose UI layout, crash forensics) with AI prompts.","inLanguage":"en","license":"https://www.apache.org/licenses/LICENSE-2.0","distribution":{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://droidxray.pages.dev/demo/catalog.json"}}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","@id":"https://droidxray.pages.dev/#faq","inLanguage":"en","url":"https://droidxray.pages.dev/","isPartOf":{"@id":"https://droidxray.pages.dev/#website"},"about":{"@id":"https://droidxray.pages.dev/#app"},"mainEntity":[{"@type":"Question","name":"Can I use DroidXRay purely as a browser debugger without Claude Code or MCP?","acceptedAnswer":{"@type":"Answer","text":"Yes. DroidXRay works completely standalone as a modern, zero-install desktop browser replacement for Android-Debug-Database, Stetho, Chucker, and Flipper. Add the two Gradle lines, run adb forward tcp:18080 tcp:18080, and open http://localhost:18080 to inspect OkHttp traffic and mocks, Room/SQLite/SQLCipher tables, SharedPreferences/DataStore/MMKV keys, sandbox files, live screen, and logs."}},{"@type":"Question","name":"What makes DroidXRay different from external adb MCP servers?","acceptedAnswer":{"@type":"Answer","text":"External adb MCP servers operate outside the app using screenshots, uiautomator XML, and noisy system-wide Logcat. DroidXRay runs inside your Android Debug process so AI coding tools can inspect OkHttp 401/500 JSON payloads, inject live HTTP mock rules without rebuilding, query Room/SQLite/SQLCipher databases and SharedPreferences/DataStore/MMKV keys, read fused View and Jetpack Compose semantics, and retrieve persisted post-crash snapshots."}},{"@type":"Question","name":"Does DroidXRay bloat Release APKs or cause dependency conflicts?","acceptedAnswer":{"@type":"Answer","text":"No. In Release builds, io.github.xuehua-s:droidxray-noop:0.1.2 provides 100% binary-identical Kotlin APIs with zero sockets, threads, reflection, file I/O, or AndroidManifest permissions, measuring +392 B on sample-app and 0 B on sample-barebone after R8. The Debug AAR depends only on kotlin-stdlib and androidx.startup:startup-runtime, with optional integrations isolated behind compileOnly facades."}},{"@type":"Question","name":"Does DroidXRay support React Native, Expo, Flutter, Kotlin Multiplatform, and Capacitor?","acceptedAnswer":{"@type":"Answer","text":"Yes. Cross-platform Android apps run inside standard Android processes, so SQLite databases (AsyncStorage RKStorage, sqflite, SQLDelight), SharedPreferences/MMKV, sandbox files, logs, and live screen capture work immediately. A 4-line OkHttpClientProvider hook captures and live-mocks React Native fetch/axios requests, and a 1-line Ktor OkHttp interceptor covers Kotlin Multiplatform."}},{"@type":"Question","name":"How does DroidXRay keep localhost and LAN debugging secure?","acceptedAnswer":{"@type":"Answer","text":"DroidXRay binds strictly to 127.0.0.1 by default and enforces Host and Origin checks (returning HTTP 403) to block browser DNS-rebinding attacks. Optional LAN access requires explicit allowLanAccess = true and validates a random 128-bit Bearer token on every non-loopback request, while sensitive Authorization/Cookie headers are masked before storage."}}]}</script>
   </head>
   <body>
     <div class="beam-bar"></div>
+    <div id="lang-banner" class="lang-banner" hidden>
+      <div class="lang-banner-inner">
+        <span data-banner-msg></span>
+        <div class="lang-banner-actions">
+          <a class="btn btn-primary" href="/zh/" data-banner-go>Switch language</a>
+          <button type="button" class="btn" data-banner-close>Dismiss</button>
+        </div>
+      </div>
+    </div>
     <header class="site-header">
       <div class="nav-wrap">
-        <a class="brand" href="./">
-          <img src="./assets/icon.svg" width="28" height="28" alt="DroidXRay logo" />
+        <a class="brand" href="/" data-locale="en">
+          <img src="/assets/icon.svg" width="28" height="28" alt="DroidXRay" />
           <span>DroidXRay</span>
           <span class="brand-ver">v0.1.2</span>
         </a>
-        <nav class="nav-links" aria-label="Primary">
-          <a href="./" aria-current="page">Overview</a>
-          <a href="./alternatives/">Alternatives</a>
-          <a href="./guides/ai-agents/">AI Agents</a>
-          <a href="./guides/cross-platform/">Cross-Platform</a>
-          <a href="./benchmarks/">Benchmarks</a>
-          <a href="./llms.txt">llms.txt</a>
-          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="/" data-locale="en" aria-current="page">Overview</a>
+          <a class="nav-demo" href="/demo/?lang=en" data-locale="en">🚀 Live Demo</a>
+          <a href="/alternatives/" data-locale="en">Alternatives</a>
+          <a href="/guides/ai-agents/" data-locale="en">AI Agents</a>
+          <a href="/guides/cross-platform/" data-locale="en">Cross-Platform</a>
+          <a href="/benchmarks/" data-locale="en">Benchmarks</a>
         </nav>
+        <div class="nav-tools">
+          <select class="lang-select" aria-label="Switch language"><option value="/" data-locale="en" selected>English</option><option value="/zh/" data-locale="zh-CN">简体中文</option><option value="/zh-tw/" data-locale="zh-TW">繁體中文</option><option value="/ja/" data-locale="ja">日本語</option><option value="/ko/" data-locale="ko">한국어</option><option value="/es/" data-locale="es">Español</option><option value="/fr/" data-locale="fr">Français</option><option value="/de/" data-locale="de">Deutsch</option></select>
+          <a class="btn btn-star" href="https://github.com/XueHua-s/DroidXRay" rel="noopener noreferrer"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.92 6.08 6.68.92-4.88 4.68 1.18 6.62L12 17.52 6.1 20.7l1.18-6.62L2.4 9.4l6.68-.92L12 2.4z"/></svg><span>Star on GitHub</span></a>
+        </div>
       </div>
     </header>
-
     <main class="container">
-      <section class="hero">
-        <div class="eyebrow">MCP Streamable HTTP · Built-in Browser Inspector · Apache-2.0</div>
-        <h1>In-Process Android MCP Server &amp; Local Web Inspector</h1>
-        <p class="lead">
-          Let <strong>Claude Code, Cursor, Windsurf, OpenAI Codex</strong>, and your desktop browser
-          directly inspect and debug any running Android Debug app. Read failed OkHttp
-          <code>401/500</code> payloads, mock API responses live without rebuilding, query and edit
-          Room/SQLite/SQLCipher databases and <code>SharedPreferences</code>/DataStore/Tencent MMKV,
-          and inspect live <code>View</code> + Jetpack Compose UI — no root, zero desktop install.
-        </p>
-        <div class="actions">
-          <a class="btn btn-primary" href="#quickstart">30-Second Quickstart</a>
-          <a class="btn" href="https://github.com/XueHua-s/DroidXRay">GitHub Repository</a>
-          <a class="btn" href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray"
-            >Maven Central</a
-          >
-          <a class="btn" href="https://www.npmjs.com/package/droidxray-mcp-bridge"
-            >npm MCP Bridge</a
-          >
-        </div>
-
-        <div class="stats-grid">
-          <div class="card">
-            <div class="stat-value">14 Tools · 7 Tabs</div>
-            <div class="stat-label">Unified MCP server (<code>/mcp</code>) &amp; visual dashboard</div>
-          </div>
-          <div class="card">
-            <div class="stat-value">113.6 KiB</div>
-            <div class="stat-label">Measured single-file gzipped browser UI (budget &le; 180 KiB)</div>
-          </div>
-          <div class="card">
-            <div class="stat-value">&lt; 2 KB DEX</div>
-            <div class="stat-label">CI-verified Release delta via <code>droidxray-noop</code> + R8</div>
-          </div>
-          <div class="card">
-            <div class="stat-value">API 23+ · Kotlin 2.0+</div>
-            <div class="stat-label">Zero third-party HTTP/JSON transitive dependencies</div>
-          </div>
-        </div>
-
-        <figure class="demo-frame">
-          <img
-            src="./assets/demo.gif"
-            width="880"
-            alt="DroidXRay running on a real USB Android phone showing live screen &amp; UI layout inspector, OkHttp 401/500 payloads &amp; live mocking, SQLite table viewer/editor, and SP/DataStore/MMKV key-value editor"
-          />
-          <figcaption class="demo-caption">
-            DroidXRay running on a real USB Android device: live phone screen &amp; Compose layout
-            inspector, OkHttp 401/500 capture + live mocking, SQLite/Room query &amp; edit, and
-            SP/DataStore/MMKV key-value editing.
-          </figcaption>
-        </figure>
-      </section>
-
-      <section id="quickstart">
-        <h2>30-Second Quickstart</h2>
-        <p>
-          Requires <strong>Android 6.0+ (<code>API 23+</code>)</strong> and
-          <strong>Kotlin <code>2.0+</code></strong
-          >. No initialization boilerplate is required — AndroidX <code>App Startup</code> launches
-          DroidXRay asynchronously after the first frame on <code>127.0.0.1:18080</code> (auto-stepping
-          <code>18081..18099</code> if busy).
-        </p>
-
-        <h3>1. Add Gradle Dependencies &amp; Optional OkHttp Interceptor</h3>
-        <pre><code>// app/build.gradle.kts
-dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
+<section class="hero">
+  <div class="eyebrow">MCP Streamable HTTP · Built-in Browser Inspector · Apache-2.0</div>
+  <h1>In-Process Android MCP Server &amp; Local Web Inspector</h1>
+  <p class="lead">Give both your <strong>desktop browser</strong> and <strong>AI coding agents</strong> (Claude Code, Cursor, Windsurf, Codex) X-ray access inside any running Android Debug app. Inspect OkHttp <code>401/500</code> payloads, inject live API mocks without rebuilding, edit Room/SQLite/SQLCipher tables and <code>SharedPreferences</code>/DataStore/MMKV keys, and inspect live <code>View</code> + Compose UI — no root, zero desktop install, <code>&lt; 2 KB</code> Release DEX.</p>
+  <div class="actions">
+    <a class="btn btn-primary" href="/demo/?lang=en" data-locale="en">🚀 Try Live Demo</a>
+    <a class="btn btn-star" href="https://github.com/XueHua-s/DroidXRay" rel="noopener noreferrer"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.92 6.08 6.68.92-4.88 4.68 1.18 6.62L12 17.52 6.1 20.7l1.18-6.62L2.4 9.4l6.68-.92L12 2.4z"/></svg><span>Star on GitHub</span></a>
+    <button type="button" class="btn" data-open-install>⚡ 30s Quick Install</button>
+  </div>
+  <p class="hero-micro">No Android phone plugged in right now? Launch the zero-phone sandbox above or Star on GitHub for your next debug session.</p>
+  <div class="stats-grid"><div class="card"><div class="stat-value">14 Tools · 7 Tabs</div><div class="stat-label">Unified MCP server (/mcp) &amp; browser workbench</div></div>
+      <div class="card"><div class="stat-value">113.6 KiB</div><div class="stat-label">Measured single-file gzipped Web UI (&lt;= 180 KiB budget)</div></div>
+      <div class="card"><div class="stat-value">&lt; 2 KB DEX</div><div class="stat-label">CI-verified Release delta (+392 B / 0 B via droidxray-noop)</div></div>
+      <div class="card"><div class="stat-value">API 23+ · Kotlin 2.0+</div><div class="stat-label">Zero third-party HTTP, JSON, or NDK transitive deps</div></div></div>
+  <figure class="demo-frame">
+    <a class="demo-gif-link" href="/demo/?lang=en#login-401" data-locale="en">
+      <img src="/assets/demo.gif" width="1120" height="700" alt="Interactive DroidXRay browser workbench demo showing OkHttp 401 mocking, Room SQLite editing, MMKV keys, and live Compose screen inspection" loading="eager" decoding="async" />
+    </a>
+    <div class="scenario-chips"><a class="chip" href="/demo/?lang=en#login-401" data-locale="en">Login 401 Live Mock · <span>OkHttp + MMKV</span></a>
+      <a class="chip" href="/demo/?lang=en#room-dirty-data" data-locale="en">Room/SQLite Repair · <span>Inline SQL edit</span></a>
+      <a class="chip" href="/demo/?lang=en#compose-inspector" data-locale="en">Compose UI Inspector · <span>Live screen + bounds</span></a>
+      <a class="chip" href="/demo/?lang=en#crash-forensics" data-locale="en">Crash Forensics · <span>Post-crash replay</span></a></div>
+    <figcaption class="demo-caption">Click the preview or pick a scenario below to open the live zero-phone browser sandbox instantly.</figcaption>
+  </figure>
+</section>
+<section id="start-by-goal">
+  <h2>Your Goal → Where to Start</h2>
+  <p>Whether you debug visually in Chrome/Safari with zero AI tools or pair with Claude Code and Cursor over MCP, DroidXRay fits in one drop-in runtime.</p>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Your Goal</th><th scope="col">Where to Start</th></tr></thead><tbody><tr><td><strong>No AI / MCP needed — just replace Android-Debug-Database, Stetho, Chucker &amp; Flipper in a desktop browser</strong></td><td>Add the 2 Gradle lines, run <code>adb forward tcp:18080 tcp:18080</code>, and open <code>http://localhost:18080</code> for modern SQLite/Room, MMKV/DataStore, OkHttp mocking, files, live screen, and logs.</td></tr>
+<tr><td><strong>Let Claude Code, Cursor, Windsurf, or Codex inspect live app state &amp; fix bugs directly</strong></td><td>Connect <code>droidxray-mcp-bridge</code> (auto <code>adb forward</code> + crash reconnect) and install <code>npx skills add XueHua-s/DroidXRay</code>. See the AI Agents Guide.</td></tr>
+<tr><td><strong>Debug React Native, Expo, Flutter, Kotlin Multiplatform, or Capacitor on Android</strong></td><td>Drop DroidXRay into <code>android/</code> to inspect AsyncStorage/sqflite/SQLDelight, MMKV, files, and RN <code>OkHttpClientProvider</code> fetch/axios calls.</td></tr>
+<tr><td><strong>No phone plugged in — evaluate every tab &amp; MCP tool in 3 seconds</strong></td><td>Launch the zero-phone <strong>Live Demo</strong> with 4 preloaded realistic scenarios (401 login mock, Room dirty row, Compose bounds, crash forensics).</td></tr>
+<tr><td><strong>Verify Release APK zero-footprint &amp; R8 safety before adding to production repos</strong></td><td>Inspect measured v0.1.2 bytes (<code>+392 B</code> / <code>0 B</code> Release DEX, <code>345 KB</code> Debug AAR) and local Gradle audit commands in Benchmarks.</td></tr></tbody></table></div>
+</section>
+<section id="quickstart">
+  <h2>30-Second Quickstart</h2>
+  <p>Requires Android 6.0+ (<code>API 23+</code>) and Kotlin <code>2.0+</code>. AndroidX App Startup starts DroidXRay asynchronously after the first frame on <code>127.0.0.1:18080</code> (auto-stepping <code>18081..18099</code> if busy).</p>
+  <h3>1. Add 2 Gradle Lines &amp; Optional OkHttp Interceptor</h3><p>Use <code>droidxray</code> in Debug and <code>droidxray-noop</code> in Release for byte-identical APIs with zero production overhead.</p><div class="code-block">
+  <div class="code-head">
+    <span>Kotlin (app/build.gradle.kts)</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code>dependencies {
+    debugImplementation(&quot;io.github.xuehua-s:droidxray:0.1.2&quot;)
+    releaseImplementation(&quot;io.github.xuehua-s:droidxray-noop:0.1.2&quot;)
 }
 
-// Optional: capture HTTP payloads &amp; enable live runtime mocking (no-op in Release)
+// Optional: capture OkHttp payloads &amp; live API mocking (no-op in Release)
 val okHttpClient = OkHttpClient.Builder()
     .addInterceptor(DroidXRayOkHttp.interceptor())
     .build()</code></pre>
-
-        <h3>2. Connect Claude Code, Cursor, Windsurf, Codex, or Claude Desktop</h3>
-        <p>
-          <code>droidxray-mcp-bridge@0.1.2</code> (<code>Node.js &gt;= 22.12.0</code>, zero runtime
-          npm dependencies) runs <code>adb forward</code> automatically and transparently replays the
-          MCP session whenever your Android app crashes, restarts, or reinstalls:
-        </p>
-        <pre><code># Claude Code CLI
+</div>
+    <h3>2. Connect Claude Code, Cursor, Windsurf, or Codex (Optional)</h3><p><code>droidxray-mcp-bridge@0.1.2</code> (zero npm deps, Node &gt;= 22.12.0) runs <code>adb forward</code> automatically and replays MCP sessions across app crashes.</p><div class="code-block">
+  <div class="code-head">
+    <span>Shell / MCP JSON</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code># Claude Code CLI (auto adb forward + crash-surviving reconnect)
 claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
 
-# Optional: install the official droidxray-debug Agent Skill (skills/droidxray-debug/SKILL.md)
+# Direct Streamable HTTP (no Node.js needed after adb forward)
+claude mcp add --transport http droidxray http://localhost:18080/mcp
+
+# Optional: install the droidxray-debug Agent Skill
 npx skills add XueHua-s/DroidXRay</code></pre>
-        <pre><code>// Cursor (.cursor/mcp.json), Windsurf, or Claude Desktop
-{
-  "mcpServers": {
-    "droidxray": {
-      "command": "npx",
-      "args": ["-y", "droidxray-mcp-bridge", "--url", "http://127.0.0.1:18080/mcp"]
-    }
-  }
-}</code></pre>
-
-        <h3>3. Open the Built-In Desktop Browser Workbench</h3>
-        <pre><code>adb forward tcp:18080 tcp:18080
+</div>
+    <h3>3. Open the Built-In Desktop Browser Workbench</h3><p>Works with or without any AI tool — inspect live traffic, databases, key-value stores, sandbox files, screen &amp; UI hierarchy, and logs in any browser.</p><div class="code-block">
+  <div class="code-head">
+    <span>Shell</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code>adb forward tcp:18080 tcp:18080
 # Open http://localhost:18080 in Chrome, Safari, Edge, or Firefox</code></pre>
-      </section>
-
-      <section id="capabilities">
-        <h2>14 Built-In MCP Tools &amp; 7 Browser Tabs</h2>
-        <p>
-          Your AI coding assistant and desktop browser read the exact same live process state across
-          six domains, plus any custom actions registered via
-          <code>DroidXRay.registerCustomTool(...)</code>.
-        </p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Domain</th>
-                <th>Browser Dashboard Tab (<code>http://localhost:18080</code>)</th>
-                <th>Built-In MCP Tools (<code>POST /mcp</code>)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Overview &amp; Custom Actions</strong></td>
-                <td>PID, foreground Activity, heap gauge, probe badges &amp; custom triggers</td>
-                <td><code>app_get_overview</code> + <code>registerCustomTool</code></td>
-              </tr>
-              <tr>
-                <td><strong>Network &amp; Live Mock</strong></td>
-                <td>Real-time SSE waterfall, JSON viewer, status/body/delay override rules</td>
-                <td>
-                  <code>network_list_recent</code>, <code>network_get_detail</code>,
-                  <code>network_upsert_mock_rule</code>, <code>network_remove_mock_rules</code>
-                </td>
-              </tr>
-              <tr>
-                <td><strong>SQLite / Room / SQLCipher</strong></td>
-                <td>Auto-discovery, DDL viewer, SQL console, inline edits &amp; 1-click <code>.db</code> export</td>
-                <td>
-                  <code>db_inspect_schema</code>, <code>db_execute_query</code>,
-                  <code>db_execute_mutation</code>
-                </td>
-              </tr>
-              <tr>
-                <td><strong>Key-Value Storage</strong></td>
-                <td>Unified search &amp; editing for <code>SharedPreferences</code>, DataStore &amp; Tencent MMKV</td>
-                <td><code>kv_list_stores_and_keys</code>, <code>kv_mutate_entry</code></td>
-              </tr>
-              <tr>
-                <td><strong>Sandbox Files</strong></td>
-                <td>Browse <code>filesDir</code>/<code>cacheDir</code>, preview, download &amp; 32 MB drag-drop upload</td>
-                <td><code>fs_list_or_read</code>, <code>fs_write_or_delete</code></td>
-              </tr>
-              <tr>
-                <td><strong>Live Screen &amp; UI Layout</strong></td>
-                <td>Live WebP screen (<code>PixelCopy</code>) with interactive <code>View</code> &amp; Compose bounds</td>
-                <td><code>ui_dump_hierarchy</code></td>
-              </tr>
-              <tr>
-                <td><strong>App Logs &amp; Crash Clues</strong></td>
-                <td>Single-PID logs plus persisted fatal stack trace &amp; last 12 failed requests</td>
-                <td><code>logs_query_recent</code> (<code>includeLastCrash = true</code>)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="safety">
-        <h2>Safety, Isolation &amp; Footprint Guarantees</h2>
-        <div class="card-grid">
-          <article class="card">
-            <h3>Zero Production Footprint</h3>
-            <p>
-              <code>droidxray-noop:0.1.2</code> has 100% byte-identical Kotlin APIs with zero
-              sockets, threads, reflection, file I/O, or manifest permissions. CI enforces
-              <code>&lt; 2 KB</code> DEX delta and zero <code>io.droidxray.internal.*</code> classes
-              after R8.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Zero Dependency Conflicts</h3>
-            <p>
-              Runtime dependencies are strictly <code>kotlin-stdlib</code> and
-              <code>androidx.startup:startup-runtime</code>. Embedded HTTP/SSE runs on
-              <code>java.net.ServerSocket</code> + Android <code>org.json</code>; optional probes use
-              <code>compileOnly</code> isolated facades.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Loopback &amp; Redaction Guardrails</h3>
-            <p>
-              Binds <code>127.0.0.1</code> by default with <code>Host</code>/<code>Origin</code>
-              DNS-rebinding defense (<code>403</code>), opt-in 128-bit LAN Bearer auth
-              (<code>401</code>), pre-storage token masking, canonical sandbox paths, and SQL write
-              guards.
-            </p>
-          </article>
-          <article class="card">
-            <h3>LLM Context &amp; Main-Thread Caps</h3>
-            <p>
-              Deferred post-first-frame startup (<code>&lt; 3 ms</code> SLO), <code>4 MB</code>
-              network ring-buffer ceiling, and <code>&lt;= 32 KB</code> MCP response truncation with
-              pagination cursors keep both your app and AI context window fast.
-            </p>
-          </article>
-        </div>
-      </section>
-
-      <section id="guides">
-        <h2>Documentation &amp; Guides</h2>
-        <div class="card-grid-2">
-          <article class="card">
-            <h3><a href="./alternatives/">Tool Comparison &amp; Alternatives &rarr;</a></h3>
-            <p>
-              Objective comparison of DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho,
-              WormaCeptor, and external ADB MCP servers, plus a fair decision guide.
-            </p>
-          </article>
-          <article class="card">
-            <h3><a href="./guides/ai-agents/">AI Coding Agents Setup &amp; Playbooks &rarr;</a></h3>
-            <p>
-              Copy-paste MCP configs for Claude Code, Cursor, Windsurf, OpenAI Codex &amp; Claude
-              Desktop, the <code>droidxray-debug</code> Agent Skill, and step-by-step triage playbooks.
-            </p>
-          </article>
-          <article class="card">
-            <h3><a href="./guides/cross-platform/">Cross-Platform Android Debugging &rarr;</a></h3>
-            <p>
-              Verified capability matrix and copy-paste recipes for React Native, Expo, Flutter,
-              Kotlin Multiplatform (KMP / Compose Multiplatform), and Capacitor.
-            </p>
-          </article>
-          <article class="card">
-            <h3><a href="./benchmarks/">Verified Benchmarks &amp; CI Budgets &rarr;</a></h3>
-            <p>
-              Real measured artifact sizes, CI-enforced Release zero-footprint assertions, runtime
-              SLOs, and exact reproduction commands.
-            </p>
-          </article>
-        </div>
-        <div class="callout">
-          <strong>Machine-readable docs for AI agents &amp; RAG pipelines:</strong> read the compact
-          index at <a href="./llms.txt"><code>llms.txt</code></a>, the full self-contained reference
-          at <a href="./llms-full.txt"><code>llms-full.txt</code></a>, or the MCP Registry manifest at
-          <a href="./server.json"><code>server.json</code></a
-          >.
-        </div>
-      </section>
-
-      <section id="faq">
-        <h2>Frequently Asked Questions</h2>
-        <div class="faq-list">
-          <details class="faq-item" open>
-            <summary>What makes DroidXRay different from external adb MCP servers?</summary>
-            <p>
-              External <code>adb</code> MCP servers operate outside the app using screenshots,
-              <code>uiautomator</code> XML, and system-wide Logcat. DroidXRay runs inside your
-              Android Debug process so AI coding tools can inspect OkHttp <code>401/500</code> JSON
-              payloads, inject live HTTP mock rules without rebuilding, query Room/SQLite/SQLCipher
-              databases and <code>SharedPreferences</code>/DataStore/MMKV keys, read fused
-              <code>View</code> and Jetpack Compose semantics, and retrieve persisted post-crash
-              snapshots.
-            </p>
-          </details>
-          <details class="faq-item">
-            <summary>Does DroidXRay bloat Release APKs or cause dependency conflicts?</summary>
-            <p>
-              No. In Release builds, <code>io.github.xuehua-s:droidxray-noop:0.1.2</code> provides
-              100% binary-identical Kotlin APIs with zero sockets, threads, reflection, file I/O, or
-              <code>AndroidManifest</code> permissions, adding less than <code>2 KB</code> DEX after
-              R8. The Debug AAR depends only on <code>kotlin-stdlib</code> and
-              <code>androidx.startup:startup-runtime</code>, with optional integrations isolated
-              behind <code>compileOnly</code> facades.
-            </p>
-          </details>
-          <details class="faq-item">
-            <summary>
-              Does DroidXRay support React Native, Expo, Flutter, Kotlin Multiplatform, and Capacitor?
-            </summary>
-            <p>
-              Yes. Because cross-platform Android apps run inside standard Android processes, SQLite
-              databases (<code>AsyncStorage</code> <code>RKStorage</code>, <code>sqflite</code>,
-              <code>SQLDelight</code>), <code>SharedPreferences</code>/MMKV, sandbox files, logs,
-              and live screen capture work immediately, plus a 4-line
-              <code>OkHttpClientProvider</code> hook captures and live-mocks React Native
-              <code>fetch</code>/<code>axios</code> requests and a 1-line Ktor <code>OkHttp</code>
-              interceptor covers Kotlin Multiplatform. See the
-              <a href="./guides/cross-platform/">Cross-Platform Guide</a>.
-            </p>
-          </details>
-        </div>
-      </section>
+</div>
+</section>
+<section id="capabilities">
+  <h2>14 Built-In MCP Tools &amp; 7 Browser Tabs</h2>
+  <p>Your browser workbench and AI coding assistant read the exact same live in-process state across six domains, plus custom actions via <code>DroidXRay.registerCustomTool(...)</code>.</p>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Domain</th><th scope="col">Browser Workbench Tab (localhost:18080)</th><th scope="col">Built-In MCP Tools (POST /mcp)</th></tr></thead><tbody><tr><td><strong>Overview &amp; Custom Tools</strong></td><td>PID, foreground Activity, heap gauge, probe badges &amp; custom action runner</td><td><code>app_get_overview</code> + <code>registerCustomTool</code></td></tr>
+<tr><td><strong>Network &amp; Live Mock</strong></td><td>Real-time SSE waterfall, JSON viewer, status/body/delay override rules</td><td><code>network_list_recent</code>, <code>network_get_detail</code>, <code>network_upsert_mock_rule</code>, <code>network_remove_mock_rules</code></td></tr>
+<tr><td><strong>SQLite / Room / SQLCipher</strong></td><td>Auto-discovery, DDL viewer, SQL console, inline edits &amp; 1-click <code>.db</code> export</td><td><code>db_inspect_schema</code>, <code>db_execute_query</code>, <code>db_execute_mutation</code></td></tr>
+<tr><td><strong>Key-Value Storage</strong></td><td>Unified search &amp; live editing for SharedPreferences, DataStore &amp; Tencent MMKV</td><td><code>kv_list_stores_and_keys</code>, <code>kv_mutate_entry</code></td></tr>
+<tr><td><strong>Sandbox Files</strong></td><td>Browse <code>filesDir</code>/<code>cacheDir</code>, preview, download &amp; 32 MB drag-drop upload</td><td><code>fs_list_or_read</code>, <code>fs_write_or_delete</code></td></tr>
+<tr><td><strong>Live Screen &amp; UI Layout</strong></td><td>Live PixelCopy WebP screen with interactive View &amp; Jetpack Compose bounds</td><td><code>ui_dump_hierarchy</code></td></tr>
+<tr><td><strong>App Logs &amp; Crash Clues</strong></td><td>Single-PID logs plus persisted fatal stack trace &amp; last 12 failed requests</td><td><code>logs_query_recent</code> (<code>includeLastCrash = true</code>)</td></tr></tbody></table></div>
+</section>
+<section id="comparison-summary">
+  <h2>How DroidXRay Compares</h2>
+  <p>Built as a zero-install modern successor to Android-Debug-Database and Stetho — plus native MCP for AI agents.</p>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Capability</th><th scope="col">DroidXRay v0.1.2</th><th scope="col">Android-Debug-DB / Stetho / Flipper</th><th scope="col">External ADB MCPs</th></tr></thead><tbody><tr><td><strong>Browser Workbench</strong></td><td>113.6 KiB built-in UI (0 desktop install, 8 languages)</td><td>Unmaintained/archived or heavy Electron + C++ deps</td><td>CLI / host only (no visual DB/KV/network dashboard)</td></tr>
+<tr><td><strong>AI MCP &amp; Live Mocking</strong></td><td>14 in-process tools + live OkHttp mocks (no rebuild)</td><td>No MCP server; view-only network capture</td><td>External taps &amp; screenshots; cannot see HTTP or mock APIs</td></tr>
+<tr><td><strong>Room, SQLCipher &amp; MMKV</strong></td><td>Auto Room/SQLite + SQLCipher + DataStore + MMKV</td><td>Unencrypted SQLite &amp; SharedPreferences only</td><td>Requires root or fragile shell workarounds</td></tr>
+<tr><td><strong>Release APK Impact</strong></td><td>Measured +392 B / 0 B DEX via droidxray-noop + R8</td><td>Native C++/SoLoader or legacy Debug-only libs</td><td>Zero APK bytes (pairs well with DroidXRay)</td></tr></tbody></table></div>
+  <p><a href="/alternatives/" data-locale="en"><strong>Read the full 7-tool comparison &amp; honest decision guide →</strong></a></p>
+</section>
+<section id="safety">
+  <h2>Safety, Isolation &amp; Footprint Guarantees</h2>
+  <div class="card-grid"><article class="card"><h3>Zero Production Footprint</h3><p><code>droidxray-noop:0.1.2</code> provides 100% binary-identical Kotlin APIs with zero sockets, threads, reflection, file I/O, or manifest entries. CI enforces <code>&lt; 2 KB</code> DEX delta after R8.</p></article>
+      <article class="card"><h3>Zero Dependency Conflicts</h3><p>Runtime dependencies are strictly <code>kotlin-stdlib</code> and <code>androidx.startup:startup-runtime</code>. Embedded HTTP/SSE runs on <code>ServerSocket</code> + Android <code>org.json</code>; optional probes use <code>compileOnly</code> facades.</p></article>
+      <article class="card"><h3>Loopback &amp; Redaction Guardrails</h3><p>Binds <code>127.0.0.1</code> by default with <code>Host</code>/<code>Origin</code> DNS-rebinding defense (<code>403</code>), opt-in 128-bit LAN Bearer auth, pre-storage token masking, canonical paths, and SQL write guards.</p></article>
+      <article class="card"><h3>LLM Context &amp; Main-Thread Caps</h3><p>Post-first-frame startup (<code>&lt; 3 ms</code> SLO), <code>4 MB</code> network ring-buffer cap, and <code>&lt;= 32 KB</code> MCP payload truncation with pagination cursors keep both your app and AI fast.</p></article></div>
+</section>
+<section id="guides">
+  <h2>Documentation &amp; Guides</h2>
+  <div class="card-grid-2"><article class="card"><h3><a href="/alternatives/" data-locale="en">Tool Comparison &amp; Alternatives →</a></h3><p>Objective comparison vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor, and external ADB MCP servers.</p></article>
+      <article class="card"><h3><a href="/guides/ai-agents/" data-locale="en">AI Coding Agents Setup &amp; Playbooks →</a></h3><p>Copy-paste MCP configs for Claude Code, Cursor, Windsurf, Codex &amp; Claude Desktop, Agent Skill install, and triage playbooks.</p></article>
+      <article class="card"><h3><a href="/guides/cross-platform/" data-locale="en">Cross-Platform Android Debugging →</a></h3><p>Capability matrix and recipes for React Native, Expo, Flutter, Kotlin Multiplatform (KMP/CMP), and Capacitor.</p></article>
+      <article class="card"><h3><a href="/benchmarks/" data-locale="en">Verified Benchmarks &amp; CI Budgets →</a></h3><p>Measured v0.1.2 artifact bytes, CI-enforced Release zero-footprint assertions, runtime SLOs, and reproduction commands.</p></article></div>
+  <div class="callout"><strong>Machine-readable docs for AI agents &amp; RAG:</strong> <a href="/llms.txt"><code>llms.txt</code></a> · <a href="/llms-full.txt"><code>llms-full.txt</code></a> · <a href="/server.json"><code>server.json</code></a> · <a href="/demo/catalog.json"><code>/demo/catalog.json</code></a>.</div>
+</section>
+<section id="faq"><h2>Frequently Asked Questions</h2><div class="faq-list"><details class="faq-item" open><summary>Can I use DroidXRay purely as a browser debugger without Claude Code or MCP?</summary><p>Yes. DroidXRay works completely standalone as a modern, zero-install desktop browser replacement for Android-Debug-Database, Stetho, Chucker, and Flipper. Add the two Gradle lines, run adb forward tcp:18080 tcp:18080, and open http://localhost:18080 to inspect OkHttp traffic and mocks, Room/SQLite/SQLCipher tables, SharedPreferences/DataStore/MMKV keys, sandbox files, live screen, and logs.</p></details>
+<details class="faq-item"><summary>What makes DroidXRay different from external adb MCP servers?</summary><p>External adb MCP servers operate outside the app using screenshots, uiautomator XML, and noisy system-wide Logcat. DroidXRay runs inside your Android Debug process so AI coding tools can inspect OkHttp 401/500 JSON payloads, inject live HTTP mock rules without rebuilding, query Room/SQLite/SQLCipher databases and SharedPreferences/DataStore/MMKV keys, read fused View and Jetpack Compose semantics, and retrieve persisted post-crash snapshots.</p></details>
+<details class="faq-item"><summary>Does DroidXRay bloat Release APKs or cause dependency conflicts?</summary><p>No. In Release builds, io.github.xuehua-s:droidxray-noop:0.1.2 provides 100% binary-identical Kotlin APIs with zero sockets, threads, reflection, file I/O, or AndroidManifest permissions, measuring +392 B on sample-app and 0 B on sample-barebone after R8. The Debug AAR depends only on kotlin-stdlib and androidx.startup:startup-runtime, with optional integrations isolated behind compileOnly facades.</p></details>
+<details class="faq-item"><summary>Does DroidXRay support React Native, Expo, Flutter, Kotlin Multiplatform, and Capacitor?</summary><p>Yes. Cross-platform Android apps run inside standard Android processes, so SQLite databases (AsyncStorage RKStorage, sqflite, SQLDelight), SharedPreferences/MMKV, sandbox files, logs, and live screen capture work immediately. A 4-line OkHttpClientProvider hook captures and live-mocks React Native fetch/axios requests, and a 1-line Ktor OkHttp interceptor covers Kotlin Multiplatform.</p></details>
+<details class="faq-item"><summary>How does DroidXRay keep localhost and LAN debugging secure?</summary><p>DroidXRay binds strictly to 127.0.0.1 by default and enforces Host and Origin checks (returning HTTP 403) to block browser DNS-rebinding attacks. Optional LAN access requires explicit allowLanAccess = true and validates a random 128-bit Bearer token on every non-loopback request, while sensitive Authorization/Cookie headers are masked before storage.</p></details></div></section>
     </main>
+    <dialog id="quick-install-dialog" class="install-dialog" aria-labelledby="install-dialog-title">
+  <div class="dialog-head">
+    <h2 id="install-dialog-title">30-Second Quick Install</h2>
+    <button type="button" class="btn" data-close-install>Close</button>
+  </div>
+  <p>Drop 2 Gradle lines into your Android app and connect your browser or AI coding agent.</p>
+  <h3>1. Add Gradle dependencies (app/build.gradle.kts)</h3><div class="code-block">
+  <div class="code-head">
+    <span>Gradle (Kotlin DSL)</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code>debugImplementation(&quot;io.github.xuehua-s:droidxray:0.1.2&quot;)
+releaseImplementation(&quot;io.github.xuehua-s:droidxray-noop:0.1.2&quot;)</code></pre>
+</div>
+  <h3>2. Connect Claude Code, Cursor, or Direct MCP HTTP</h3><div class="code-block">
+  <div class="code-head">
+    <span>Shell / MCP JSON</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code># Claude Code CLI (auto adb forward + crash-surviving reconnect)
+claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
 
+# Direct Streamable HTTP (no Node.js needed after adb forward)
+claude mcp add --transport http droidxray http://localhost:18080/mcp
+
+# Optional: install the droidxray-debug Agent Skill
+npx skills add XueHua-s/DroidXRay</code></pre>
+</div>
+  <h3>3. Optional: install the official droidxray-debug Agent Skill</h3><div class="code-block">
+  <div class="code-head">
+    <span>Shell</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code>npx skills add XueHua-s/DroidXRay</code></pre>
+</div>
+  <h3>4. Open the built-in browser dashboard</h3><div class="code-block">
+  <div class="code-head">
+    <span>Shell</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code>adb forward tcp:18080 tcp:18080
+# Open http://localhost:18080 in Chrome, Safari, Edge, or Firefox</code></pre>
+</div>
+</dialog>
     <footer class="site-footer">
       <div class="footer-inner">
-        <div>DroidXRay v0.1.2 · Apache-2.0 License · MCP ID <code>io.github.XueHua-s/droidxray</code></div>
-        <div class="footer-links">
-          <a href="./llms.txt">llms.txt</a>
-          <a href="./llms-full.txt">llms-full.txt</a>
-          <a href="./server.json">server.json</a>
-          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
-          <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a>
-          <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm</a>
+        <div class="footer-row">
+          <div>DroidXRay v0.1.2 · Apache-2.0 · MCP ID <code>io.github.XueHua-s/droidxray</code></div>
+          <div class="footer-links">
+            <a href="/demo/?lang=en" data-locale="en">Live Demo</a>
+            <a href="/llms.txt">llms.txt</a>
+            <a href="/llms-full.txt">llms-full.txt</a>
+            <a href="/server.json">server.json</a>
+            <a href="https://github.com/XueHua-s/DroidXRay" rel="noopener noreferrer">GitHub</a>
+            <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray" rel="noopener noreferrer">Maven Central</a>
+            <a href="https://www.npmjs.com/package/droidxray-mcp-bridge" rel="noopener noreferrer">npm</a>
+          </div>
         </div>
+        <nav class="footer-locales" aria-label="Languages">
+          <a href="/" lang="en" hreflang="en" data-locale="en">English</a>
+          <a href="/zh/" lang="zh-CN" hreflang="zh-CN" data-locale="zh-CN">简体中文</a>
+          <a href="/zh-tw/" lang="zh-TW" hreflang="zh-TW" data-locale="zh-TW">繁體中文</a>
+          <a href="/ja/" lang="ja" hreflang="ja" data-locale="ja">日本語</a>
+          <a href="/ko/" lang="ko" hreflang="ko" data-locale="ko">한국어</a>
+          <a href="/es/" lang="es" hreflang="es" data-locale="es">Español</a>
+          <a href="/fr/" lang="fr" hreflang="fr" data-locale="fr">Français</a>
+          <a href="/de/" lang="de" hreflang="de" data-locale="de">Deutsch</a>
+        </nav>
       </div>
     </footer>
+    <script>(() => {
+  const CURRENT = "en";
+  const saveLocale = (id) => {
+    try {
+      if (id) localStorage.setItem("droidxray.locale", id);
+    } catch {}
+  };
+  const sel = document.querySelector(".lang-select");
+  if (sel) {
+    sel.addEventListener("change", () => {
+      const opt = sel.options[sel.selectedIndex];
+      saveLocale(opt?.dataset?.locale || CURRENT);
+      if (sel.value) window.location.href = sel.value;
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const link = e.target?.closest?.("a[data-locale],a[href^='/demo/']");
+    if (link) saveLocale(link.getAttribute("data-locale") || CURRENT);
+    const btn = e.target?.closest?.("[data-copy-btn]");
+    if (btn) {
+      const code = btn.closest(".code-block")?.querySelector("pre code");
+      if (code) {
+        const txt = code.textContent || "";
+        const done = () => {
+          btn.textContent = btn.dataset.copiedLabel || "✓ Copied";
+          btn.dataset.copied = "true";
+          setTimeout(() => {
+            btn.textContent = btn.dataset.copyLabel || "Copy";
+            btn.dataset.copied = "false";
+          }, 1800);
+        };
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+          done();
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = txt;
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+          } catch {}
+          document.body.removeChild(ta);
+          done();
+        }
+      }
+    }
+    const openBtn = e.target?.closest?.("[data-open-install]");
+    if (openBtn) document.getElementById("quick-install-dialog")?.showModal?.();
+    const closeBtn = e.target?.closest?.("[data-close-install]");
+    if (closeBtn) document.getElementById("quick-install-dialog")?.close?.();
+  });
+  const dlg = document.getElementById("quick-install-dialog");
+  if (dlg) {
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+  }
+  const SUGGEST = {"zh-CN":{"href":"/zh/","msg":"检测到浏览器语言为简体中文","cta":"切换到简体中文","dismiss":"留在英文"},"zh-TW":{"href":"/zh-tw/","msg":"偵測到瀏覽器語言為繁體中文","cta":"切換至繁體中文","dismiss":"留在英文"},"ja":{"href":"/ja/","msg":"日本語版のドキュメントがあります","cta":"日本語で表示","dismiss":"英語のまま"},"ko":{"href":"/ko/","msg":"한국어 문서가 준비되어 있습니다","cta":"한국어로 보기","dismiss":"영어 유지"},"es":{"href":"/es/","msg":"Documentación disponible en español","cta":"Ver en Español","dismiss":"Seguir en inglés"},"fr":{"href":"/fr/","msg":"Documentation disponible en français","cta":"Voir en Français","dismiss":"Rester en anglais"},"de":{"href":"/de/","msg":"Dokumentation auf Deutsch verfügbar","cta":"Auf Deutsch lesen","dismiss":"Englisch behalten"}};
+  const detectLocale = () => {
+    const list = navigator.languages?.length ? navigator.languages : [navigator.language || ""];
+    for (const raw of list) {
+      const tag = String(raw || "").toLowerCase();
+      if (!tag) continue;
+      if (tag.startsWith("en")) return "";
+      if (
+        tag.startsWith("zh-tw") ||
+        tag.startsWith("zh-hk") ||
+        tag.startsWith("zh-mo") ||
+        tag.startsWith("zh-hant")
+      ) {
+        return "zh-TW";
+      }
+      if (tag.startsWith("zh")) return "zh-CN";
+      if (tag.startsWith("ja")) return "ja";
+      if (tag.startsWith("ko")) return "ko";
+      if (tag.startsWith("es")) return "es";
+      if (tag.startsWith("fr")) return "fr";
+      if (tag.startsWith("de")) return "de";
+    }
+    return "";
+  };
+  const banner = document.getElementById("lang-banner");
+  if (banner) {
+    let dismissed = "";
+    try {
+      dismissed = sessionStorage.getItem("droidxray.langBannerDismissed") || "";
+    } catch {}
+    const target = dismissed ? "" : detectLocale();
+    const info = target ? SUGGEST[target] : null;
+    if (info) {
+      const msgEl = banner.querySelector("[data-banner-msg]");
+      const goEl = banner.querySelector("[data-banner-go]");
+      const closeEl = banner.querySelector("[data-banner-close]");
+      if (msgEl) msgEl.textContent = info.msg;
+      if (goEl) {
+        goEl.textContent = info.cta;
+        goEl.setAttribute("href", info.href);
+        goEl.setAttribute("data-locale", target);
+      }
+      if (closeEl) {
+        closeEl.textContent = info.dismiss;
+        closeEl.addEventListener("click", () => {
+          banner.hidden = true;
+          try {
+            sessionStorage.setItem("droidxray.langBannerDismissed", "1");
+          } catch {}
+        });
+      }
+      banner.hidden = false;
+    }
+  }
+})();</script>
   </body>
 </html>

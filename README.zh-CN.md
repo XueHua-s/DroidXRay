@@ -8,7 +8,7 @@
 
 <p>不用再靠慢吞吞的截屏和刷屏日志猜 Bug。加一行依赖启动 Debug 包，就能直接看接口报错、在线改接口返回（不用重新编译）、查改本地数据库与缓存、实时看手机画面和布局 —— 免 Root，正式包几乎零体积。</p>
 
-<p><a href="#它能帮你做什么">能做什么</a> · <strong><a href="#30-秒快速上手">30 秒快速上手</a></strong> · <a href="https://droidxray.pages.dev/">文档站</a> · <a href="./docs/cross-platform.zh-CN.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm 包</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#功能一览">功能一览</a> · <a href="#和其他调试工具什么区别">工具对比</a> · <a href="./docs/benchmarks.md">实测数据</a> · <a href="#常见问题faq">常见问题</a> · <a href="./docs/README.md">架构文档</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
+<p><strong><a href="https://droidxray.pages.dev/demo/?lang=zh-CN">🚀 免连真机在线试玩</a></strong> · <a href="#它能帮你做什么">能做什么</a> · <strong><a href="#30-秒快速上手">30 秒快速上手</a></strong> · <a href="https://droidxray.pages.dev/zh/">中文官网</a> · <a href="./docs/cross-platform.zh-CN.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm 包</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#功能一览">功能一览</a> · <a href="#和其他调试工具什么区别">工具对比</a> · <a href="./docs/benchmarks.md">实测数据</a> · <a href="#常见问题faq">常见问题</a> · <a href="./docs/README.md">架构文档</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">社区讨论</a></p>
 
 <p><a href="./README.md">English</a> · <a href="./README.zh-CN.md">简体中文</a></p>
 
@@ -24,7 +24,13 @@
 
 <br>
 
-<img src="./docs/assets/demo.gif" width="880" alt="DroidXRay 连接真实 USB Android 手机演示：手机实时画面与页面布局框、OkHttp 401/500 接口报错与在线改返回值、SQLite 数据库表管理、SP/DataStore/MMKV 键值查看与修改">
+<a href="https://droidxray.pages.dev/demo/?lang=zh-CN">
+  <img src="./docs/assets/demo.gif" width="880" alt="DroidXRay 连接真实 USB Android 手机演示：手机实时画面与页面布局框、OkHttp 401/500 接口报错与在线改返回值、SQLite 数据库表管理、SP/DataStore/MMKV 键值查看与修改">
+</a>
+
+<p><strong>免连真机在线直达场景：</strong> <a href="https://droidxray.pages.dev/demo/?lang=zh-CN#login-401">登录 401 在线 Mock</a> · <a href="https://droidxray.pages.dev/demo/?lang=zh-CN#room-dirty-data">Room/SQLite 行内改数</a> · <a href="https://droidxray.pages.dev/demo/?lang=zh-CN#compose-inspector">Compose 布局检查</a> · <a href="https://droidxray.pages.dev/demo/?lang=zh-CN#crash-forensics">闪退现场取证</a></p>
+
+<p><em>手头没连安卓手机？点上方动图 3 秒体验免连真机调试台，或先点右上角 ⭐ Star 收藏备用。</em></p>
 
 </div>
 
@@ -42,6 +48,15 @@
 > **举个日常排障的真实例子：** 你在真机上点「登录」按钮没反应，直接对 Claude Code 说：*“刚点登录没反应，连 DroidXRay 帮我查下原因并修好。”*
 > - **一秒定位原因：** AI 自动查到 `/api/v1/profile` 接口返回了 `401`（提示 Token 过期），同时查出本地 MMKV 里的 `refresh_token` 是空的。
 > - **不用等编译就能现场验证：** AI 一边帮你修好刷新 Token 的代码，一边先在线把该接口临时 Mock 成返回 `200 OK`，不用等 Gradle 重新编译，当场就能在手机上跑通后续页面。
+
+| 你的目标 | 从哪开始 |
+| --- | --- |
+| 手头没连安卓手机，想先在浏览器里体验 | [免连真机在线调试台](https://droidxray.pages.dev/demo/?lang=zh-CN)（内置 `#login-401`、`#room-dirty-data`、`#compose-inspector`、`#crash-forensics` 4 大场景） |
+| 不用 AI/MCP，只想在电脑浏览器替代 `Android-Debug-Database` / `Stetho` / `Chucker` / `Flipper` | [第一步接入 Gradle](#第一步加两行依赖) → [方式 A 浏览器调试台](#第二步在浏览器打开或连上-ai-助手)（`http://localhost:18080`，免装桌面端） |
+| 让 Claude Code、Cursor、Windsurf 或 Codex 直接排障与在线 Mock | [方式 B 连接 MCP](#第二步在浏览器打开或连上-ai-助手)（`droidxray-mcp-bridge`）+ [`droidxray-debug` 技能包](./skills/droidxray-debug/SKILL.md)（`npx skills add XueHua-s/DroidXRay`） |
+| 调试 React Native、Expo、Flutter、KMP 或 Capacitor 的 Android 包 | [60 秒跨平台接入指南](./docs/cross-platform.zh-CN.md)（`AsyncStorage`、`sqflite`、`OkHttpClientProvider`、Ktor 与 Compose Multiplatform） |
+| 上生产前核对正式包 `< 2 KB` 体积与依赖隔离安全性 | [实测体积与安全性基准](./docs/benchmarks.md)（实测正式包 DEX 仅 `+392 B` / `0 B`）与[工具对比](#和其他调试工具什么区别) |
+| 给大模型直接投喂完整 API、14 个 MCP 工具契约与排障剧本 | [llms.txt](https://droidxray.pages.dev/llms.txt) · [llms-full.txt](https://droidxray.pages.dev/llms-full.txt) · [沙盒场景目录 JSON](https://droidxray.pages.dev/demo/catalog.json) |
 
 ---
 
@@ -164,7 +179,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 | **`Flipper`** | 无原生 MCP；进程崩溃即断连 | 需安装和维护厚重的 Electron 桌面端 | 仅查看插件，不支持免重编 Mock | 依赖插件，无统一 DataStore + 腾讯 MMKV + MCP | 需引入原生 C++ / `SoLoader`，易产生构建与依赖冲突 |
 | **Android Studio 自带 Inspector** | 不支持 MCP（只能在 IDE 里人工点）；崩溃即断连 | 必须常驻厚重的 Android Studio；Layout Inspector 连接慢 | 只能看，改返回必须改代码重编 | Database Inspector（依赖开着 IDE），不支持腾讯 MMKV | 无需引入 APK 依赖，但电脑资源占用高 |
 
-*延伸阅读：[完整工具对比指南](https://droidxray.pages.dev/alternatives/) · [跨平台接入指南（RN / Expo / Flutter / KMP）](./docs/cross-platform.zh-CN.md) · [实测体积与安全性基准](./docs/benchmarks.md)。*
+*延伸阅读：[完整工具对比指南](https://droidxray.pages.dev/zh/alternatives/) · [跨平台接入指南（RN / Expo / Flutter / KMP）](./docs/cross-platform.zh-CN.md) · [实测体积与安全性基准](./docs/benchmarks.md)。*
 
 ---
 
@@ -221,7 +236,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **更多文档：** [在线文档站](https://droidxray.pages.dev/) · [实测体积与安全基准](./docs/benchmarks.md) · [跨平台接入指南（RN / Expo / Flutter / KMP）](./docs/cross-platform.zh-CN.md) · [AI 技能包（`droidxray-debug`）](./skills/droidxray-debug/SKILL.md) · [架构与设计文档（`docs/01`–`08`）](./docs/README.md) · [编码规范（AGENTS.md）](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt)（[在线版](https://droidxray.pages.dev/llms.txt)） · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
+- **更多文档：** [免连真机在线试玩](https://droidxray.pages.dev/demo/?lang=zh-CN) · [中文官网](https://droidxray.pages.dev/zh/) · [实测体积与安全基准](./docs/benchmarks.md) · [跨平台接入指南（RN / Expo / Flutter / KMP）](./docs/cross-platform.zh-CN.md) · [AI 技能包（`droidxray-debug`）](./skills/droidxray-debug/SKILL.md) · [架构与设计文档（`docs/01`–`08`）](./docs/README.md) · [编码规范（AGENTS.md）](./AGENTS.md) · [贡献指南](./CONTRIBUTING.md) · [发布指南](./docs/releasing.md) · [安全策略](./SECURITY.md) · [更新日志](./CHANGELOG.md) · [行为准则](./CODE_OF_CONDUCT.md) · [第三方开源声明](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt)（[在线版](https://droidxray.pages.dev/llms.txt)） · [llms-full.txt](./llms-full.txt) · [沙盒场景目录 JSON](https://droidxray.pages.dev/demo/catalog.json) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## 开源许可证
 

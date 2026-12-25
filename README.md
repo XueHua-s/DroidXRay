@@ -8,7 +8,7 @@
 
 <p>No more guessing bugs from slow screenshots and noisy system logs. Add one line to your Debug build to inspect failed API calls, mock responses without rebuilding, view and edit local databases &amp; storage, and see the live phone screen &amp; UI layout — no root, near-zero Release size.</p>
 
-<p><a href="#what-can-it-do">What Can It Do</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="https://droidxray.pages.dev/">Docs Site</a> · <a href="./docs/cross-platform.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm package</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#feature-overview">Features</a> · <a href="#how-is-it-different">Comparison</a> · <a href="./docs/benchmarks.md">Benchmarks</a> · <a href="#frequently-asked-questions">FAQ</a> · <a href="./docs/README.md">Specs</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
+<p><strong><a href="https://droidxray.pages.dev/demo/">🚀 Live Demo</a></strong> · <a href="#what-can-it-do">What Can It Do</a> · <strong><a href="#30-second-quickstart">30-Second Quickstart</a></strong> · <a href="https://droidxray.pages.dev/">Docs Site</a> · <a href="./docs/cross-platform.md">React Native / Flutter / KMP</a> · <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray">Maven Central</a> · <a href="https://www.npmjs.com/package/droidxray-mcp-bridge">npm package</a> · <a href="https://github.com/XueHua-s/DroidXRay/releases">Releases</a> · <a href="#feature-overview">Features</a> · <a href="#how-is-it-different">Comparison</a> · <a href="./docs/benchmarks.md">Benchmarks</a> · <a href="#frequently-asked-questions">FAQ</a> · <a href="./docs/README.md">Specs</a> · <a href="https://github.com/XueHua-s/DroidXRay/discussions">Discussions</a></p>
 
 <p><a href="./README.zh-CN.md">简体中文</a> · <a href="./README.md">English</a></p>
 
@@ -24,7 +24,13 @@
 
 <br>
 
-<img src="./docs/assets/demo.gif" width="880" alt="DroidXRay running on a real USB Android phone: live phone screen & UI layout inspector, OkHttp 401/500 API payloads & live mocking, SQLite table viewer/editor, and SP/DataStore/MMKV key-value editor">
+<a href="https://droidxray.pages.dev/demo/">
+  <img src="./docs/assets/demo.gif" width="880" alt="DroidXRay running on a real USB Android phone: live phone screen & UI layout inspector, OkHttp 401/500 API payloads & live mocking, SQLite table viewer/editor, and SP/DataStore/MMKV key-value editor">
+</a>
+
+<p><strong>Try in browser (no phone needed):</strong> <a href="https://droidxray.pages.dev/demo/#login-401">Login 401 Live Mock</a> · <a href="https://droidxray.pages.dev/demo/#room-dirty-data">Room/SQLite Inline Edit</a> · <a href="https://droidxray.pages.dev/demo/#compose-inspector">Compose UI Inspector</a> · <a href="https://droidxray.pages.dev/demo/#crash-forensics">Crash Forensics</a></p>
+
+<p><em>No Android phone plugged in right now? Try the interactive sandbox above or ⭐ Star this repo for your next debug session.</em></p>
 
 </div>
 
@@ -42,6 +48,15 @@ When building web apps, AI coding assistants can look straight at browser DevToo
 > **A real everyday example:** You tap **Login** on your phone and nothing happens. You tell Claude Code: *"Just tapped Login and nothing happened — check DroidXRay and fix it."*
 > - **Finds the cause in a second:** Claude checks recent API calls and local storage, immediately seeing that `/api/v1/profile` returned `401` (expired token) and `refresh_token` in MMKV is empty.
 > - **Tests the fix without waiting for a rebuild:** While fixing the token-refresh bug in Kotlin, Claude injects a temporary `200 OK` mock response on the device so you can test the recovery screen right away.
+
+| Goal | Where to start |
+| --- | --- |
+| Try DroidXRay right now with no Android phone plugged in | [Interactive Browser Sandbox](https://droidxray.pages.dev/demo/) (`#login-401`, `#room-dirty-data`, `#compose-inspector`, `#crash-forensics`) |
+| Replace `Android-Debug-Database`, `Stetho`, `Chucker`, or `Flipper` in a desktop browser (no AI/MCP required) | [Step 1 Gradle setup](#step-1-add-two-lines-to-appbuildgradlekts) → [Option A browser workbench](#step-2-open-in-your-browser-or-connect-your-ai-tool) (`http://localhost:18080`, zero desktop install) |
+| Let Claude Code, Cursor, Windsurf, or Codex inspect & live-mock your app | [Option B MCP setup](#step-2-open-in-your-browser-or-connect-your-ai-tool) (`droidxray-mcp-bridge`) + [`droidxray-debug` Agent Skill](./skills/droidxray-debug/SKILL.md) (`npx skills add XueHua-s/DroidXRay`) |
+| Debug a React Native, Expo, Flutter, KMP, or Capacitor Android build | [60-Second Cross-Platform Guide](./docs/cross-platform.md) (`AsyncStorage`, `sqflite`, `OkHttpClientProvider`, Ktor & Compose Multiplatform) |
+| Verify `< 2 KB` Release DEX safety & dependency purity before adopting | [Verified Benchmarks](./docs/benchmarks.md) (`+392 B` / `0 B` measured Release DEX) & [Tool Comparison](#how-is-it-different) |
+| Feed full API, 14 MCP tool schemas, and playbooks directly to an LLM | [llms.txt](https://droidxray.pages.dev/llms.txt) · [llms-full.txt](https://droidxray.pages.dev/llms-full.txt) · [Demo Scenario Catalog](https://droidxray.pages.dev/demo/catalog.json) |
 
 ---
 
@@ -221,7 +236,7 @@ Vote with **👍** on [GitHub Issues](https://github.com/XueHua-s/DroidXRay/issu
 pnpm install --frozen-lockfile && pnpm check && ./gradlew check verifyReleaseZeroFootprint verifyMavenPomPurity
 ```
 
-- **More docs:** [Docs Site](https://droidxray.pages.dev/) · [Verified Benchmarks](./docs/benchmarks.md) · [Cross-Platform Guide (RN / Expo / Flutter / KMP)](./docs/cross-platform.md) · [Agent Skill (`droidxray-debug`)](./skills/droidxray-debug/SKILL.md) · [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) ([Web](https://droidxray.pages.dev/llms.txt)) · [llms-full.txt](./llms-full.txt) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
+- **More docs:** [Live Demo](https://droidxray.pages.dev/demo/) · [Docs Site](https://droidxray.pages.dev/) · [Verified Benchmarks](./docs/benchmarks.md) · [Cross-Platform Guide (RN / Expo / Flutter / KMP)](./docs/cross-platform.md) · [Agent Skill (`droidxray-debug`)](./skills/droidxray-debug/SKILL.md) · [Architecture & Specs (`docs/01`–`08`)](./docs/README.md) · [AGENTS.md](./AGENTS.md) · [Contributing](./CONTRIBUTING.md) · [Release Guide](./docs/releasing.md) · [Security Policy](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [llms.txt](./llms.txt) ([Web](https://droidxray.pages.dev/llms.txt)) · [llms-full.txt](./llms-full.txt) · [Demo Catalog JSON](https://droidxray.pages.dev/demo/catalog.json) · [Glama MCP](https://glama.ai/mcp/servers/XueHua-s/DroidXRay) · [Glama MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## License
 
