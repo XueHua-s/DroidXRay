@@ -7,11 +7,12 @@ import {
   checkHeadersFile,
   startLocalSiteServer,
   testInteractiveDemo,
+  testInteractiveLanding,
 } from "./test-discovery-demo.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE_OUT = path.join(ROOT, "_site");
-const HEADERS_FILE = path.join(ROOT, "site", "_headers");
+const HEADERS_FILE = path.join(ROOT, "site", "public", "_headers");
 const CANONICAL_ORIGIN = "https://droidxray.pages.dev";
 const DEFAULT_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const FALLBACK_PLAYWRIGHT =
@@ -365,9 +366,10 @@ async function main() {
       await staticPage.close();
     }
 
+    await testInteractiveLanding(browser, origin);
     await testInteractiveDemo(browser, origin, CANONICAL_ORIGIN);
     console.log(
-      `OK: verified discovery, _headers, robots.txt, sitemap.xml (41 URLs), 40 localized pages (375px & 1366px), /demo/ E2E (4 scenarios, 7 panels, 0 errors), and 404 against ${origin}.`,
+      `OK: verified discovery, _headers, robots.txt, sitemap.xml (41 URLs), 40 Astro+React localized pages (375px & 1366px + hydration), /demo/ E2E (4 scenarios, 7 panels, 0 errors), and 404 against ${origin}.`,
     );
   } finally {
     await browser.close();

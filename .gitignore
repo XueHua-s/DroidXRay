@@ -39,6 +39,8 @@ dist/
 dist-ssr/
 **/dist-ssr/
 _site/
+.astro/
+**/.astro/
 .pnpm-store/
 .vite/
 coverage/

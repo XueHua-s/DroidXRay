@@ -87,6 +87,10 @@ export function checkHeadersFile(headersFile) {
   ]) {
     assert.match(headerBlock(raw, route), /Cache-Control:\s*public,\s*max-age=/);
   }
+  assert.match(
+    headerBlock(raw, "/_astro/*"),
+    /Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/,
+  );
 }
 
 export function startLocalSiteServer(siteOut, headersFile) {
@@ -370,6 +374,60 @@ export async function testInteractiveDemo(browser, origin, canonicalOrigin) {
 
     assert.deepEqual(pageErrors, [], `Uncaught page errors in /demo/: ${pageErrors.join("; ")}`);
     assert.deepEqual(consoleErrors, [], `Console errors in /demo/: ${consoleErrors.join("; ")}`);
+  } finally {
+    await context.close();
+  }
+}
+
+export async function testInteractiveLanding(browser, origin) {
+  const context = await browser.newContext({
+    viewport: { width: 1366, height: 860 },
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const page = await context.newPage();
+  const pageErrors = [];
+  const consoleErrors = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") {
+      consoleErrors.push(msg.text());
+    }
+  });
+
+  try {
+    await page.goto(`${origin}/`, { waitUntil: "networkidle" });
+    await page.waitForSelector("astro-island:not([ssr])", { timeout: 8000 });
+    assert.ok(
+      (await page.locator("astro-island").count()) >= 3,
+      "Expected hydrated Astro+React islands on /",
+    );
+
+    // Test Quick Install React dialog + React CodeBlock copy feedback
+    await page.locator("[data-open-install]").first().click();
+    await page.waitForSelector("#quick-install-dialog[open]", { timeout: 4000 });
+    const dialogCopy = page.locator("#quick-install-dialog .copy-btn").first();
+    await dialogCopy.click();
+    await page.waitForSelector('#quick-install-dialog .copy-btn[data-copied="true"]', {
+      timeout: 3000,
+    });
+    await page.locator("#quick-install-dialog [data-close-install]").click();
+    await page.waitForSelector("#quick-install-dialog:not([open])", {
+      state: "attached",
+      timeout: 3000,
+    });
+
+    // Test React language switcher navigation & localStorage sync to /zh/
+    await Promise.all([
+      page.waitForURL("**/zh/", { timeout: 8000 }),
+      page.locator(".lang-select").selectOption("/zh/"),
+    ]);
+    await page.waitForSelector("astro-island:not([ssr])", { timeout: 8000 });
+    assert.equal(await page.locator("html").getAttribute("lang"), "zh-CN");
+    const syncedLocale = await page.evaluate(() => localStorage.getItem("droidxray.locale"));
+    assert.equal(syncedLocale, "zh-CN", "Language switcher must sync droidxray.locale");
+
+    assert.deepEqual(pageErrors, [], `Uncaught landing page errors: ${pageErrors.join("; ")}`);
+    assert.deepEqual(consoleErrors, [], `Landing console errors: ${consoleErrors.join("; ")}`);
   } finally {
     await context.close();
   }
