@@ -17,7 +17,7 @@ export const PLATFORM_BENCH = {
     howToSteps: [
       {
         name: "在 Android 模組加入 DroidXRay Gradle 依賴",
-        text: '加入 debugImplementation("io.github.xuehua-s:droidxray:0.1.2") 與 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")，Flutter 另將 profileImplementation 指向 droidxray-noop。',
+        text: '加入 debugImplementation("io.github.xuehua-s:droidxray:0.1.3") 與 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")，Flutter 另將 profileImplementation 指向 droidxray-noop。',
         hash: "#react-native",
       },
       {
@@ -49,8 +49,8 @@ export const PLATFORM_BENCH = {
     matrixRows: [
       [
         "<strong>SQLite 與一鍵匯出 <code>.db</code></strong>",
-        "自動：AsyncStorage（<code>RKStorage</code>）、WatermelonDB、quick-sqlite、op-sqlite",
-        "自動：<code>sqflite</code>（<code>drift</code> 一行指定目錄）",
+        "自動：AsyncStorage（<code>RKStorage</code>）、<code>expo-sqlite</code>（<code>files/SQLite/</code>）、WatermelonDB、quick-sqlite、op-sqlite",
+        "自動：<code>sqflite</code>（<code>databases/</code>）與 <code>drift</code>（<code>app_flutter/</code>）",
         "自動：Room KMP、SQLDelight（<code>AndroidSqliteDriver</code>）",
         "自動：<code>@capacitor-community/sqlite</code>",
       ],
@@ -76,11 +76,11 @@ export const PLATFORM_BENCH = {
         "WebView 使用 Chromium 堆疊；原生 OkHttp 外掛可用",
       ],
       [
-        "<strong>實機畫面與 UI 樹</strong>",
-        "即時畫面 + Paper/Fabric View 樹（<code>testID</code> → <code>testTag</code>）",
-        "即時 <code>FlutterSurfaceView</code> 畫面 + 外層 View / PlatformView",
-        "即時畫面 + <strong>100% 原生 Compose Multiplatform</strong> 語意樹",
-        "即時 WebView 畫面；DOM 除錯搭配 <code>chrome://inspect</code>",
+        "<strong>實機畫面、UI 樹與互動</strong>",
+        "即時畫面 + Paper/Fabric View 樹（<code>testID</code> → <code>testTag</code>）+ <code>ui_perform_action</code>",
+        "即時 <code>FlutterSurfaceView</code> 畫面 + <strong>Flutter 語意樹（<code>ui_dump_hierarchy</code>）</strong> + <code>ui_perform_action</code>",
+        "即時畫面 + <strong>100% 原生 Compose Multiplatform</strong> 語意樹 + <code>ui_perform_action</code>",
+        "即時 WebView 畫面 + <code>ui_perform_action</code>；DOM 除錯搭配 <code>chrome://inspect</code>",
       ],
       [
         "<strong>日誌與自訂 AI 工具</strong>",
@@ -104,7 +104,7 @@ export const PLATFORM_BENCH = {
     flutterLead:
       "確認 Kotlin 為 <code>2.0.21+</code>，並將 <code>profile</code> 與 <code>release</code> 皆指向 <code>droidxray-noop</code>，確保 <code>flutter run --profile</code> 零干擾：",
     flutterBridgeLead:
-      "<code>sqflite</code>、<code>FlutterSharedPreferences</code>、<code>mmkv</code>、<code>path_provider</code>、實機畫面與 Dart 日誌開箱即用；可選擇透過 <code>MethodChannel</code> 橋接 Riverpod/Bloc/Dio 狀態：",
+      "<code>sqflite</code>、<code>drift</code>（<code>app_flutter/</code>）、<code>FlutterSharedPreferences</code>、<code>mmkv</code>、<code>path_provider</code>、實機畫面、<strong>Flutter 語意樹（<code>ui_dump_hierarchy</code>）</strong>、行程內 <code>ui_perform_action</code> 與 Dart 日誌皆開箱即用；可選擇透過 <code>MethodChannel</code> 橋接 Riverpod/Bloc/Dio 狀態：",
     kmpHeading: "3. Kotlin Multiplatform（KMP 與 Compose Multiplatform）",
     kmpLead:
       "KMP 與 Compose Multiplatform 原生支援 Kotlin 2.0+、<code>AndroidComposeView</code>、Room KMP、SQLDelight 與 Ktor <code>OkHttp</code>：",
@@ -116,31 +116,31 @@ export const PLATFORM_BENCH = {
   benchmarks: {
     title: "實測體積、延遲與 Release 零殘留基準 — DroidXRay",
     description:
-      "DroidXRay v0.1.2 實測建置產物大小（116,373 B 壓縮 Web UI、+392 B / 0 B Release DEX）、CI 強制門檻、執行階段 SLO 與本機重現指令。",
+      "DroidXRay v0.1.3 實測建置產物大小（116,443 B 壓縮 Web UI、+392 B / 0 B Release DEX）、CI 強制門檻、執行階段 SLO 與本機重現指令。",
     ogImageAlt:
-      "DroidXRay v0.1.2 實測體積與效能基準：113.6 KiB Web 工作台、+392 B / 0 B Release DEX 與 CI 門檻",
+      "DroidXRay v0.1.3 實測體積與效能基準：113.7 KiB Web 工作台、+392 B / 0 B Release DEX 與 CI 門檻",
     breadcrumb: "效能與體積基準",
     aboutTopics: [
-      "DroidXRay v0.1.2 產物體積實測",
+      "DroidXRay v0.1.3 產物體積實測",
       "Android R8 Release 零殘留驗證",
       "單檔 Web 除錯台 Gzip 預算",
       "Android 主執行緒啟動延遲 SLO",
       "MCP 回應 32 KB 截斷護欄",
     ],
     h1: "實測體積、延遲與 Release 零殘留基準",
-    lead: "本頁嚴格區分 <strong>v0.1.2 建置產物直接實測數據</strong> 與 <strong>CI 強制 Gradle 體積門檻及架構 SLO</strong>，每項數字均可於本機一鍵重現驗證。",
-    measuredHeading: "1. 實測產物大小（v0.1.2 工作區建置）",
+    lead: "本頁嚴格區分 <strong>v0.1.3 建置產物直接實測數據</strong> 與 <strong>CI 強制 Gradle 體積門檻及架構 SLO</strong>，每項數字均可於本機一鍵重現驗證。",
+    measuredHeading: "1. 實測產物大小（v0.1.3 工作區建置）",
     measuredCols: ["建置產物", "實測大小", "硬性上限", "餘量與依賴概況"],
     measuredRows: [
       [
         "<code>web-console/dist/index.html.gz</code>（AAR <code>assets/droidxray/index.html.gzip</code>）",
-        "<strong>116,373 B</strong>（113.65 KiB）",
+        "<strong>116,443 B</strong>（113.71 KiB）",
         "&le; 184,320 B（180 KiB）",
-        '<span class="pill">餘量 67,947 B</span>（佔預算 63.1%，已驗證 gzip 魔數 <code>1f 8b</code>）',
+        '<span class="pill">餘量 67,877 B</span>（佔預算 63.2%，已驗證 gzip 魔數 <code>1f 8b</code>）',
       ],
       [
         "<code>web-console/dist/index.html</code>（未壓縮單檔 HTML）",
-        "<strong>398,971 B</strong>（389.62 KiB）",
+        "<strong>399,185 B</strong>（389.83 KiB）",
         "單檔零外部請求",
         "零外部 CDN 請求；內嵌 7 分頁、8 語言與明暗雙主題",
       ],
@@ -151,13 +151,13 @@ export const PLATFORM_BENCH = {
         '<span class="pill">0 執行依賴</span>（僅用 <code>node:*</code> 內建模組，Node &ge; 22.12.0）',
       ],
       [
-        "<code>io.github.xuehua-s:droidxray:0.1.2</code> Debug AAR",
-        "<strong>345,490 B</strong>（337.4 KiB）",
+        "<code>io.github.xuehua-s:droidxray:0.1.3</code> Debug AAR",
+        "<strong>353,370 B</strong>（345.1 KiB）",
         "&le; 358,400 B（350 KiB）",
         "僅依賴 <code>kotlin-stdlib</code> 與 <code>startup-runtime</code>；選用 SDK 皆為 <code>compileOnly</code>",
       ],
       [
-        "<code>io.github.xuehua-s:droidxray-noop:0.1.2</code> Release AAR",
+        "<code>io.github.xuehua-s:droidxray-noop:0.1.3</code> Release AAR",
         "<strong>8,345 B</strong>（8.1 KiB）",
         "零殘留驗證門檻",
         "R8 裁剪後 <code>:sample-app</code> 實測 <code>+392 B</code>，<code>:sample-barebone</code> 為 <code>0 B</code>",

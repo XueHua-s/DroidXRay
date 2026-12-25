@@ -1,7 +1,7 @@
 export const HOME = {
   ui: {
     siteDesc:
-      "Android Debug 프로세스 안에 14개 MCP 도구와 113 KB 브라우저 디버거를 내장하는 경량 런타임. Release 빌드 잔여물 0.",
+      "Android Debug 프로세스 안에 15개 MCP 도구와 113 KB 브라우저 디버거를 내장하는 경량 런타임. Release 빌드 잔여물 0.",
     appAltName: "Android 프로세스 내 MCP 서버 및 로컬 웹 인스펙터",
     appSubCategory: "Android 디버깅 및 MCP 개발 도구",
     browserReq: "최신 데스크톱 브라우저(Chrome, Safari, Edge, Firefox)",
@@ -33,7 +33,7 @@ export const HOME = {
       "3. 선택: 공식 droidxray-debug Agent Skill 설치",
       "4. 내장 데스크톱 브라우저 대시보드 열기",
     ],
-    footerMeta: "DroidXRay v0.1.2 · Apache-2.0 라이선스 · MCP ID",
+    footerMeta: "DroidXRay v0.1.3 · Apache-2.0 라이선스 · MCP ID",
     datasetName: "DroidXRay 라이브 샌드박스 시나리오 카탈로그",
     datasetDesc:
       "실기기 없이 체험하는 4가지 Android 디버깅 시나리오(401 라이브 Mock, Room SQLite 복구, Compose UI 분석, 크래시 포렌식)와 AI 프롬프트 카탈로그.",
@@ -68,31 +68,31 @@ export const HOME = {
   overview: {
     title: "DroidXRay — Android 프로세스 내 MCP 서버 및 로컬 웹 인스펙터",
     description:
-      "debugImplementation 1줄로 14개 MCP 도구와 113 KB 브라우저 인스펙터를 Android Debug 앱에 내장합니다. OkHttp 라이브 Mock, Room/SQLite/SQLCipher, DataStore/MMKV, Compose UI를 지원하며 Release DEX 증가는 2 KB 미만입니다.",
+      "debugImplementation 1줄로 15개 MCP 도구와 113 KB 브라우저 인스펙터를 Android Debug 앱에 내장합니다. OkHttp 라이브 Mock, Room/SQLite/SQLCipher, DataStore/MMKV, View/Compose/Flutter UI 검사 및 액션을 지원하며 Release DEX 증가는 2 KB 미만입니다.",
     ogImageAlt:
-      "DroidXRay 개요: 14개 Android 프로세스 내 MCP 도구와 내장 데스크톱 브라우저 디버그 워크벤치",
+      "DroidXRay 개요: 15개 Android 프로세스 내 MCP 도구와 내장 데스크톱 브라우저 디버그 워크벤치",
     keywords:
-      "Android MCP 서버, Android 브라우저 디버거, OkHttp 라이브 Mock, Room SQLite 뷰어, SQLCipher 검사기, DataStore MMKV 편집기, Jetpack Compose 레이아웃 인스펙터, Claude Code Android 디버깅, Cursor Android MCP",
+      "Android MCP 서버, Android 브라우저 디버거, OkHttp 라이브 Mock, Room SQLite 뷰어, SQLCipher 검사기, DataStore MMKV 편집기, Jetpack Compose Flutter 시맨틱 인스펙터, Claude Code Android 디버깅, Cursor Android MCP",
     featureList: [
-      "Claude Code, Cursor, Windsurf, Codex, Claude Desktop에 바로 연결되는 14개 내장 MCP Streamable HTTP 도구",
-      "Android-Debug-Database, Stetho, Chucker, Flipper를 대체하는 113.6 KiB 단일 파일 브라우저 인스펙터",
+      "Claude Code, Cursor, Windsurf, Codex, Claude Desktop에 바로 연결되는 15개 내장 MCP Streamable HTTP 도구(프로세스 내 ui_perform_action 포함)",
+      "Android-Debug-Database, Stetho, Chucker, Flipper를 대체하는 113.7 KiB 단일 파일 브라우저 인스펙터",
       "재빌드 없이 OkHttp 401/500 페이로드 확인과 상태 코드·본문·지연 라이브 Mock 주입 지원",
-      "Room, SQLite, SQLCipher 자동 검색, SQL 실행, 인라인 셀 편집 및 원클릭 .db 내보내기",
+      "Room, SQLite(databases/·files/·app_flutter/ 자동 검색), SQLCipher SQL 실행, 인라인 셀 편집 및 원클릭 .db 내보내기",
       "SharedPreferences, Jetpack DataStore, Tencent MMKV 통합 검색 및 실시간 키-값 수정",
-      "PixelCopy 실시간 화면에 View·Jetpack Compose 시맨틱 트리를 겹쳐 표시하고 크래시 스냅샷 영구 저장",
+      "PixelCopy 실시간 화면에 View·Jetpack Compose·Flutter 시맨틱 트리를 겹쳐 표시하고 프로세스 내 UI 조작 및 크래시 스냅샷 영구 저장",
     ],
     eyebrow: "MCP Streamable HTTP · 내장 브라우저 인스펙터 · Apache-2.0",
     h1: "Android 프로세스 내 MCP 서버 및 로컬 웹 인스펙터",
-    lead: "<strong>데스크톱 브라우저</strong> 단독으로도, <strong>Claude Code·Cursor·Windsurf·Codex</strong> 같은 AI 코딩 에이전트와 함께도 실행 중인 Android Debug 앱 내부를 루팅 없이 투시하세요. OkHttp <code>401/500</code> 패킷 확인과 무재빌드 라이브 Mock, Room/SQLite/SQLCipher 및 <code>SharedPreferences</code>/DataStore/MMKV 편집, 실시간 화면과 Compose UI 검사를 지원하며 Release DEX 증가는 <code>&lt; 2 KB</code>입니다.",
+    lead: "<strong>데스크톱 브라우저</strong> 단독으로도, <strong>Claude Code·Cursor·Windsurf·Codex</strong> 같은 AI 코딩 에이전트와 함께도 실행 중인 Android Debug 앱 내부를 루팅 없이 투시하세요. OkHttp <code>401/500</code> 패킷 확인과 무재빌드 라이브 Mock, Room/SQLite/SQLCipher 및 <code>SharedPreferences</code>/DataStore/MMKV 편집, 실시간 화면과 View·Compose·Flutter UI 검사·조작을 지원하며 Release DEX 증가는 <code>&lt; 2 KB</code>입니다.",
     bookmarkMicro:
       "지금 연결된 Android 기기가 없으신가요? 위 버튼으로 3초 만에 실기기 없는 샌드박스를 체험하거나 GitHub에 Star를 눌러 두세요.",
     stats: [
       {
-        value: "14개 도구 · 7개 탭",
+        value: "15개 도구 · 7개 탭",
         label: "단일 포트에서 /mcp와 브라우저 대시보드 동시 제공",
       },
       {
-        value: "113.6 KiB",
+        value: "113.7 KiB",
         label: "실측 Gzip 단일 파일 웹 UI (상한 <= 180 KiB)",
       },
       {
@@ -123,7 +123,7 @@ export const HOME = {
       ],
       [
         "<strong>React Native, Expo, Flutter, KMP, Capacitor의 Android 빌드 디버깅하기</strong>",
-        "<code>android/</code>에 추가하면 AsyncStorage/sqflite/SQLDelight, MMKV, RN <code>OkHttpClientProvider</code> 요청을 즉시 검사할 수 있습니다.",
+        "<code>android/</code>에 추가하면 AsyncStorage/<code>expo-sqlite</code>/<code>sqflite</code>/<code>drift</code>/SQLDelight 자동 검색, Flutter 시맨틱 및 <code>ui_perform_action</code>, MMKV, RN <code>OkHttpClientProvider</code> 요청을 즉시 검사할 수 있습니다.",
       ],
       [
         "<strong>기기가 없을 때 3초 만에 7개 탭과 MCP 도구를 모두 체험하기</strong>",
@@ -131,7 +131,7 @@ export const HOME = {
       ],
       [
         "<strong>운영 저장소 도입 전 Release 제로 풋프린트와 R8 결과 확인하기</strong>",
-        "벤치마크 페이지에서 v0.1.2 실측 바이트(<code>+392 B</code> / <code>0 B</code> Release DEX, <code>345 KB</code> Debug AAR)와 재현 명령을 확인하세요.",
+        "벤치마크 페이지에서 v0.1.3 실측 바이트(<code>+392 B</code> / <code>0 B</code> Release DEX, <code>345 KB</code> Debug AAR)와 재현 명령을 확인하세요.",
       ],
     ],
     quickHeading: "30초 빠른 시작",
@@ -145,7 +145,7 @@ export const HOME = {
       },
       {
         title: "2. Claude Code, Cursor, Windsurf, Codex 연결 (선택)",
-        body: "<code>droidxray-mcp-bridge@0.1.2</code>(런타임 의존성 0, Node &gt;= 22.12.0)가 <code>adb forward</code>와 크래시 후 세션 복구를 자동 처리합니다.",
+        body: "<code>droidxray-mcp-bridge@0.1.3</code>(런타임 의존성 0, Node &gt;= 22.12.0)가 <code>adb forward</code>와 크래시 후 세션 복구를 자동 처리합니다.",
         snippetKey: "mcpQuick",
       },
       {
@@ -154,7 +154,7 @@ export const HOME = {
         snippetKey: "browser",
       },
     ],
-    capHeading: "14개 내장 MCP 도구 및 7개 브라우저 탭",
+    capHeading: "15개 내장 MCP 도구 및 7개 브라우저 탭",
     capLead:
       "브라우저 워크벤치와 AI 에이전트가 동일한 실시간 프로세스 상태를 공유하며, <code>DroidXRay.registerCustomTool(...)</code>로 앱 전용 도구도 추가할 수 있습니다.",
     capCols: ["영역", "브라우저 탭 (localhost:18080)", "내장 MCP 도구 (POST /mcp)"],
@@ -171,7 +171,7 @@ export const HOME = {
       ],
       [
         "<strong>SQLite / Room / SQLCipher</strong>",
-        "자동 검색, DDL 뷰어, SQL 콘솔, 인라인 수정, 원클릭 <code>.db</code> 내보내기",
+        "자동 검색(<code>databases/</code>, <code>files/</code>, <code>app_flutter/</code>), DDL 뷰어, SQL 콘솔, 인라인 수정, 원클릭 <code>.db</code> 내보내기",
         "<code>db_inspect_schema</code>, <code>db_execute_query</code>, <code>db_execute_mutation</code>",
       ],
       [
@@ -185,9 +185,9 @@ export const HOME = {
         "<code>fs_list_or_read</code>, <code>fs_write_or_delete</code>",
       ],
       [
-        "<strong>실시간 화면 및 UI 계층</strong>",
-        "PixelCopy WebP 실시간 화면과 대화형 View + Jetpack Compose 경계",
-        "<code>ui_dump_hierarchy</code>",
+        "<strong>실시간 화면, UI 계층 및 액션</strong>",
+        "PixelCopy WebP 실시간 화면과 대화형 View·Compose·Flutter 시맨틱 및 프로세스 내 액션",
+        "<code>ui_dump_hierarchy</code>, <code>ui_perform_action</code>",
       ],
       [
         "<strong>앱 로그 및 크래시 단서</strong>",
@@ -200,22 +200,22 @@ export const HOME = {
       "Android-Debug-Database와 Stetho의 무설치 현대적 계승자이자 AI 에이전트용 프로세스 내 MCP 서버입니다.",
     cmpCols: [
       "비교 항목",
-      "DroidXRay v0.1.2",
+      "DroidXRay v0.1.3",
       "Android-Debug-DB / Stetho / Flipper",
       "외부 ADB MCP",
     ],
     cmpRows: [
       [
         "<strong>브라우저 워크벤치</strong>",
-        "113.6 KiB 내장 UI (데스크톱 설치 0, 8개 언어)",
+        "113.7 KiB 내장 UI (데스크톱 설치 0, 8개 언어)",
         "유지보수 중단 또는 무거운 Electron + C++ 의존성",
         "CLI/대화 전용 (시각적 DB/네트워크 패널 없음)",
       ],
       [
         "<strong>AI MCP 및 라이브 Mock</strong>",
-        "14개 프로세스 내 도구 + 무재빌드 OkHttp Mock",
+        "15개 프로세스 내 도구(UI 액션 포함) + 무재빌드 OkHttp Mock",
         "MCP 미지원, 네트워크는 읽기 전용",
-        "외부 탭·스크린샷만 가능, HTTP 본문/Mock 불가",
+        "앱 외부 탭·스크린샷만 가능, HTTP 본문/Mock 불가",
       ],
       [
         "<strong>Room, SQLCipher, MMKV</strong>",
@@ -235,7 +235,7 @@ export const HOME = {
     safetyCards: [
       {
         title: "프로덕션 제로 풋프린트",
-        body: "<code>droidxray-noop:0.1.2</code>는 소켓·스레드·리플렉션·권한 없이 100% 동일한 Kotlin API를 제공하며 CI에서 R8 후 Release DEX <code>&lt; 2 KB</code>를 강제합니다.",
+        body: "<code>droidxray-noop:0.1.3</code>는 소켓·스레드·리플렉션·권한 없이 100% 동일한 Kotlin API를 제공하며 CI에서 R8 후 Release DEX <code>&lt; 2 KB</code>를 강제합니다.",
       },
       {
         title: "의존성 충돌 제로",
@@ -270,7 +270,7 @@ export const HOME = {
       {
         kind: "benchmarks",
         title: "검증된 벤치마크 및 CI 예산 →",
-        body: "v0.1.2 실측 산출물 바이트, Release 제로 풋프린트 CI 검증, 런타임 SLO 및 재현 명령.",
+        body: "v0.1.3 실측 산출물 바이트, Release 제로 풋프린트 CI 검증, 런타임 SLO 및 재현 명령.",
       },
     ],
     machineCallout:
@@ -283,15 +283,15 @@ export const HOME = {
       },
       {
         q: "외부 adb MCP 서버와 DroidXRay는 무엇이 다른가요?",
-        a: "외부 adb MCP는 앱 바깥에서 스크린샷, uiautomator XML, 전체 시스템 Logcat으로 추측합니다. DroidXRay는 Android Debug 프로세스 내부에서 동작해 OkHttp 401/500 JSON 본문 확인, 무재빌드 라이브 Mock, Room/SQLite/SQLCipher·DataStore/MMKV 조작, View+Compose 시맨틱, 크래시 스냅샷 조회를 직접 수행합니다.",
+        a: "외부 adb MCP는 앱 바깥에서 스크린샷, uiautomator XML, 전체 시스템 Logcat으로 추측합니다. DroidXRay는 Android Debug 프로세스 내부에서 동작해 OkHttp 401/500 JSON 본문 확인, 무재빌드 라이브 Mock, databases/·files/·app_flutter/ 포함 Room/SQLite/SQLCipher·DataStore/MMKV 조작, View·Compose·Flutter 시맨틱, 프로세스 내 ui_perform_action, 크래시 스냅샷 조회를 직접 수행합니다.",
       },
       {
         q: "Release APK 용량이 늘어나거나 의존성 충돌이 생기지 않나요?",
-        a: "아닙니다. Release 빌드에는 io.github.xuehua-s:droidxray-noop:0.1.2를 사용해 소켓·스레드·리플렉션·권한 없이 동일한 API를 유지하며, R8 후 sample-app +392 B, sample-barebone 0 B가 실측되었습니다. Debug AAR도 kotlin-stdlib와 startup-runtime만 의존합니다.",
+        a: "아닙니다. Release 빌드에는 io.github.xuehua-s:droidxray-noop:0.1.3를 사용해 소켓·스레드·리플렉션·권한 없이 동일한 API를 유지하며, R8 후 sample-app +392 B, sample-barebone 0 B가 실측되었습니다. Debug AAR도 kotlin-stdlib와 startup-runtime만 의존합니다.",
       },
       {
         q: "React Native, Expo, Flutter, KMP, Capacitor에서도 동작하나요?",
-        a: "네. 크로스 플랫폼 Android 앱도 표준 Android 프로세스에서 실행되므로 AsyncStorage(RKStorage), sqflite, SQLDelight, SharedPreferences/MMKV, 파일, 로그, 실시간 화면이 즉시 동작합니다. React Native는 4줄 OkHttpClientProvider 훅으로 JS fetch/axios Mock까지 지원합니다.",
+        a: "네. 크로스 플랫폼 Android 앱도 표준 Android 프로세스에서 실행되므로 AsyncStorage(RKStorage), files/SQLite/의 expo-sqlite, sqflite, app_flutter/의 drift, SQLDelight, SharedPreferences/MMKV, 파일, 로그, Flutter 시맨틱(ui_dump_hierarchy), 프로세스 내 ui_perform_action이 즉시 동작합니다. React Native는 4줄 OkHttpClientProvider 훅으로 JS fetch/axios Mock까지 지원합니다.",
       },
       {
         q: "로컬 및 LAN 디버깅 보안은 어떻게 보장하나요?",

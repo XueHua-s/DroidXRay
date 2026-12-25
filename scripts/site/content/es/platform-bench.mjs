@@ -18,7 +18,7 @@ export const PLATFORM_BENCH = {
     howToSteps: [
       {
         name: "Añadir dependencias Gradle de DroidXRay al módulo Android",
-        text: 'Agrega debugImplementation("io.github.xuehua-s:droidxray:0.1.2") y releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2") (y profileImplementation a noop en Flutter).',
+        text: 'Agrega debugImplementation("io.github.xuehua-s:droidxray:0.1.3") y releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3") (y profileImplementation a noop en Flutter).',
         hash: "#react-native",
       },
       {
@@ -50,8 +50,8 @@ export const PLATFORM_BENCH = {
     matrixRows: [
       [
         "<strong>SQLite y exportar <code>.db</code></strong>",
-        "Auto: AsyncStorage (<code>RKStorage</code>), WatermelonDB, quick-sqlite, op-sqlite",
-        "Auto: <code>sqflite</code> (opción de ruta de 1 línea para <code>drift</code>)",
+        "Auto: AsyncStorage (<code>RKStorage</code>), <code>expo-sqlite</code> (<code>files/SQLite/</code>), WatermelonDB, quick-sqlite, op-sqlite",
+        "Auto: <code>sqflite</code> (<code>databases/</code>) y <code>drift</code> (<code>app_flutter/</code>)",
         "Auto: Room KMP, SQLDelight (<code>AndroidSqliteDriver</code>)",
         "Auto: <code>@capacitor-community/sqlite</code>",
       ],
@@ -77,11 +77,11 @@ export const PLATFORM_BENCH = {
         "WebView usa Chromium; plugins nativos OkHttp compatibles",
       ],
       [
-        "<strong>Pantalla y árbol UI</strong>",
-        "Pantalla en vivo + árbol Paper/Fabric (<code>testID</code> → <code>testTag</code>)",
-        "Pantalla <code>FlutterSurfaceView</code> + View exterior / PlatformViews",
-        "Pantalla en vivo + <strong>Compose Multiplatform 100% nativo</strong>",
-        "Pantalla WebView; combina con <code>chrome://inspect</code> para DOM",
+        "<strong>Pantalla, árbol UI y acciones</strong>",
+        "Pantalla en vivo + árbol Paper/Fabric (<code>testID</code> → <code>testTag</code>) + <code>ui_perform_action</code>",
+        "Pantalla <code>FlutterSurfaceView</code> + <strong>Semántica Flutter (<code>ui_dump_hierarchy</code>)</strong> + <code>ui_perform_action</code>",
+        "Pantalla en vivo + <strong>Compose Multiplatform 100% nativo</strong> + <code>ui_perform_action</code>",
+        "Pantalla WebView + <code>ui_perform_action</code>; combina con <code>chrome://inspect</code> para DOM",
       ],
       [
         "<strong>Logs y herramientas IA</strong>",
@@ -105,7 +105,7 @@ export const PLATFORM_BENCH = {
     flutterLead:
       "Asegura Kotlin <code>2.0.21+</code> y asigna tanto <code>profile</code> como <code>release</code> a <code>droidxray-noop</code> para no alterar <code>flutter run --profile</code>:",
     flutterBridgeLead:
-      "<code>sqflite</code>, <code>FlutterSharedPreferences</code>, <code>mmkv</code>, <code>path_provider</code>, pantalla en vivo y logs Dart funcionan al instante; expón Riverpod/Bloc/Dio con <code>MethodChannel</code>:",
+      "<code>sqflite</code>, <code>drift</code> (<code>app_flutter/</code>), <code>FlutterSharedPreferences</code>, <code>mmkv</code>, <code>path_provider</code>, pantalla en vivo, <strong>Semántica Flutter (<code>ui_dump_hierarchy</code>)</strong>, <code>ui_perform_action</code> en proceso y logs Dart funcionan al instante; expón Riverpod/Bloc/Dio con <code>MethodChannel</code>:",
     kmpHeading: "3. Kotlin Multiplatform (KMP y Compose Multiplatform)",
     kmpLead:
       "KMP y Compose Multiplatform funcionan de forma nativa con Kotlin 2.0+, <code>AndroidComposeView</code>, Room KMP, SQLDelight y Ktor <code>OkHttp</code>:",
@@ -117,31 +117,31 @@ export const PLATFORM_BENCH = {
   benchmarks: {
     title: "Métricas verificadas de tamaño, latencia e impacto cero en Release — DroidXRay",
     description:
-      "Tamaños reales medidos en v0.1.2 (116.373 B Web UI, +392 B / 0 B Release DEX), presupuestos CI, SLOs de ejecución y comandos locales de reproducción.",
+      "Tamaños reales medidos en v0.1.3 (116.443 B Web UI, +392 B / 0 B Release DEX), presupuestos CI, SLOs de ejecución y comandos locales de reproducción.",
     ogImageAlt:
-      "Métricas verificadas de DroidXRay v0.1.2: 113,6 KiB Web UI, +392 B / 0 B Release DEX y presupuestos CI",
+      "Métricas verificadas de DroidXRay v0.1.3: 113,7 KiB Web UI, +392 B / 0 B Release DEX y presupuestos CI",
     breadcrumb: "Métricas y presupuestos",
     aboutTopics: [
-      "Tamaños medidos de artefactos DroidXRay v0.1.2",
+      "Tamaños medidos de artefactos DroidXRay v0.1.3",
       "Verificación Android R8 huella cero en Release",
       "Presupuesto gzip de la consola web integrada",
       "SLO de arranque en hilo principal Android",
       "Límite de 32 KB en respuestas MCP",
     ],
     h1: "Métricas verificadas de tamaño, latencia e impacto cero en Release",
-    lead: "Esta página separa estrictamente los <strong>artefactos medidos directamente en v0.1.2</strong> de los <strong>presupuestos CI de Gradle y SLOs de arquitectura</strong>, todos reproducibles localmente.",
-    measuredHeading: "1. Tamaños medidos de artefactos (compilación v0.1.2)",
+    lead: "Esta página separa estrictamente los <strong>artefactos medidos directamente en v0.1.3</strong> de los <strong>presupuestos CI de Gradle y SLOs de arquitectura</strong>, todos reproducibles localmente.",
+    measuredHeading: "1. Tamaños medidos de artefactos (compilación v0.1.3)",
     measuredCols: ["Artefacto", "Tamaño medido", "Límite duro", "Margen / perfil de dependencias"],
     measuredRows: [
       [
         "<code>web-console/dist/index.html.gz</code> (AAR <code>assets/droidxray/index.html.gzip</code>)",
-        "<strong>116.373 B</strong> (113,65 KiB)",
+        "<strong>116.443 B</strong> (113,71 KiB)",
         "&le; 184.320 B (180 KiB)",
-        '<span class="pill">67.947 B de margen</span> (63,1% del presupuesto; cabecera gzip <code>1f 8b</code>)',
+        '<span class="pill">67.877 B de margen</span> (63,2% del presupuesto; cabecera gzip <code>1f 8b</code>)',
       ],
       [
         "<code>web-console/dist/index.html</code> (HTML único sin comprimir)",
-        "<strong>398.971 B</strong> (389,62 KiB)",
+        "<strong>399.185 B</strong> (389,83 KiB)",
         "Archivo único",
         "Cero peticiones CDN externas; 7 pestañas, 8 idiomas y temas claro/oscuro",
       ],
@@ -152,13 +152,13 @@ export const PLATFORM_BENCH = {
         '<span class="pill">0 dependencias</span> (solo módulos <code>node:*</code>, Node &ge; 22.12.0)',
       ],
       [
-        "<code>io.github.xuehua-s:droidxray:0.1.2</code> AAR Debug",
-        "<strong>345.490 B</strong> (337,4 KiB)",
+        "<code>io.github.xuehua-s:droidxray:0.1.3</code> AAR Debug",
+        "<strong>353.370 B</strong> (345,1 KiB)",
         "&le; 358.400 B (350 KiB)",
         "Solo <code>kotlin-stdlib</code> + <code>startup-runtime</code>; SDKs opcionales en <code>compileOnly</code>",
       ],
       [
-        "<code>io.github.xuehua-s:droidxray-noop:0.1.2</code> AAR Release",
+        "<code>io.github.xuehua-s:droidxray-noop:0.1.3</code> AAR Release",
         "<strong>8.345 B</strong> (8,1 KiB)",
         "Puerta huella cero",
         "<code>+392 B</code> en <code>:sample-app</code> y <code>0 B</code> en <code>:sample-barebone</code> tras R8",

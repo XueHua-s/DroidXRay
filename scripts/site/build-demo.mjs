@@ -13,7 +13,7 @@ import { buildMockTransportScript } from "./demo-mock-transport.mjs";
 
 const DEMO_TITLE = "DroidXRay Live Interactive Sandbox — Inspect Android Without a Phone";
 const DEMO_DESCRIPTION =
-  "Try DroidXRay's 14 in-process Android MCP tools and 7-tab browser debugger right in your browser without a phone: live OkHttp 401 mocking, Room/SQLite inline editing, DataStore/MMKV, Compose UI inspection, and post-crash forensics.";
+  "Try DroidXRay's 15 in-process Android MCP tools and 7-tab browser debugger right in your browser without a phone: live OkHttp 401 mocking, Room/SQLite inline editing, DataStore/MMKV, View/Compose/Flutter UI inspection & actions, and post-crash forensics.";
 const DEMO_IMAGE_ALT =
   "DroidXRay Live Interactive Sandbox showing OkHttp 401 mocking, Room/SQLite editing, Compose UI inspection, and crash forensics";
 const OG_ALT_LOCALES = ["zh_CN", "zh_TW", "ja_JP", "ko_KR", "es_ES", "fr_FR", "de_DE"];

@@ -1,7 +1,7 @@
 export const DEFAULT_MCP_URL = "http://127.0.0.1:18080/mcp";
 export const DEFAULT_RETRY_WINDOW_MS = 8_000;
 export const DEFAULT_ADB_BIN = "adb";
-export const BRIDGE_VERSION = "0.1.2";
+export const BRIDGE_VERSION = "0.1.3";
 
 export interface BridgeConfig {
   url: string;

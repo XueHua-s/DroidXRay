@@ -71,8 +71,8 @@ Requires **Android 6.0+ (`API 23+`)** and **Kotlin `2.0+`**. **No initialization
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.3")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")
 }
 ```
 
@@ -186,7 +186,7 @@ The browser dashboard (default port `18080`, auto-stepping across `18081..18099`
 ## Is It Safe for My App & Release Builds?
 
 - **Near-zero impact on Release APKs (`< 2 KB`, verified `+392 B` / `0 B`)** — `droidxray-noop` is an empty stub with zero sockets, reflection, file I/O, background threads, or extra permissions; CI verifies binary API parity and `< 2 KB` Release DEX delta on every build ([verified benchmarks](./docs/benchmarks.md) · [verification matrix](./docs/07-Golden-Verification.md)).
-- **No dependency conflicts with your app** — The Debug library is `337 KB` (`345,490 B`, `<= 350 KB` cap, Android 6.0 / `API 23`+) and depends only on `kotlin-stdlib` and AndroidX `startup-runtime` — zero Compose, SQLite, Ktor, Netty, or Gson transitive dependencies to clash with your build.
+- **No dependency conflicts with your app** — The Debug library is `345 KB` (`353,370 B`, `<= 350 KB` cap, Android 6.0 / `API 23`+) and depends only on `kotlin-stdlib` and AndroidX `startup-runtime` — zero Compose, SQLite, Ktor, Netty, or Gson transitive dependencies to clash with your build.
 - **USB-local by default** — Listens only on `127.0.0.1` and blocks cross-site browser requests by default, so nobody else on your Wi-Fi can reach it unless you explicitly turn on `allowLanAccess = true` (which requires a random one-time pairing token; see [SECURITY.md](./SECURITY.md)).
 - **Automatic password & token masking** — Sensitive headers and fields (`Authorization`, `Cookie`, `password`, `access_token`, `refresh_token`, plus any custom keys you add) are masked before entering memory or crash logs.
 - **Won't lag your UI or blow up memory** — Targets `< 3 ms` cold startup on the main thread, caps network history at `4 MB`, and automatically paginates AI tool responses at `32 KB` so large payloads never flood your AI context window.
@@ -213,7 +213,7 @@ Yes. Local SQLite (`AsyncStorage` `RKStorage`, `expo-sqlite` under `files/SQLite
 
 ### Will DroidXRay bloat my Release APK or cause dependency conflicts?
 
-No. In Release builds, `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")` strips away every socket, thread, manifest entry, and internal class — CI measures **`+392 B` DEX** on `:sample-app` and **`0 B` DEX** on `:sample-barebone` after R8 (hard limit `< 2 KB`; see [verified benchmarks](./docs/benchmarks.md)). In Debug builds, every optional integration (OkHttp, Room/SQLite, DataStore, MMKV, Compose) is `compileOnly` behind a class-presence gate, so missing libraries never cause `NoClassDefFoundError` or version clashes.
+No. In Release builds, `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")` strips away every socket, thread, manifest entry, and internal class — CI measures **`+392 B` DEX** on `:sample-app` and **`0 B` DEX** on `:sample-barebone` after R8 (hard limit `< 2 KB`; see [verified benchmarks](./docs/benchmarks.md)). In Debug builds, every optional integration (OkHttp, Room/SQLite, DataStore, MMKV, Compose) is `compileOnly` behind a class-presence gate, so missing libraries never cause `NoClassDefFoundError` or version clashes.
 
 ### What happens when my Android app crashes or restarts mid-session?
 

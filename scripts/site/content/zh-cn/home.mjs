@@ -1,7 +1,7 @@
 export const HOME = {
   ui: {
     siteDesc:
-      "一行依赖嵌入 Android Debug 进程的开源运行时，内置 14 个 MCP 工具与 113 KB 单文件浏览器调试台，Release 生产包零残留。",
+      "一行依赖嵌入 Android Debug 进程的开源运行时，内置 15 个 MCP 工具与 113 KB 单文件浏览器调试台，Release 生产包零残留。",
     appAltName: "Android 进程内 MCP 服务器与本地浏览器调试台",
     appSubCategory: "Android 调试与 MCP 开发工具",
     browserReq: "现代桌面浏览器（Chrome、Safari、Edge 或 Firefox）",
@@ -32,7 +32,7 @@ export const HOME = {
       "3. 可选：安装官方 droidxray-debug Agent Skill",
       "4. 打开内置桌面浏览器调试台",
     ],
-    footerMeta: "DroidXRay v0.1.2 · Apache-2.0 协议 · MCP 标识",
+    footerMeta: "DroidXRay v0.1.3 · Apache-2.0 协议 · MCP 标识",
     datasetName: "DroidXRay 在线交互沙盒场景目录",
     datasetDesc:
       "包含 4 个高频 Android 调试场景（登录 401 实时 Mock、Room 数据库修复、Compose 布局透视、崩溃现场回溯）与中英 AI 提示词的机器可读目录。",
@@ -67,30 +67,30 @@ export const HOME = {
   overview: {
     title: "DroidXRay — Android 进程内 MCP 服务器与本地浏览器调试台",
     description:
-      "一行 debugImplementation 嵌入 Android 运行时的开源调试工具：内置 14 个 MCP 工具与 113 KB 浏览器调试台，支持 OkHttp 实时 Mock、Room/SQLite/SQLCipher、DataStore/MMKV 与 Compose 视图透视，Release 增量 < 2 KB。",
-    ogImageAlt: "DroidXRay 概览：14 个 Android 进程内 MCP 工具与内置桌面浏览器调试工作台",
+      "一行 debugImplementation 嵌入 Android 运行时的开源调试工具：内置 15 个 MCP 工具与 113 KB 浏览器调试台，支持 OkHttp 实时 Mock、Room/SQLite/SQLCipher、DataStore/MMKV 与 View/Compose/Flutter 语义透视及交互，Release 增量 < 2 KB。",
+    ogImageAlt: "DroidXRay 概览：15 个 Android 进程内 MCP 工具与内置桌面浏览器调试工作台",
     keywords:
-      "Android MCP 服务器, Android 浏览器调试台, OkHttp 实时 Mock, Room SQLite 调试, SQLCipher 数据库查看, DataStore MMKV 编辑器, Jetpack Compose 布局检查器, Claude Code Android 调试, Cursor Android 调试",
+      "Android MCP 服务器, Android 浏览器调试台, OkHttp 实时 Mock, Room SQLite 调试, SQLCipher 数据库查看, DataStore MMKV 编辑器, Jetpack Compose Flutter 语义检查器, Claude Code Android 调试, Cursor Android 调试",
     featureList: [
-      "内置 14 个 MCP Streamable HTTP 工具，直连 Claude Code、Cursor、Windsurf、Codex 与 Claude Desktop",
-      "113.6 KiB 单文件桌面浏览器调试台，零桌面端安装，全面替代 Android-Debug-Database、Stetho、Chucker 与 Flipper",
+      "内置 15 个 MCP Streamable HTTP 工具（含进程内 ui_perform_action），直连 Claude Code、Cursor、Windsurf、Codex 与 Claude Desktop",
+      "113.7 KiB 单文件桌面浏览器调试台，零桌面端安装，全面替代 Android-Debug-Database、Stetho、Chucker 与 Flipper",
       "抓取 OkHttp 完整请求/响应报文并注入状态码、响应体与延迟实时 Mock，无需重新编译",
-      "自动发现并在线编辑 Room、SQLite 与 SQLCipher 数据库，支持一键导出 .db 文件",
+      "自动发现（覆盖 databases/、files/ 与 app_flutter/）并在线编辑 Room、SQLite 与 SQLCipher 数据库，支持一键导出 .db 文件",
       "统一检索并实时修改 SharedPreferences、Jetpack DataStore 与腾讯 MMKV 键值存储",
-      "PixelCopy 实时真机同屏叠加 View 与 Jetpack Compose 语义树，并持久化记录崩溃前现场快照",
+      "PixelCopy 实时真机同屏叠加 View、Jetpack Compose 与 Flutter 语义树，支持进程内交互与持久化崩溃现场快照",
     ],
     eyebrow: "MCP Streamable HTTP · 内置桌面浏览器调试台 · Apache-2.0",
     h1: "Android 进程内 MCP 服务器与本地浏览器调试台",
-    lead: "无论是直接在<strong>桌面浏览器</strong>替代传统数据库/抓包插件，还是让 <strong>Claude Code、Cursor、Windsurf、Codex</strong> 通过 MCP 透视运行中的 Android Debug 进程：DroidXRay 都能免 Root 实时抓取 OkHttp <code>401/500</code> 报文并免编译注入 Mock、读写 Room/SQLite/SQLCipher 与 <code>SharedPreferences</code>/DataStore/MMKV、查看真机画面与 Compose 语义树，且 Release 增量 <code>&lt; 2 KB</code>。",
+    lead: "无论是直接在<strong>桌面浏览器</strong>替代传统数据库/抓包插件，还是让 <strong>Claude Code、Cursor、Windsurf、Codex</strong> 通过 MCP 透视运行中的 Android Debug 进程：DroidXRay 都能免 Root 实时抓取 OkHttp <code>401/500</code> 报文并免编译注入 Mock、读写 Room/SQLite/SQLCipher 与 <code>SharedPreferences</code>/DataStore/MMKV、查看并操控 <code>View</code> + Compose + Flutter 语义树，且 Release 增量 <code>&lt; 2 KB</code>。",
     bookmarkMicro:
       "手头没连安卓手机？先点上方按钮 3 秒免连真机体验沙盒，或点 Star 收藏到 GitHub 下次排障随时用。",
     stats: [
       {
-        value: "14 个工具 · 7 大面板",
+        value: "15 个工具 · 7 大面板",
         label: "同一端口同时提供 /mcp 与浏览器可视化调试台",
       },
       {
-        value: "113.6 KiB",
+        value: "113.7 KiB",
         label: "实测单文件 Gzip 前端体积（硬上限 <= 180 KiB）",
       },
       {
@@ -120,7 +120,7 @@ export const HOME = {
       ],
       [
         "<strong>调试 React Native、Expo、Flutter、KMP 或 Capacitor 的 Android 端</strong>",
-        "在 <code>android/</code> 模块加入 DroidXRay，直接查看 AsyncStorage/sqflite/SQLDelight、MMKV 与 RN <code>OkHttpClientProvider</code> 的 JS 请求。",
+        "在 <code>android/</code> 模块加入 DroidXRay，自动发现 AsyncStorage/<code>expo-sqlite</code>/<code>sqflite</code>/<code>drift</code>/SQLDelight，查看 Flutter 语义树并执行 <code>ui_perform_action</code>，同时调试 MMKV 与 RN <code>OkHttpClientProvider</code> 请求。",
       ],
       [
         "<strong>手头没有测试机，想先花 3 秒体验全部 7 个面板与 MCP 能力</strong>",
@@ -128,7 +128,7 @@ export const HOME = {
       ],
       [
         "<strong>接入生产仓库前核实 Release 零泄漏与 R8 裁剪数据</strong>",
-        "查看性能与体积基准页中的 v0.1.2 实测字节数（<code>+392 B</code> / <code>0 B</code> Release DEX、<code>345 KB</code> Debug AAR）与一键本地复现命令。",
+        "查看性能与体积基准页中的 v0.1.3 实测字节数（<code>+392 B</code> / <code>0 B</code> Release DEX、<code>345 KB</code> Debug AAR）与一键本地复现命令。",
       ],
     ],
     quickHeading: "30 秒快速上手",
@@ -142,7 +142,7 @@ export const HOME = {
       },
       {
         title: "2. 连接 Claude Code、Cursor、Windsurf 或 Codex（可选）",
-        body: "<code>droidxray-mcp-bridge@0.1.2</code>（零 npm 依赖，Node &gt;= 22.12.0）自动执行 <code>adb forward</code>，并在 App 崩溃重启后无缝恢复 MCP 会话。",
+        body: "<code>droidxray-mcp-bridge@0.1.3</code>（零 npm 依赖，Node &gt;= 22.12.0）自动执行 <code>adb forward</code>，并在 App 崩溃重启后无缝恢复 MCP 会话。",
         snippetKey: "mcpQuick",
       },
       {
@@ -151,7 +151,7 @@ export const HOME = {
         snippetKey: "browser",
       },
     ],
-    capHeading: "14 个内置 MCP 工具与 7 大浏览器面板",
+    capHeading: "15 个内置 MCP 工具与 7 大浏览器面板",
     capLead:
       "浏览器调试台与 AI 编程助手共享同一套实时进程内探针数据，还可通过 <code>DroidXRay.registerCustomTool(...)</code> 注册业务自定义命令。",
     capCols: ["能力域", "浏览器调试台面板（localhost:18080）", "内置 MCP 工具（POST /mcp）"],
@@ -168,7 +168,7 @@ export const HOME = {
       ],
       [
         "<strong>SQLite / Room / SQLCipher</strong>",
-        "自动发现、建表 DDL 查看、SQL 控制台、表格内联修改与一键导出 <code>.db</code>",
+        "自动发现（覆盖 <code>databases/</code>、<code>files/</code>、<code>app_flutter/</code>）、DDL 查看、SQL 控制台、内联编辑与一键导出 <code>.db</code>",
         "<code>db_inspect_schema</code>, <code>db_execute_query</code>, <code>db_execute_mutation</code>",
       ],
       [
@@ -182,9 +182,9 @@ export const HOME = {
         "<code>fs_list_or_read</code>, <code>fs_write_or_delete</code>",
       ],
       [
-        "<strong>真机同屏与 UI 布局树</strong>",
-        "PixelCopy 实时 WebP 同屏叠加可交互 View 与 Jetpack Compose 节点边框",
-        "<code>ui_dump_hierarchy</code>",
+        "<strong>真机同屏、UI 布局与交互</strong>",
+        "PixelCopy 实时 WebP 同屏叠加 View、Compose 与 Flutter 语义树，支持进程内交互",
+        "<code>ui_dump_hierarchy</code>, <code>ui_perform_action</code>",
       ],
       [
         "<strong>应用日志与崩溃取证</strong>",
@@ -197,22 +197,22 @@ export const HOME = {
       "既是 Android-Debug-Database 与 Stetho 的零安装现代接班人，也是专为 AI 编程代理打造的进程内 MCP 服务器。",
     cmpCols: [
       "对比维度",
-      "DroidXRay v0.1.2",
+      "DroidXRay v0.1.3",
       "Android-Debug-DB / Stetho / Flipper",
       "外部 ADB MCP",
     ],
     cmpRows: [
       [
         "<strong>浏览器调试台</strong>",
-        "内置 113.6 KiB 单文件界面（零桌面端安装、8 种语言）",
+        "内置 113.7 KiB 单文件界面（零桌面端安装、8 种语言）",
         "多年停更归档，或需重型 Electron 桌面端 + C++ 依赖",
         "仅 CLI / AI 对话，无可视化数据库/网络面板",
       ],
       [
         "<strong>AI MCP 与免编译 Mock</strong>",
-        "14 个进程内工具 + OkHttp 实时接口 Mock",
+        "15 个进程内工具（含 UI 交互）+ OkHttp 实时接口 Mock",
         "无 MCP 协议支持；网络仅可查看无法实时 Mock",
-        "只能外部截屏与点击，无法读取 HTTP 报文或 Mock",
+        "只能跨应用外部截屏与点击，无法读取 HTTP 报文或 Mock",
       ],
       [
         "<strong>Room、SQLCipher 与 MMKV</strong>",
@@ -232,7 +232,7 @@ export const HOME = {
     safetyCards: [
       {
         title: "生产环境绝对零残留",
-        body: "<code>droidxray-noop:0.1.2</code> 与正式版公共 Kotlin API 100% 字节级一致，零 Socket、零线程、零反射、零清单权限；CI 硬性验收 R8 后 Release DEX 增量 <code>&lt; 2 KB</code>。",
+        body: "<code>droidxray-noop:0.1.3</code> 与正式版公共 Kotlin API 100% 字节级一致，零 Socket、零线程、零反射、零清单权限；CI 硬性验收 R8 后 Release DEX 增量 <code>&lt; 2 KB</code>。",
       },
       {
         title: "零第三方传递依赖冲突",
@@ -267,7 +267,7 @@ export const HOME = {
       {
         kind: "benchmarks",
         title: "实测体积、耗时与 CI 门禁基准 →",
-        body: "公开 v0.1.2 实测字节数、Release 零残留自动化断言、运行时 SLO 与本地复现命令。",
+        body: "公开 v0.1.3 实测字节数、Release 零残留自动化断言、运行时 SLO 与本地复现命令。",
       },
     ],
     machineCallout:
@@ -280,15 +280,15 @@ export const HOME = {
       },
       {
         q: "DroidXRay 和外部 adb MCP 服务器有什么本质区别？",
-        a: "外部 adb MCP 在进程外通过截屏、uiautomator XML 和全机混杂 Logcat 猜测状态；DroidXRay 直接运行在 Android Debug 进程内部，让 AI 秒级读取 OkHttp 401/500 JSON 报文、免编译注入实时接口 Mock、查询修改 Room/SQLite/SQLCipher 与 DataStore/MMKV、读取 View + Compose 语义树并回溯崩溃快照。",
+        a: "外部 adb MCP 在进程外通过截屏、uiautomator XML 和全机混杂 Logcat 猜测状态；DroidXRay 直接运行在 Android Debug 进程内部，让 AI 秒级读取 OkHttp 401/500 JSON 报文、免编译注入实时接口 Mock、查询修改 Room/SQLite/SQLCipher（自动覆盖 databases/、files/ 与 app_flutter/）与 DataStore/MMKV、读取 View + Compose + Flutter 语义树、在进程内执行点击/滑动/输入（ui_perform_action）并回溯崩溃快照。",
       },
       {
         q: "引入 DroidXRay 会增大 Release APK 体积或引发三方依赖冲突吗？",
-        a: "不会。Release 构建引入 io.github.xuehua-s:droidxray-noop:0.1.2，API 与 Debug 版 100% 一致但零网络、零线程、零反射、零清单权限，经 R8 裁剪后在 sample-app 仅增 +392 B、在 sample-barebone 为 0 B。Debug AAR 仅依赖 kotlin-stdlib 和 startup-runtime，所有三方生态探针均为 compileOnly 物理隔离。",
+        a: "不会。Release 构建引入 io.github.xuehua-s:droidxray-noop:0.1.3，API 与 Debug 版 100% 一致但零网络、零线程、零反射、零清单权限，经 R8 裁剪后在 sample-app 仅增 +392 B、在 sample-barebone 为 0 B。Debug AAR 仅依赖 kotlin-stdlib 和 startup-runtime，所有三方生态探针均为 compileOnly 物理隔离。",
       },
       {
         q: "DroidXRay 支持 React Native、Expo、Flutter、KMP 和 Capacitor 吗？",
-        a: "支持。跨平台 Android 应用同样运行在标准 Android 进程中，AsyncStorage（RKStorage）、sqflite、SQLDelight、SharedPreferences/MMKV、沙盒文件、日志与同屏开箱即用；React Native 加 4 行 OkHttpClientProvider 钩子即可抓取并 Mock 全部 JS fetch/axios 请求，KMP 只需 1 行 Ktor OkHttp 拦截器。",
+        a: "支持。跨平台 Android 应用同样运行在标准 Android 进程中，AsyncStorage（RKStorage）、files/SQLite/ 下的 expo-sqlite、sqflite、app_flutter/ 下的 drift、SQLDelight、SharedPreferences/MMKV、沙盒文件、日志、Flutter 语义树（ui_dump_hierarchy）与进程内 ui_perform_action 均开箱即用；React Native 加 4 行 OkHttpClientProvider 钩子即可抓取并 Mock 全部 JS fetch/axios 请求，KMP 只需 1 行 Ktor OkHttp 拦截器。",
       },
       {
         q: "DroidXRay 如何保障本地与局域网调试安全？",

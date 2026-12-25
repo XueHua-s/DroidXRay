@@ -24,6 +24,7 @@ const FILES = {
 };
 
 // Docs, GEO, site, and issue-template files kept in lockstep (excludes SECURITY.md & releasing.md).
+const SITE_CONTENT_LOCALES = ["en", "zh-cn", "zh-tw", "ja", "ko", "es", "fr", "de"];
 const LOCKSTEP_DOC_FILES = [
   "skills/droidxray-debug/references/tool-cheatsheet.md",
   "tools/mcp-stdio-bridge/README.md",
@@ -35,6 +36,14 @@ const LOCKSTEP_DOC_FILES = [
   "docs/benchmarks.md",
   "docs/cross-platform.md",
   "docs/cross-platform.zh-CN.md",
+  "scripts/site/locales-config.mjs",
+  "scripts/site/demo-catalog.mjs",
+  "scripts/site/shared-snippets.mjs",
+  ...SITE_CONTENT_LOCALES.flatMap((loc) => [
+    `scripts/site/content/${loc}/home.mjs`,
+    `scripts/site/content/${loc}/compare-agents.mjs`,
+    `scripts/site/content/${loc}/platform-bench.mjs`,
+  ]),
   "site/index.html",
   "site/alternatives/index.html",
   "site/benchmarks/index.html",

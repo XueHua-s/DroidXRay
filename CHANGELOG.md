@@ -6,6 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-26
+
+### Added
+
+- **In-Process UI Interaction Tool (`ui_perform_action`, 15th Built-In MCP Tool)**:
+  - Added non-blocking main-thread gesture, text input, and key-event dispatcher (`UiActionExecutor`) supporting `tap`, `long_press`, `swipe`, `input_text`, and `key_event` by `nodeId` (from the latest `ui_dump_hierarchy` snapshot) or screen pixel coordinates across Android `View`, Jetpack Compose, and Flutter without external `adb` (`Fixes #5`).
+- **Flutter Semantics Hierarchy Inspection (`FlutterSemanticsBridge`)**:
+  - Added reflection-isolated `AccessibilityBridge` semantics capture fusing Flutter widget nodes (`flutter_<id>`, labels, values, `identifier`, bounds, action/state flags, and top-level `flutterDetected`) into `ui_dump_hierarchy` and the Web Console UI Layout Inspector, with automatic cold-start semantics activation (`Fixes #5`).
+- **Extended Cross-Platform SQLite Auto-Discovery (`SqliteFileDiscovery`)**:
+  - Extended SQLite database auto-discovery with `SQLite format 3\0` header verification across `files/` (e.g., `expo-sqlite` under `files/SQLite/`) and `app_flutter/` (e.g., Flutter `drift`) alongside `context.databaseList()`.
+- **8-Locale Discovery Site & Zero-Phone Interactive Browser Sandbox (`https://droidxray.pages.dev/demo/`)**:
+  - Expanded the static documentation site across 8 crawlable locales (`en`, `zh-CN`, `zh-TW`, `ja`, `ko`, `es`, `fr`, `de`), bidirectional `hreflang` `sitemap.xml`, localized Schema.org `@graph` JSON-LD, BEO discovery headers (`robots.txt`, `_headers`, `llms.txt`, `llms-full.txt`), and a zero-phone interactive 7-panel `/demo/` sandbox with 4 troubleshooting scenarios and machine-readable `/demo/catalog.json`.
+  - Added automated Chromium discovery gate (`scripts/test-discovery.mjs`) and local adoption metrics tracker (`scripts/review-adoption.mjs`).
+
+### Changed
+
+- **Fail-Fast Maven Central Release Preflight (`#9`)**:
+  - Hardened `.github/workflows/release.yml` to verify Maven Central Portal publishing configuration before creating release tags or publishing downstream registries.
+- Updated runtime MCP `serverInfo.version`, `droidxray-mcp-bridge`, Maven coordinates, plugin manifests, verified benchmarks, and 8-locale website sources to `0.1.3`.
+
+### Fixed
+
+- **Flutter UI Hierarchy Capture & In-Process Interaction (`#5`)**:
+  - Resolved `ui_dump_hierarchy` returning only a leaf `FlutterView`/`FlutterSurfaceView` on Flutter Android apps and added in-process UI action execution (`ui_perform_action`).
+- **Startup Budget Test Stability (`#10`)**:
+  - Deflaked the cold-start main-thread latency budget unit test under shared CI runner load.
+
 ## [0.1.2] - 2026-12-23
 
 ### Added
@@ -79,7 +106,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Auto-Reconnecting MCP Stdio Bridge CLI (`droidxray-mcp-bridge`)**:
   - Zero-dependency Node.js 22.12+ ESM CLI (`droidxray-bridge.mjs`) bridging `stdio`-only MCP hosts to `/mcp` with automatic `adb forward` refresh, LAN Bearer token forwarding (`--token` / `DROIDXRAY_TOKEN`), and transparent MCP session re-handshake across Android app restarts and crashes.
 
-[Unreleased]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/XueHua-s/DroidXRay/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/XueHua-s/DroidXRay/releases/tag/v0.1.0

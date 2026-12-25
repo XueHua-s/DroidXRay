@@ -2,14 +2,14 @@
 
 > Let Claude Code, Cursor, Windsurf, Codex, and your desktop browser directly inspect and debug any running Android Debug app — OkHttp payloads & live API mocking without rebuilding, SQLite/Room/SQLCipher tables (`databases/`, `files/`, `app_flutter/`) + 1-click `.db` export, SharedPreferences/DataStore/Tencent MMKV keys, app sandbox files, live phone screen & View/Jetpack Compose/Flutter Semantics UI hierarchy + in-process `ui_perform_action`, and post-crash clues, with `< 2 KB` Release APK impact (measured `+392 B` / `0 B` DEX).
 
-- **Version**: `0.1.2` · **License**: Apache-2.0 · **Android**: `minSdk = 23` (Android 6.0+) / `compileSdk = 35` · **Kotlin**: `2.0+` (`explicitApi()`)
+- **Version**: `0.1.3` · **License**: Apache-2.0 · **Android**: `minSdk = 23` (Android 6.0+) / `compileSdk = 35` · **Kotlin**: `2.0+` (`explicitApi()`)
 - **Live Interactive Sandbox (No Phone Required)**: https://droidxray.pages.dev/demo/ (ZH: https://droidxray.pages.dev/demo/?lang=zh-CN · Machine-Readable Catalog: https://droidxray.pages.dev/demo/catalog.json)
 - **Docs Site (8 Languages)**: [English](https://droidxray.pages.dev/) · [简体中文](https://droidxray.pages.dev/zh/) · [繁體中文](https://droidxray.pages.dev/zh-tw/) · [日本語](https://droidxray.pages.dev/ja/) · [한국어](https://droidxray.pages.dev/ko/) · [Español](https://droidxray.pages.dev/es/) · [Français](https://droidxray.pages.dev/fr/) · [Deutsch](https://droidxray.pages.dev/de/)
 - **Key Docs Guides**: [Alternatives](https://droidxray.pages.dev/alternatives/) · [AI Agents Guide](https://droidxray.pages.dev/guides/ai-agents/) · [Cross-Platform](https://droidxray.pages.dev/guides/cross-platform/) · [Benchmarks](https://droidxray.pages.dev/benchmarks/)
 - **Canonical AI Feeds**: https://droidxray.pages.dev/llms.txt · https://droidxray.pages.dev/llms-full.txt · Local Index: [llms.txt](./llms.txt)
 - **Repository**: https://github.com/XueHua-s/DroidXRay · **Releases**: https://github.com/XueHua-s/DroidXRay/releases
-- **Maven Coordinates**: `io.github.xuehua-s:droidxray:0.1.2` (`debugImplementation`) and `io.github.xuehua-s:droidxray-noop:0.1.2` (`releaseImplementation`) on [Maven Central](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray)
-- **npm MCP Bridge**: https://www.npmjs.com/package/droidxray-mcp-bridge (`droidxray-mcp-bridge@0.1.2`, `Node.js >= 22.12.0`, `23,266 B`, zero runtime npm dependencies)
+- **Maven Coordinates**: `io.github.xuehua-s:droidxray:0.1.3` (`debugImplementation`) and `io.github.xuehua-s:droidxray-noop:0.1.3` (`releaseImplementation`) on [Maven Central](https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray)
+- **npm MCP Bridge**: https://www.npmjs.com/package/droidxray-mcp-bridge (`droidxray-mcp-bridge@0.1.3`, `Node.js >= 22.12.0`, `23,266 B`, zero runtime npm dependencies)
 - **Installable Agent Skill**: `npx skills add XueHua-s/DroidXRay` ([skills/droidxray-debug/SKILL.md](./skills/droidxray-debug/SKILL.md))
 - **MCP Registry ID**: `io.github.XueHua-s/droidxray` ([server.json](./server.json)) · **Glama MCP**: https://glama.ai/mcp/servers/XueHua-s/DroidXRay · **MCP Inspector**: https://glama.ai/mcp/inspector
 
@@ -19,12 +19,12 @@
 
 When building web apps, AI coding assistants inspect browser DevTools directly — reading failed `401/500` HTTP payloads, checking `localStorage`, and inspecting live DOM nodes. On Android, external `adb` tools cannot see inside an app process, forcing AI assistants to take slow screenshots, dump heavy `uiautomator` XML, and grep thousands of noisy system-wide Logcat lines to guess what failed.
 
-**DroidXRay embeds a lightweight, zero-conflict inspection hub (`345,490 B` / `<= 350 KB` AAR) directly inside your Android `debug` build:**
+**DroidXRay embeds a lightweight, zero-conflict inspection hub (`353,370 B` / `<= 350 KB` AAR) directly inside your Android `debug` build:**
 
 1. **In-Process MCP Streamable HTTP Server (`POST` / `GET` / `DELETE /mcp`)**: Exposes **15 structured AI tools** (including in-process `ui_perform_action`, plus optional host-defined custom tools and built-in `InitializeResult.instructions`) capped at `<= 32 KB` (`32,768` UTF-8 bytes) per response with structured pagination cursors so large payloads never overflow an LLM context window.
-2. **Built-in Single-File Desktop Browser Workbench (`GET /` on `http://localhost:18080`)**: Serves a `113.6 KiB` (`116,373 B`) gzipped (`<= 180 KiB` hard budget) visual workbench right from the Android app over `adb forward` — zero desktop Electron app, zero cramped phone overlay, zero Compose/SQLite/C++ NDK dependency conflicts, `8` UI languages (`en`, `zh-CN`, `zh-TW`, `ja`, `ko`, `es`, `fr`, `de`), and Light + Dark themes.
+2. **Built-in Single-File Desktop Browser Workbench (`GET /` on `http://localhost:18080`)**: Serves a `113.7 KiB` (`116,443 B`) gzipped (`<= 180 KiB` hard budget) visual workbench right from the Android app over `adb forward` — zero desktop Electron app, zero cramped phone overlay, zero Compose/SQLite/C++ NDK dependency conflicts, `8` UI languages (`en`, `zh-CN`, `zh-TW`, `ja`, `ko`, `es`, `fr`, `de`), and Light + Dark themes.
 3. **Crash-Surviving Forensic Clues**: If the app crashes with an uncaught exception, DroidXRay atomically persists the fatal stack trace, the last `20` single-PID app log entries, and the last `12` failed HTTP requests (with sensitive headers/tokens pre-masked) so AI or a developer can diagnose the crash immediately on next launch.
-4. **Zero Production Footprint (`droidxray-noop`)**: `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")` provides `100%` byte-identical Kotlin/JVM public signatures while containing zero sockets, reflection, file I/O, threads, `AndroidManifest` permissions/components, or third-party dependencies — adding **`< 2 KB` DEX** after R8 shrinking (measured **`+392 B`** on `:sample-app` and **`0 B`** on `:sample-barebone`; see [docs/benchmarks.md](./docs/benchmarks.md)).
+4. **Zero Production Footprint (`droidxray-noop`)**: `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")` provides `100%` byte-identical Kotlin/JVM public signatures while containing zero sockets, reflection, file I/O, threads, `AndroidManifest` permissions/components, or third-party dependencies — adding **`< 2 KB` DEX** after R8 shrinking (measured **`+392 B`** on `:sample-app` and **`0 B`** on `:sample-barebone`; see [docs/benchmarks.md](./docs/benchmarks.md)).
 
 ---
 
@@ -36,8 +36,8 @@ Requires **Android 6.0+ (`minSdk = 23`)** and **Kotlin `2.0+`**. Zero initializa
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.3")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")
 }
 ```
 
@@ -136,7 +136,7 @@ Full bilingual recipes live in [docs/cross-platform.md](./docs/cross-platform.md
 
 1. **React Native (`0.73+` / `0.76+` Fabric) & Expo**:
    - **Kotlin `2.0+`**: Already `2.0.21+` by default in RN `0.77+` and Expo SDK `53+` (for RN `0.73`–`0.76`, set `kotlinVersion = "2.0.21"` in `android/build.gradle`; for Expo SDK `52`, set `android.kotlinVersion=2.0.21` in `android/gradle.properties` or `expo-build-properties`).
-   - **Dependencies (`android/app/build.gradle`)**: `debugImplementation "io.github.xuehua-s:droidxray:0.1.2"` and `releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"` (for Managed Expo, inject via a `withAppBuildGradle` + `withMainApplication` Config Plugin before `npx expo prebuild`).
+   - **Dependencies (`android/app/build.gradle`)**: `debugImplementation "io.github.xuehua-s:droidxray:0.1.3"` and `releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.3"` (for Managed Expo, inject via a `withAppBuildGradle` + `withMainApplication` Config Plugin before `npx expo prebuild`).
    - **Capture & live-mock all JS `fetch` / `axios` / `XHR` (`MainApplication.onCreate()`)**:
      ```kotlin
      OkHttpClientProvider.setOkHttpClientFactory {
@@ -152,9 +152,9 @@ Full bilingual recipes live in [docs/cross-platform.md](./docs/cross-platform.md
    - **Kotlin `2.0+` & 3 Build Types**: Ensure `id("org.jetbrains.kotlin.android") version "2.0.21" apply false` (or newer) in `android/settings.gradle(.kts)`, and map **both `profile` and `release`** to `droidxray-noop` in `android/app/build.gradle.kts`:
      ```kotlin
      dependencies {
-         debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
-         "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.2")
-         releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
+         debugImplementation("io.github.xuehua-s:droidxray:0.1.3")
+         "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.3")
+         releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")
      }
      ```
    - **Zero-code features**: `sqflite` (`databases/`), **`drift` / custom SQLite files** under `app_flutter/` (`app_flutter/<relPath>`) and `files/` (`files/<relPath>`), `shared_preferences` (`FlutterSharedPreferences`), `mmkv` Flutter plugin, `path_provider` (`Support` / `Temp` / `External` dirs), `PixelCopy` live `FlutterSurfaceView` screen streaming, **Flutter Semantics UI tree** in `ui_dump_hierarchy` (`framework: "flutter"`, `flutterDetected: true`, `Semantics.identifier` → `testTag`, cold-start `onAndroidAccessibilityEnabled()` retry), in-process **`ui_perform_action`** (`tap`, `long_press`, `swipe`, `input_text`, `key_event`), and `flutter` single-PID logs + native crash clues.
@@ -270,13 +270,13 @@ Every tool returns standard MCP `CallToolResult` JSON text guarded at `<= 32,768
 
 Developers and AI evaluators without an Android device plugged in can explore DroidXRay's exact embedded single-file browser workbench live at **https://droidxray.pages.dev/demo/** (Simplified Chinese UI: **https://droidxray.pages.dev/demo/?lang=zh-CN**; supports all 8 UI locales via `?lang=en|zh-CN|zh-TW|ja|ko|es|fr|de`).
 
-The sandbox boots the real `web-console` bundle over an in-browser mock SSE + JSON-RPC transport exposing all **7 visual panels**, all **14 built-in MCP tools**, and **2 runnable custom tools** (`app_switch_env`, `auth_seed_expired_token`). Programmatic agents can read structured scenario metadata, relevant `mcpTools`, and bilingual triage prompts from **https://droidxray.pages.dev/demo/catalog.json**.
+The sandbox boots the real `web-console` bundle over an in-browser mock SSE + JSON-RPC transport exposing all **7 visual panels**, all **15 built-in MCP tools** (including `ui_perform_action`), and **2 runnable custom tools** (`app_switch_env`, `auth_seed_expired_token`). Programmatic agents can read structured scenario metadata, relevant `mcpTools`, and bilingual triage prompts from **https://droidxray.pages.dev/demo/catalog.json**.
 
 | Scenario | Direct URL (EN / ZH) | Active Panel | Key MCP Tools | What It Demonstrates |
 | :--- | :--- | :--- | :--- | :--- |
 | **`login-401`** | [EN](https://droidxray.pages.dev/demo/#login-401) / [ZH](https://droidxray.pages.dev/demo/?lang=zh-CN#login-401) | Network & Live Mocking | `app_get_overview`, `network_list_recent`, `network_get_detail`, `kv_list_stores_and_keys`, `network_upsert_mock_rule` | Unresponsive Login caused by `401 TOKEN_EXPIRED` on `/api/v1/profile` + empty `refresh_token` in MMKV `mmkv.default`, resolved live with a `200 OK` mock rule |
 | **`room-dirty-data`** | [EN](https://droidxray.pages.dev/demo/#room-dirty-data) / [ZH](https://droidxray.pages.dev/demo/?lang=zh-CN#room-dirty-data) | Databases (`SQLite` / `Room`) | `db_inspect_schema`, `db_execute_query`, `db_execute_mutation` | Inspects `shop_room.db` (`checkout_orders`) with a corrupted row (`discount_cents = -9900`, `sync_state = "PENDING_LOCK"`), inline spreadsheet repair, SQL queries, and 1-click `.db` export |
-| **`compose-inspector`** | [EN](https://droidxray.pages.dev/demo/#compose-inspector) / [ZH](https://droidxray.pages.dev/demo/?lang=zh-CN#compose-inspector) | Live Screen & UI Layout | `app_get_overview`, `ui_dump_hierarchy` | Simulated Pixel 9 Pro (`1080x2400`) live screen overlaid with fused Android `View` + Jetpack Compose semantics (`btn_pay_now`, `promo_banner_card`, `order_total_text`) |
+| **`compose-inspector`** | [EN](https://droidxray.pages.dev/demo/#compose-inspector) / [ZH](https://droidxray.pages.dev/demo/?lang=zh-CN#compose-inspector) | Live Screen & UI Layout | `app_get_overview`, `ui_dump_hierarchy`, `ui_perform_action` | Simulated Pixel 9 Pro (`1080x2400`) live screen overlaid with fused Android `View` + Jetpack Compose semantics (`btn_pay_now`, `promo_banner_card`, `order_total_text`) and in-process `ui_perform_action` |
 | **`crash-forensics`** | [EN](https://droidxray.pages.dev/demo/#crash-forensics) / [ZH](https://droidxray.pages.dev/demo/?lang=zh-CN#crash-forensics) | Logs & Crash Snapshot | `app_get_overview`, `logs_query_recent`, `network_list_recent`, `network_get_detail` | Persisted post-crash stack trace (`IllegalStateException: TokenRefreshInterceptor: empty refresh_token on retry`), last 20 single-PID app logs, and pre-crash failed HTTP calls |
 
 ### Copyable AI Triage Prompts (for Claude Code, Cursor, Windsurf, or Codex)
@@ -296,7 +296,7 @@ The sandbox boots the real `web-console` bundle over an in-browser mock SSE + JS
 
 | Tool | Native AI MCP & Crash Recovery | UI Workbench & Install | Network & Live Mocking | Databases & Key-Value | Debug Deps & Release Impact |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`DroidXRay`** | **15 in-process MCP tools** (including `ui_perform_action`) + auto `adb forward`, crash-surviving session reconnect (`droidxray-mcp-bridge`), persisted fatal stack + 20 logs + 12 failed HTTP calls | **Built-in `113.6 KiB` (`116,373 B`) gzip desktop browser workbench** (zero desktop install, zero phone overlay, live WebP screen + View/Compose/Flutter tree) | Full OkHttp payloads + **live status/body/headers/delay mocking** without rebuilding | Auto SQLite/Room (`databases/`, `files/`, `app_flutter/`) + **SQLCipher** (`DroidXRaySqlite`) + **1-click `.db` export**; unified `SP` + **DataStore** + **Tencent MMKV** | `kotlin-stdlib` + `startup-runtime` only (zero Compose/SQLite/HTTP transitive deps); `345,490 B` Debug AAR; **`+392 B` / `0 B` Release DEX** |
+| **`DroidXRay`** | **15 in-process MCP tools** (including `ui_perform_action`) + auto `adb forward`, crash-surviving session reconnect (`droidxray-mcp-bridge`), persisted fatal stack + 20 logs + 12 failed HTTP calls | **Built-in `113.7 KiB` (`116,443 B`) gzip desktop browser workbench** (zero desktop install, zero phone overlay, live WebP screen + View/Compose/Flutter tree) | Full OkHttp payloads + **live status/body/headers/delay mocking** without rebuilding | Auto SQLite/Room (`databases/`, `files/`, `app_flutter/`) + **SQLCipher** (`DroidXRaySqlite`) + **1-click `.db` export**; unified `SP` + **DataStore** + **Tencent MMKV** | `kotlin-stdlib` + `startup-runtime` only (zero Compose/SQLite/HTTP transitive deps); `353,370 B` Debug AAR; **`+392 B` / `0 B` Release DEX** |
 | **External `adb` MCPs** *(e.g. `mobile-mcp`)* | External OS tap/swipe/screenshot automation; blind to app internals | No visual inspector; slow `uiautomator` XML dumps | Cannot inspect in-process HTTP | Needs root or fragile shell commands | Zero APK code (complements DroidXRay for external UI tapping) |
 | **`android-sqlite-mcp`** | External SQLite-focused MCP over `adb` / `run-as` | No visual workbench | No HTTP capture or live mocking | Unencrypted SQLite queries only; no DataStore/MMKV/SQLCipher/Compose | Zero APK code; fragile on locked/encrypted DBs and missing non-DB probes |
 | **`WormaCeptor`** | Optional MCP hooks; lacks DroidXRay's auto-reconnecting stdio bridge & crash-replayed session | On-device phone overlay UI directly inside the app (handy away from a laptop, cramped vs desktop browser) | On-device network capture & inspection | On-device storage views; lacks unified Tencent MMKV + 1-click `.db` export combo | Pulls in-app UI overlay dependencies into Debug builds |
@@ -312,10 +312,10 @@ The sandbox boots the real `web-console` bundle over an in-browser mock SSE + JS
 
 Full reproducible measurements and copy-paste verification commands live in [docs/benchmarks.md](./docs/benchmarks.md):
 
-- **Measured Artifact & Release Footprint (`v0.1.2`)**:
-  - `web-console/dist/index.html.gz`: **`116,373 B`** (`113.6 KiB`, `63.1%` of `184,320 B` hard budget; uncompressed `398,971 B`).
+- **Measured Artifact & Release Footprint (`v0.1.3`)**:
+  - `web-console/dist/index.html.gz`: **`116,443 B`** (`113.7 KiB`, `63.2%` of `184,320 B` hard budget; uncompressed `399,185 B`).
   - `tools/mcp-stdio-bridge/dist/droidxray-bridge.mjs`: **`23,266 B`** (`22.7 KiB`, `0` runtime npm dependencies).
-  - `droidxray-release.aar` & `droidxray-debug.aar`: **`345,490 B`** (`337.4 KiB`, `247` classes; hard budget `<= 358,400 B`).
+  - `droidxray-release.aar` & `droidxray-debug.aar`: **`353,370 B`** (`345.1 KiB`, `241` classes; hard budget `<= 358,400 B`).
   - `droidxray-noop-release.aar`: **`8,345 B`** (`8.1 KiB`).
   - R8 Release APK DEX Delta (`./gradlew verifyReleaseZeroFootprint`): **`+392 B`** on `:sample-app` (`1,515,096 B` vs `1,514,704 B`), **`0 B`** on `:sample-barebone` (`8,648 B` vs `8,648 B`), **`0`** `io.droidxray.internal.*` classes, **`0`** manifest entries (`DroidXRayInitializer` / `INTERNET`).
 - **Zero Dependency Conflicts (`./gradlew verifyMavenPomPurity verifyNoopApiParity`)**: `:droidxray` POM contains strictly `kotlin-stdlib` + `androidx.startup:startup-runtime`; `:droidxray-noop` POM contains strictly `kotlin-stdlib`. Optional libraries (`okhttp`, `datastore-preferences`, `sqlite`, `mmkv`, `compose-ui`) are strictly `compileOnly` behind `ClassPresenceGate`.
@@ -328,10 +328,10 @@ Full reproducible measurements and copy-paste verification commands live in [doc
 ## 9. Developer FAQ (High-Intent Questions)
 
 ### What is the best MCP server for Android debugging with Claude Code, Cursor, or Codex?
-Depends on whether you need **cross-app OS automation**, **external SQLite shell queries**, or **full inside-the-app inspection & interaction**: external `adb` MCP servers (like `mobile-mcp`) automate taps across any app or OS dialog from outside the process, and narrow `adb` wrappers like `android-sqlite-mcp` only touch unencrypted SQLite files via `run-as`. **DroidXRay** (`io.github.xuehua-s:droidxray:0.1.2` + `npx -y droidxray-mcp-bridge`) runs directly inside your Android Debug process so Claude Code, Cursor, Windsurf, and Codex can inspect failed OkHttp `401/500` JSON payloads, inject live HTTP mock rules without rebuilding, query/edit Room/SQLite/SQLCipher databases (`databases/`, `files/`, `app_flutter/`) and `SharedPreferences`/DataStore/Tencent MMKV keys, inspect fused `View` + Jetpack Compose + **Flutter** semantics, perform in-process UI actions (`ui_perform_action`), and read saved post-crash snapshots. Pair DroidXRay with external `adb` when you also need to interact with OS system dialogs or other apps.
+Depends on whether you need **cross-app OS automation**, **external SQLite shell queries**, or **full inside-the-app inspection & interaction**: external `adb` MCP servers (like `mobile-mcp`) automate taps across any app or OS dialog from outside the process, and narrow `adb` wrappers like `android-sqlite-mcp` only touch unencrypted SQLite files via `run-as`. **DroidXRay** (`io.github.xuehua-s:droidxray:0.1.3` + `npx -y droidxray-mcp-bridge`) runs directly inside your Android Debug process so Claude Code, Cursor, Windsurf, and Codex can inspect failed OkHttp `401/500` JSON payloads, inject live HTTP mock rules without rebuilding, query/edit Room/SQLite/SQLCipher databases (`databases/`, `files/`, `app_flutter/`) and `SharedPreferences`/DataStore/Tencent MMKV keys, inspect fused `View` + Jetpack Compose + **Flutter** semantics, perform in-process UI actions (`ui_perform_action`), and read saved post-crash snapshots. Pair DroidXRay with external `adb` when you also need to interact with OS system dialogs or other apps.
 
 ### What is a modern replacement for `Android-Debug-Database`, `Flipper`, `Chucker`, and `Stetho`?
-**DroidXRay** replaces all four for daily local debugging with a single `337 KB` (`345,490 B`) Debug dependency and a built-in `113 KB` desktop browser workbench (`http://localhost:18080`, zero desktop install): it supersedes unmaintained `Android-Debug-Database` (6+ yrs stale) and archived `Stetho` by adding Room, SQLCipher (`DroidXRaySqlite`), 1-click `.db` export, Jetpack `DataStore`, Tencent `MMKV`, and sandbox files; avoids `Flipper`'s heavy desktop Electron client and C++/`SoLoader` conflicts; and expands beyond view-only `Chucker` with live zero-rebuild OkHttp mocking and 15 built-in MCP tools.
+**DroidXRay** replaces all four for daily local debugging with a single `345 KB` (`353,370 B`) Debug dependency and a built-in `113 KB` desktop browser workbench (`http://localhost:18080`, zero desktop install): it supersedes unmaintained `Android-Debug-Database` (6+ yrs stale) and archived `Stetho` by adding Room, SQLCipher (`DroidXRaySqlite`), 1-click `.db` export, Jetpack `DataStore`, Tencent `MMKV`, and sandbox files; avoids `Flipper`'s heavy desktop Electron client and C++/`SoLoader` conflicts; and expands beyond view-only `Chucker` with live zero-rebuild OkHttp mocking and 15 built-in MCP tools.
 
 ### How does DroidXRay compare to on-device overlay toolkits like `WormaCeptor`?
 On-device overlay toolkits like `WormaCeptor` render inspection UI directly on the phone screen, which is convenient when testing away from a laptop. **DroidXRay** is architected for desktop + AI agent workflows: it serves a full desktop browser workbench (`113 KB` gzip) instead of a cramped phone overlay, pulls **zero Compose or UI toolkit dependencies** into your Debug dependency graph (`kotlin-stdlib` + `startup-runtime` only), adds unified `SharedPreferences` + DataStore + Tencent MMKV + SQLCipher + 1-click `.db` export, supports live OkHttp mocking without rebuilding, and pairs with `droidxray-mcp-bridge` for crash-surviving MCP session recovery.
@@ -340,7 +340,7 @@ On-device overlay toolkits like `WormaCeptor` render inspection UI directly on t
 Yes — see [docs/cross-platform.md](./docs/cross-platform.md). Local SQLite (`AsyncStorage` `RKStorage`, `expo-sqlite` under `files/SQLite/`, `WatermelonDB`, `sqflite`, `drift` under `app_flutter/`, `SQLDelight`, `Room KMP`, `@capacitor-community/sqlite`), `SharedPreferences`/MMKV, sandbox files, app logs, live screen streaming, **Flutter Semantics** (`ui_dump_hierarchy`), and in-process **`ui_perform_action`** work out of the box. Add 4 lines to `OkHttpClientProvider` in React Native / Expo (or 1 line to Ktor's `OkHttp` engine in KMP) to capture and live-mock all API calls; Flutter apps map both `profile` and `release` to `droidxray-noop` (Dart `http`/`dio` bypasses Java `OkHttp`, so pure-Flutter apps report `network_*` as `UNAVAILABLE` (`"OkHttp not found on classpath"`), and can optionally expose live Riverpod/Bloc/Dio state via a 15-line `MethodChannel` custom tool).
 
 ### How do I let Claude Code or Cursor inspect OkHttp `401` errors and mock API responses on Android without rebuilding?
-1. Add `debugImplementation("io.github.xuehua-s:droidxray:0.1.2")` and `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")`, and attach `.addInterceptor(DroidXRayOkHttp.interceptor())` to your `OkHttpClient.Builder`.
+1. Add `debugImplementation("io.github.xuehua-s:droidxray:0.1.3")` and `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")`, and attach `.addInterceptor(DroidXRayOkHttp.interceptor())` to your `OkHttpClient.Builder`.
 2. Connect Claude Code (`claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp`) or add `droidxray-mcp-bridge` to Cursor's `mcp.json`, and optionally install the official Agent Skill via `npx skills add XueHua-s/DroidXRay`.
 3. Ask your AI assistant to check recent errors: it calls `network_list_recent(onlyErrors = true)` and `network_get_detail(requestId)` to read the `401` payload, checks auth tokens via `kv_list_stores_and_keys`, and can call `network_upsert_mock_rule` to inject a live `200 OK` or retry scenario immediately without recompiling the APK.
 
@@ -354,30 +354,30 @@ No. DroidXRay works on any standard unrooted USB debugging device or emulator ru
 
 ## 中文概览
 
-`DroidXRay`（`v0.1.2`，Apache-2.0，支持 Android 6.0+ / `API 23+` 与 **Kotlin `2.0+`**）是一套嵌入 Android Debug 进程内部的轻量级调试运行时，在同一本地端口（默认 `18080`，占用时自动顺延 `18081..18099`）同时提供 **14 个原生 MCP Streamable HTTP 工具（`/mcp`）** 与 **内置 `116,373 B`（`113.6 KiB`）gzip 单文件电脑浏览器工作台（`http://localhost:18080`）**，免 Root、免安装桌面端、零第三方依赖冲突。
+`DroidXRay`（`v0.1.3`，Apache-2.0，支持 Android 6.0+ / `API 23+` 与 **Kotlin `2.0+`**）是一套嵌入 Android Debug 进程内部的轻量级调试运行时，在同一本地端口（默认 `18080`，占用时自动顺延 `18081..18099`）同时提供 **15 个原生 MCP Streamable HTTP 工具（`/mcp`）** 与 **内置 `116,443 B`（`113.7 KiB`）gzip 单文件电脑浏览器工作台（`http://localhost:18080`）**，免 Root、免安装桌面端、零第三方依赖冲突。
 
 - **30 秒接入命令**：
   - Gradle 依赖（`app/build.gradle.kts`，零初始化代码，通过 `App Startup` 首帧后异步启动）：
-    `debugImplementation("io.github.xuehua-s:droidxray:0.1.2")` 与 `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")`；可选在 `OkHttpClient.Builder` 中加一行 `.addInterceptor(DroidXRayOkHttp.interceptor())` 开启网络抓包与免重编在线 Mock。
+    `debugImplementation("io.github.xuehua-s:droidxray:0.1.3")` 与 `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")`；可选在 `OkHttpClient.Builder` 中加一行 `.addInterceptor(DroidXRayOkHttp.interceptor())` 开启网络抓包与免重编在线 Mock。
   - 电脑浏览器可视化调试台（7 大面板 + 8 种语言 + 深浅色主题）：`adb forward tcp:18080 tcp:18080` 后打开 `http://localhost:18080`。
   - AI 编程助手接入（Claude Code / Cursor / Windsurf / Codex，自动 `adb forward` 且闪退重启后无感重连）：`claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp`，可选执行 `npx skills add XueHua-s/DroidXRay` 安装官方 `droidxray-debug` 排障技能包。
 - **免连真机在线试玩与中文文档**：
   - [中文在线调试台（免连真机）](https://droidxray.pages.dev/demo/?lang=zh-CN) · [机器可读场景目录 JSON](https://droidxray.pages.dev/demo/catalog.json)
   - 4 大直达场景：[登录 401 在线 Mock](https://droidxray.pages.dev/demo/?lang=zh-CN#login-401) · [Room/SQLite 行内改数](https://droidxray.pages.dev/demo/?lang=zh-CN#room-dirty-data) · [Compose 布局检查](https://droidxray.pages.dev/demo/?lang=zh-CN#compose-inspector) · [闪退现场取证](https://droidxray.pages.dev/demo/?lang=zh-CN#crash-forensics)
   - 中文文档站：[中文首页](https://droidxray.pages.dev/zh/) · [同类工具对比](https://droidxray.pages.dev/zh/alternatives/) · [AI 助手指南](https://droidxray.pages.dev/zh/guides/ai-agents/) · [跨平台指南](https://droidxray.pages.dev/zh/guides/cross-platform/) · [实测基准](https://droidxray.pages.dev/zh/benchmarks/) · [README.zh-CN.md](./README.zh-CN.md)
-- **14 个内置 MCP 工具速查**（外加 `DroidXRay.registerCustomTool(...)` 宿主自定义工具）：
+- **15 个内置 MCP 工具速查**（外加 `DroidXRay.registerCustomTool(...)` 宿主自定义工具）：
   - 概览与日志/闪退：`app_get_overview`、`logs_query_recent`（默认 `includeLastCrash = true` 返回上次崩溃堆栈、最后 20 条本应用日志与 12 条失败请求）。
   - 网络抓包与免重编 Mock：`network_list_recent`、`network_get_detail`、`network_upsert_mock_rule`、`network_remove_mock_rules`。
-  - 数据库（SQLite / Room / SQLCipher）：`db_inspect_schema`、`db_execute_query`（词法只读守卫）、`db_execute_mutation`（事务保护）。
+  - 数据库（SQLite / Room / SQLCipher）：`db_inspect_schema`（自动扫描 `databases/`、`files/`、`app_flutter/`）、`db_execute_query`（词法只读守卫）、`db_execute_mutation`（事务保护）。
   - 键值存储（`SP` / Jetpack `DataStore` / 腾讯 `MMKV`）：`kv_list_stores_and_keys`、`kv_mutate_entry`。
   - 应用沙盒文件：`fs_list_or_read`、`fs_write_or_delete`（规范路径防穿越，保护 `databases/` 与 `shared_prefs/`）。
-  - 融合 UI 语义树：`ui_dump_hierarchy`（毫秒级融合输出传统 `View` 与 Jetpack Compose `testTag`/坐标/状态）。
+  - 融合 UI 语义树与进程内交互：`ui_dump_hierarchy`（毫秒级融合输出传统 `View`、Jetpack Compose 与 **Flutter** 语义树）、`ui_perform_action`（进程内点击、长按、滑动、输入与按键，无需外部 `adb`）。
 - **跨平台接入（React Native / Expo / Flutter / KMP / Capacitor）**：
-  - **React Native / Expo**：`android/app/build.gradle` 引入依赖并在 `MainApplication.onCreate()` 给 `OkHttpClientProvider` 加 4 行拦截器即可抓包并在线 Mock 所有 JS `fetch`/`axios`，同时自动发现 `AsyncStorage`（`RKStorage`）、`WatermelonDB`、`react-native-mmkv` 与 `testID`；与 Metro `adb reverse tcp:8081` 零冲突。
-  - **Flutter**：将 `profileImplementation` 与 `releaseImplementation` 同时指向 `droidxray-noop`，开箱即用 `sqflite`、`FlutterSharedPreferences`、`MMKV`、沙盒文件与 `FlutterSurfaceView` 实时投屏，并可用 15 行 `MethodChannel` + `registerCustomTool` 暴露 Riverpod/Bloc/Dio 状态。
+  - **React Native / Expo**：`android/app/build.gradle` 引入依赖并在 `MainApplication.onCreate()` 给 `OkHttpClientProvider` 加 4 行拦截器即可抓包并在线 Mock 所有 JS `fetch`/`axios`，同时自动发现 `AsyncStorage`（`RKStorage`）、`files/SQLite/` 下的 `expo-sqlite`、`WatermelonDB`、`react-native-mmkv` 与 `testID`；与 Metro `adb reverse tcp:8081` 零冲突。
+  - **Flutter**：将 `profileImplementation` 与 `releaseImplementation` 同时指向 `droidxray-noop`，开箱即用 `sqflite`、`app_flutter/` 下的 `drift`、`FlutterSharedPreferences`、`MMKV`、沙盒文件、**Flutter 语义树**（`ui_dump_hierarchy`）、进程内 **`ui_perform_action`** 与 `FlutterSurfaceView` 实时投屏，并可用 15 行 `MethodChannel` + `registerCustomTool` 暴露 Riverpod/Bloc/Dio 状态。
   - **KMP / Compose Multiplatform**：给 Ktor `OkHttp` 引擎加 1 行拦截器，Compose Multiplatform 语义树、Room KMP 与 SQLDelight 100% 原生支持。
   - **Capacitor / 混合 WebView**：纯 Java Gradle 即可接入，自动发现 `CapacitorStorage`、SQLite、沙盒文件与 Chromium JS 控制台报错。
-- **实测体积、耗时与安全边界（`v0.1.2`）**：
-  - Debug AAR **`345,490 B`**（红线 `<= 350 KB`），仅依赖 `kotlin-stdlib` + `androidx.startup:startup-runtime`，所有可选生态库均为 `compileOnly` 物理隔离；内置单文件 Web UI **`116,373 B`** gzip；npm `stdio` 桥接 **`23,266 B`**（零运行时依赖）；Release 空壳 `droidxray-noop` 经 R8 裁剪后 DEX 增量实测 **`+392 B`**（`:sample-app`）与 **`0 B`**（`:sample-barebone`），零权限/零线程/零内部类。
+- **实测体积、耗时与安全边界（`v0.1.3`）**：
+  - Debug AAR **`353,370 B`**（红线 `<= 350 KB`），仅依赖 `kotlin-stdlib` + `androidx.startup:startup-runtime`，所有可选生态库均为 `compileOnly` 物理隔离；内置单文件 Web UI **`116,443 B`** gzip；npm `stdio` 桥接 **`23,266 B`**（零运行时依赖）；Release 空壳 `droidxray-noop` 经 R8 裁剪后 DEX 增量实测 **`+392 B`**（`:sample-app`）与 **`0 B`**（`:sample-barebone`），零权限/零线程/零内部类。
   - 冷启动主线程 `< 3 ms`、UI 树抓取目标 `< 8 ms`（硬超时 `1,500 ms`，主线程不做 JSON 序列化）、网络缓存 `4 MB` 封顶、单次 MCP 响应 `32 KB`（`32,768` UTF-8 字节）结构化截断。
   - 默认仅绑定 `127.0.0.1` 并强校验 `Host`/`Origin` 防 DNS Rebinding；可选局域网模式（`allowLanAccess = true`）强制校验每次启动随机生成的 128 位 Bearer Token；敏感 Header 与 JSON 密钥字段（`Authorization`、`Cookie`、`password`、`access_token`、`refresh_token` 等）入库前自动脱敏。

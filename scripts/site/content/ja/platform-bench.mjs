@@ -18,7 +18,7 @@ export const PLATFORM_BENCH = {
     howToSteps: [
       {
         name: "AndroidモジュールにGradle依存を追加する",
-        text: 'debugImplementation("io.github.xuehua-s:droidxray:0.1.2") と releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2") を追加し、Flutterでは profileImplementation も droidxray-noop にします。',
+        text: 'debugImplementation("io.github.xuehua-s:droidxray:0.1.3") と releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3") を追加し、Flutterでは profileImplementation も droidxray-noop にします。',
         hash: "#react-native",
       },
       {
@@ -50,8 +50,8 @@ export const PLATFORM_BENCH = {
     matrixRows: [
       [
         "<strong>SQLite＆<code>.db</code>出力</strong>",
-        "自動：AsyncStorage（<code>RKStorage</code>）、WatermelonDB、quick-sqlite、op-sqlite",
-        "自動：<code>sqflite</code>（<code>drift</code>は1行パス指定）",
+        "自動：AsyncStorage（<code>RKStorage</code>）、<code>expo-sqlite</code>（<code>files/SQLite/</code>）、WatermelonDB、quick-sqlite、op-sqlite",
+        "自動：<code>sqflite</code>（<code>databases/</code>）＆<code>drift</code>（<code>app_flutter/</code>）",
         "自動：Room KMP、SQLDelight（<code>AndroidSqliteDriver</code>）",
         "自動：<code>@capacitor-community/sqlite</code>",
       ],
@@ -77,11 +77,11 @@ export const PLATFORM_BENCH = {
         "WebViewはChromiumスタック；ネイティブOkHttpプラグインに対応",
       ],
       [
-        "<strong>ライブ画面＆UI階層</strong>",
-        "ライブ画面 + Paper/Fabric View階層（<code>testID</code> → <code>testTag</code>）",
-        "ライブ <code>FlutterSurfaceView</code> 画面 + 外枠View/PlatformView",
-        "ライブ画面 + <strong>100%ネイティブCompose Multiplatform</strong>階層",
-        "ライブWebView画面；DOMは <code>chrome://inspect</code> と併用",
+        "<strong>ライブ画面・UI階層＆操作</strong>",
+        "ライブ画面 + Paper/Fabric View階層（<code>testID</code> → <code>testTag</code>）+ <code>ui_perform_action</code>",
+        "ライブ <code>FlutterSurfaceView</code> 画面 + <strong>Flutterセマンティクス（<code>ui_dump_hierarchy</code>）</strong> + <code>ui_perform_action</code>",
+        "ライブ画面 + <strong>100%ネイティブCompose Multiplatform</strong>階層 + <code>ui_perform_action</code>",
+        "ライブWebView画面 + <code>ui_perform_action</code>；DOMは <code>chrome://inspect</code> と併用",
       ],
       [
         "<strong>ログ＆カスタムAIツール</strong>",
@@ -105,7 +105,7 @@ export const PLATFORM_BENCH = {
     flutterLead:
       "Kotlin <code>2.0.21+</code> を確認し、<code>profile</code> と <code>release</code> の両方に <code>droidxray-noop</code> を割り当てて <code>flutter run --profile</code> への影響を防ぎます。",
     flutterBridgeLead:
-      "<code>sqflite</code>・<code>FlutterSharedPreferences</code>・<code>mmkv</code>・<code>path_provider</code>・ライブ画面・Dartログは即利用可能。任意で <code>MethodChannel</code> 経由のカスタムMCPツールを追加できます。",
+      "<code>sqflite</code>・<code>drift</code>（<code>app_flutter/</code>）・<code>FlutterSharedPreferences</code>・<code>mmkv</code>・<code>path_provider</code>・ライブ画面・<strong>Flutterセマンティクス（<code>ui_dump_hierarchy</code>）</strong>・プロセス内 <code>ui_perform_action</code>・Dartログが即利用可能。任意で <code>MethodChannel</code> 経由のカスタムMCPツールを追加できます。",
     kmpHeading: "3. Kotlin Multiplatform（KMP＆Compose Multiplatform）",
     kmpLead:
       "KMP・Compose MultiplatformではKotlin 2.0+、<code>AndroidComposeView</code>、Room KMP、SQLDelight、Ktor <code>OkHttp</code> がそのままネイティブ動作します。",
@@ -117,31 +117,31 @@ export const PLATFORM_BENCH = {
   benchmarks: {
     title: "実測フットプリント・遅延・Releaseゼロ影響ベンチマーク — DroidXRay",
     description:
-      "DroidXRay v0.1.2の実測アーティファクトサイズ（116,373 B Web UI、+392 B / 0 B Release DEX）、CI強制予算、実行時SLO、ローカル再現コマンド。",
+      "DroidXRay v0.1.3の実測アーティファクトサイズ（116,443 B Web UI、+392 B / 0 B Release DEX）、CI強制予算、実行時SLO、ローカル再現コマンド。",
     ogImageAlt:
-      "DroidXRay v0.1.2実測ベンチマーク：113.6 KiB Web UI、+392 B / 0 B Release DEX、CI強制SLO",
+      "DroidXRay v0.1.3実測ベンチマーク：113.7 KiB Web UI、+392 B / 0 B Release DEX、CI強制SLO",
     breadcrumb: "ベンチマーク＆予算",
     aboutTopics: [
-      "DroidXRay v0.1.2実測サイズ",
+      "DroidXRay v0.1.3実測サイズ",
       "Android R8 Releaseゼロフットプリント検証",
       "内蔵WebコンソールGzip予算",
       "Androidメインスレッド起動SLO",
       "MCP 32 KB応答トランケーション保護",
     ],
     h1: "実測フットプリント・遅延・Releaseゼロ影響ベンチマーク",
-    lead: "本ページでは <strong>v0.1.2ビルド出力から直接測定した実測バイト数</strong> と <strong>CI強制Gradle予算・アーキテクチャSLO</strong> を明確に分離して公開しています。すべてローカルで再現可能です。",
-    measuredHeading: "1. 実測アーティファクトサイズ（v0.1.2ビルド）",
+    lead: "本ページでは <strong>v0.1.3ビルド出力から直接測定した実測バイト数</strong> と <strong>CI強制Gradle予算・アーキテクチャSLO</strong> を明確に分離して公開しています。すべてローカルで再現可能です。",
+    measuredHeading: "1. 実測アーティファクトサイズ（v0.1.3ビルド）",
     measuredCols: ["成果物", "実測サイズ", "ハード予算", "余裕度・依存プロファイル"],
     measuredRows: [
       [
         "<code>web-console/dist/index.html.gz</code>（AAR内 <code>assets/droidxray/index.html.gzip</code>）",
-        "<strong>116,373 B</strong>（113.65 KiB）",
+        "<strong>116,443 B</strong>（113.71 KiB）",
         "&le; 184,320 B（180 KiB）",
-        '<span class="pill">余裕 67,947 B</span>（予算の63.1%、gzipマジック <code>1f 8b</code> 検証済み）',
+        '<span class="pill">余裕 67,877 B</span>（予算の63.2%、gzipマジック <code>1f 8b</code> 検証済み）',
       ],
       [
         "<code>web-console/dist/index.html</code>（非圧縮単一HTML）",
-        "<strong>398,971 B</strong>（389.62 KiB）",
+        "<strong>399,185 B</strong>（389.83 KiB）",
         "単一ファイル完結",
         "外部CDNリクエストゼロ；7タブ・8言語・ライト＆ダーク内蔵",
       ],
@@ -152,13 +152,13 @@ export const PLATFORM_BENCH = {
         '<span class="pill">依存0件</span>（<code>node:*</code> 標準モジュールのみ、Node &ge; 22.12.0）',
       ],
       [
-        "<code>io.github.xuehua-s:droidxray:0.1.2</code> Debug AAR",
-        "<strong>345,490 B</strong>（337.4 KiB）",
+        "<code>io.github.xuehua-s:droidxray:0.1.3</code> Debug AAR",
+        "<strong>353,370 B</strong>（345.1 KiB）",
         "&le; 358,400 B（350 KiB）",
         "<code>kotlin-stdlib</code> と <code>startup-runtime</code> のみ；任意SDKは <code>compileOnly</code>",
       ],
       [
-        "<code>io.github.xuehua-s:droidxray-noop:0.1.2</code> Release AAR",
+        "<code>io.github.xuehua-s:droidxray-noop:0.1.3</code> Release AAR",
         "<strong>8,345 B</strong>（8.1 KiB）",
         "ゼロ影響ゲート",
         "R8後の増分は <code>:sample-app</code> で <code>+392 B</code>、<code>:sample-barebone</code> で <code>0 B</code>",
