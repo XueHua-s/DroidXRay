@@ -42,8 +42,8 @@ Requires **Android 6.0+ (`API 23+`)** and **Kotlin `2.0+`**. No manual initializ
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.3")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")
 }
 ```
 
@@ -213,7 +213,7 @@ CLI flags take precedence over environment variables (`CLI flags > env > default
 
 - **Node.js**: `>= 22.12.0` (zero runtime npm dependencies)
 - **Android Platform Tools**: `adb` on `PATH` (or via `--adb-bin`) unless `--no-adb` or a non-loopback LAN `--url` is used
-- **Android App**: Debug build (`Android 6.0+` / `API 23+`, `Kotlin 2.0+`) embedding `debugImplementation("io.github.xuehua-s:droidxray:0.1.2")`
+- **Android App**: Debug build (`Android 6.0+` / `API 23+`, `Kotlin 2.0+`) embedding `debugImplementation("io.github.xuehua-s:droidxray:0.1.3")`
 
 ## Links & License
 

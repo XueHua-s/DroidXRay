@@ -19,7 +19,7 @@ export const COMPARE_AGENTS = {
     matrixHeading: "核心能力横向对比矩阵",
     matrixCols: [
       "能力维度",
-      "DroidXRay (v0.1.2)",
+      "DroidXRay (v0.1.3)",
       "外部 ADB MCP",
       "WormaCeptor",
       "Android-Debug-DB",
@@ -30,8 +30,8 @@ export const COMPARE_AGENTS = {
     matrixRows: [
       [
         "<strong>AI MCP 服务器</strong>",
-        '<span class="pill">14 个进程内工具</span> + 自动 adb 转发与崩溃重连',
-        "仅支持外部点击、截屏与 Logcat",
+        '<span class="pill">15 个进程内工具</span>（含 <code>ui_perform_action</code>）+ 自动 adb 转发与崩溃重连',
+        "仅支持外部跨应用点击、截屏与 Logcat",
         "无内置 MCP",
         "无",
         "无",
@@ -50,7 +50,7 @@ export const COMPARE_AGENTS = {
       ],
       [
         "<strong>SQLite / Room / SQLCipher</strong>",
-        "自动发现 + SQLCipher + 内联修改 + 一键导出 <code>.db</code>",
+        "自动发现（<code>databases/</code>、<code>files/</code>、<code>app_flutter/</code>）+ SQLCipher + 内联修改 + 一键导出 <code>.db</code>",
         "需要 Root 或脆弱 shell 命令",
         "手机端数据库查看",
         "仅未加密 SQLite（停更 6 年+）",
@@ -69,9 +69,9 @@ export const COMPARE_AGENTS = {
         "仅 SharedPreferences",
       ],
       [
-        "<strong>真机同屏与 Compose UI</strong>",
-        "WebP 实时同屏 + 融合 View 与 <strong>Compose</strong> 语义树",
-        "慢速 uiautomator XML，缺失 Compose 标签",
+        "<strong>真机同屏、UI 树与交互</strong>",
+        "WebP 实时同屏 + 融合 View、<strong>Compose 与 Flutter</strong> 语义树 + <code>ui_perform_action</code>",
+        "慢速 uiautomator XML，缺失 Compose/Flutter 标签",
         "手机端 Compose 浮窗",
         "无",
         "无",
@@ -90,7 +90,7 @@ export const COMPARE_AGENTS = {
       ],
       [
         "<strong>界面与桌面端要求</strong>",
-        "<strong>113.6 KiB 浏览器调试台</strong>（零安装、8 种语言）",
+        "<strong>113.7 KiB 浏览器调试台</strong>（零安装、8 种语言）",
         "仅 CLI / AI 对话端",
         "手机屏幕内浮窗 UI",
         "旧版浏览器界面",
@@ -122,8 +122,8 @@ export const COMPARE_AGENTS = {
       {
         title: "搭配外部 ADB MCP，当你需要…",
         items: [
-          "让 AI 在应用外部执行跨 App 坐标点击、滑动、物理按键或 APK 安装。",
-          "最佳实践：外部 ADB 负责 UI 自动化操作，DroidXRay 负责进程内 HTTP、数据库、MMKV、Compose 语义与崩溃瞬时透视。",
+          "操作宿主窗口之外的系统权限弹窗、系统设置、通知栏或跨应用安装测试。",
+          "最佳实践：应用内部优先用 DroidXRay 进程内探针与 ui_perform_action，跨应用或系统级操作再配合外部 ADB。",
         ],
       },
       {
@@ -145,7 +145,7 @@ export const COMPARE_AGENTS = {
     faq: [
       {
         q: "Android-Debug-Database 和 Stetho 的最佳现代替代品是什么？",
-        a: "DroidXRay 是 Android-Debug-Database（停更 6 年以上）与 Stetho（已归档）的直接现代接班人。它内置 113 KB 桌面浏览器工作台（http://localhost:18080），覆盖 Room/SQLite、SQLCipher、一键导出 .db、SharedPreferences、Jetpack DataStore、腾讯 MMKV、OkHttp 实时 Mock、沙盒文件、Compose 布局与 14 个 MCP 工具，且 Release DEX 增量 < 2 KB。",
+        a: "DroidXRay 是 Android-Debug-Database（停更 6 年以上）与 Stetho（已归档）的直接现代接班人。它内置 113 KB 桌面浏览器工作台（http://localhost:18080），覆盖 Room/SQLite、SQLCipher、一键导出 .db、SharedPreferences、Jetpack DataStore、腾讯 MMKV、OkHttp 实时 Mock、沙盒文件、View/Compose/Flutter 语义树与 15 个 MCP 工具，且 Release DEX 增量 < 2 KB。",
       },
       {
         q: "我应该用 DroidXRay 替换 Flipper 或 Chucker 吗？",
@@ -153,7 +153,7 @@ export const COMPARE_AGENTS = {
       },
       {
         q: "DroidXRay 与 WormaCeptor、外部 ADB MCP 有何不同？",
-        a: "WormaCeptor 侧重在手机端渲染 Jetpack Compose 调试浮窗；DroidXRay 提供零 UI/SQLite 传递依赖的桌面浏览器工作台与 14 个 MCP 工具，原生支持实时接口 Mock、腾讯 MMKV 与 SQLCipher。外部 ADB MCP 擅长进程外自动点击与截屏，与 DroidXRay 的进程内透视正好互补。",
+        a: "WormaCeptor 侧重在手机端渲染 Jetpack Compose 调试浮窗；DroidXRay 提供零 UI/SQLite 传递依赖的桌面浏览器工作台与 15 个 MCP 工具，原生支持实时接口 Mock、腾讯 MMKV、SQLCipher、Flutter 语义树与进程内 ui_perform_action。外部 ADB MCP 适用于系统权限弹窗与跨应用操作，与 DroidXRay 互补联用。",
       },
     ],
     ctaCallout: "手头没有测试机？直接体验免连真机在线沙盒，或继续查看 AI 编程助手配置指南。",
@@ -177,7 +177,7 @@ export const COMPARE_AGENTS = {
     howToSteps: [
       {
         name: "在 Android Debug 构建中接入 DroidXRay",
-        text: '在 app/build.gradle.kts 添加 debugImplementation("io.github.xuehua-s:droidxray:0.1.2") 与 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")，并在 OkHttpClient.Builder 挂载 DroidXRayOkHttp.interceptor()。',
+        text: '在 app/build.gradle.kts 添加 debugImplementation("io.github.xuehua-s:droidxray:0.1.3") 与 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")，并在 OkHttpClient.Builder 挂载 DroidXRayOkHttp.interceptor()。',
         hash: "#client-setup",
       },
       {
@@ -197,7 +197,7 @@ export const COMPARE_AGENTS = {
       },
     ],
     h1: "用 Claude Code、Cursor、Windsurf、OpenAI Codex 与 Claude Desktop 调试 Android",
-    lead: "通过 <code>droidxray-mcp-bridge@0.1.2</code>（<code>Node.js &gt;= 22.12.0</code>，零运行时 npm 依赖）将你的 AI 编程助手直连 DroidXRay 内置 MCP Streamable HTTP 服务（<code>http://127.0.0.1:18080/mcp</code>）。桥接器自动维护 <code>adb forward</code>，并在 App 崩溃或重装后无感重放 <code>initialize</code>。",
+    lead: "通过 <code>droidxray-mcp-bridge@0.1.3</code>（<code>Node.js &gt;= 22.12.0</code>，零运行时 npm 依赖）将你的 AI 编程助手直连 DroidXRay 内置 MCP Streamable HTTP 服务（<code>http://127.0.0.1:18080/mcp</code>）。桥接器自动维护 <code>adb forward</code>，并在 App 崩溃或重装后无感重放 <code>initialize</code>。",
     setupHeading: "1. 各大 MCP 客户端一键配置",
     setupBlocks: [
       {
@@ -261,11 +261,11 @@ export const COMPARE_AGENTS = {
         steps: [
           "重启 App 后 <code>droidxray-mcp-bridge</code> 自动重建 <code>adb forward</code> 并重放 MCP 会话。",
           "调用 <code>logs_query_recent(includeLastCrash=true)</code> 读取上次崩溃堆栈、最后 20 条单 PID 日志与 12 条失败请求。",
-          "配合 <code>ui_dump_hierarchy</code> 核对修复后的界面布局与 Compose 语义节点。",
+          "配合 <code>ui_dump_hierarchy</code> 与 <code>ui_perform_action</code> 核对并交互验证修复后的界面布局。",
         ],
       },
     ],
     ctaCallout:
-      "正在开发 React Native、Expo、Flutter、KMP 或 Capacitor？请查看跨平台指南，或在 llms-full.txt 查阅全部 14 个工具 Schema。",
+      "正在开发 React Native、Expo、Flutter、KMP 或 Capacitor？请查看跨平台指南，或在 llms-full.txt 查阅全部 15 个工具 Schema。",
   },
 };

@@ -69,6 +69,7 @@ export function createDemoUiTree(state, options) {
                       children: [
                         cNode("Text", null, [84, 328, 724, 444], { text: authText }),
                         cNode("Button", "login_submit_btn", [756, 342, 996, 430], {
+                          id: "compose_login_submit_btn",
                           text: hasMock200 ? "Verified" : "Re-Login",
                           clickable: true,
                         }),
@@ -114,6 +115,7 @@ export function createDemoUiTree(state, options) {
                       ],
                     }),
                     cNode("Button", "btn_pay_now", [48, 1884, 1032, 2036], {
+                      id: "compose_btn_pay_now",
                       text: `Pay Now · $${totalDollars}`,
                       clickable: true,
                       focused: true,
@@ -160,7 +162,9 @@ export function createDemoUiTree(state, options) {
   let totalNodes = 0;
   function prune(node, depth) {
     totalNodes += 1;
-    const out = { ...node };
+    const prefix =
+      node.framework === "compose" ? "compose" : node.framework === "flutter" ? "flutter" : "view";
+    const out = { id: node.id || `${prefix}_${totalNodes}`, ...node };
     if (depth >= maxDepth || !node.children?.length) {
       out.children = [];
       return out;
@@ -178,6 +182,7 @@ export function createDemoUiTree(state, options) {
     includeComposeUnmerged: includeUnmerged,
     totalNodes,
     composeDetected: true,
+    flutterDetected: false,
     roots: prunedRoots,
   };
 }

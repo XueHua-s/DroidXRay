@@ -1,7 +1,7 @@
 {
   "name": "droidxray-mcp-bridge",
   "mcpName": "io.github.XueHua-s/droidxray",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": false,
   "description": "Zero-dependency MCP stdio-to-Streamable-HTTP bridge for DroidXRay Android debugging with automatic adb port-forwarding and crash-surviving session recovery.",
   "license": "Apache-2.0",

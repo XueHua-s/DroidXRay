@@ -18,7 +18,7 @@ export const COMPARE_AGENTS = {
     matrixHeading: "機能比較マトリクス",
     matrixCols: [
       "機能",
-      "DroidXRay (v0.1.2)",
+      "DroidXRay (v0.1.3)",
       "外部ADB MCP",
       "WormaCeptor",
       "Android-Debug-DB",
@@ -29,8 +29,8 @@ export const COMPARE_AGENTS = {
     matrixRows: [
       [
         "<strong>AI MCPサーバー</strong>",
-        '<span class="pill">14プロセス内ツール</span> + 自動adb転送・再接続',
-        "外部タップ・スクショ・Logcatのみ",
+        '<span class="pill">15プロセス内ツール</span>（<code>ui_perform_action</code> 含む）+ 自動adb転送・再接続',
+        "アプリ外タップ・スクショ・Logcatのみ",
         "MCPなし",
         "なし",
         "なし",
@@ -49,7 +49,7 @@ export const COMPARE_AGENTS = {
       ],
       [
         "<strong>SQLite / Room / SQLCipher</strong>",
-        "自動検出 + SQLCipher + 直接編集 + <code>.db</code> 出力",
+        "自動検出（<code>databases/</code>・<code>files/</code>・<code>app_flutter/</code>）+ SQLCipher + 直接編集 + <code>.db</code> 出力",
         "Rootや不安定なshellが必要",
         "端末内DBビューア",
         "非暗号化SQLiteのみ（保守停止）",
@@ -68,9 +68,9 @@ export const COMPARE_AGENTS = {
         "SharedPreferencesのみ",
       ],
       [
-        "<strong>ライブ画面＆Compose UI</strong>",
-        "WebPライブ画面 + View＆<strong>Compose</strong>セマンティクス",
-        "低速uiautomator XML・Compose欠落",
+        "<strong>ライブ画面・UI階層＆操作</strong>",
+        "WebPライブ画面 + View・<strong>Compose・Flutter</strong>セマンティクス + <code>ui_perform_action</code>",
+        "低速uiautomator XML・Compose/Flutter欠落",
         "端末内Composeオーバーレイ",
         "なし",
         "なし",
@@ -89,7 +89,7 @@ export const COMPARE_AGENTS = {
       ],
       [
         "<strong>UI・デスクトップ要件</strong>",
-        "<strong>113.6 KiBブラウザUI</strong>（導入不要・8言語）",
+        "<strong>113.7 KiBブラウザUI</strong>（導入不要・8言語）",
         "CLI / AIホストのみ",
         "スマホ画面内UI",
         "旧式ブラウザUI",
@@ -121,8 +121,8 @@ export const COMPARE_AGENTS = {
       {
         title: "外部ADB MCPと併用すべきケース",
         items: [
-          "AIに画面座標タップ、スワイプ、ハードウェアキー操作、複数アプリ横断テストをさせたい。",
-          "最適構成：外部ADBでUI操作を自動化し、DroidXRayでHTTP・DB・MMKV・Compose・クラッシュを瞬時に透視する。",
+          "OS権限ダイアログ、システム設定、通知領域、複数アプリ横断のAPKインストールなどアプリ外のシステム操作が必要な場合。",
+          "最適構成：アプリ内部はDroidXRayのプローブと ui_perform_action を使い、OSダイアログや複数アプリ横断だけ外部ADBと併用する。",
         ],
       },
       {
@@ -144,7 +144,7 @@ export const COMPARE_AGENTS = {
     faq: [
       {
         q: "Android-Debug-DatabaseとStethoの最適な現代版後継は何ですか？",
-        a: "DroidXRayです。http://localhost:18080 に113 KBのブラウザワークベンチを内蔵し、Room/SQLite・SQLCipher・.db出力・SharedPreferences・DataStore・MMKV・OkHttpライブMock・Compose UI・14 MCPツールをRelease DEX 2 KB未満で提供します。",
+        a: "DroidXRayです。http://localhost:18080 に113 KBのブラウザワークベンチを内蔵し、Room/SQLite・SQLCipher・.db出力・SharedPreferences・DataStore・MMKV・OkHttpライブMock・View/Compose/Flutter UI・15 MCPツールをRelease DEX 2 KB未満で提供します。",
       },
       {
         q: "FlipperやChuckerの代わりにDroidXRayを使うべきですか？",
@@ -152,7 +152,7 @@ export const COMPARE_AGENTS = {
       },
       {
         q: "WormaCeptorや外部ADB MCPとの違いは何ですか？",
-        a: "WormaCeptorはスマホ内のComposeオーバーレイに特化していますが、DroidXRayはUI/SQLite依存ゼロのブラウザワークベンチと14 MCPツール・ライブMock・MMKV・SQLCipherを備えます。外部ADB MCPはアプリ外操作を担いDroidXRayと好相性です。",
+        a: "WormaCeptorはスマホ内のComposeオーバーレイに特化していますが、DroidXRayはUI/SQLite依存ゼロのブラウザワークベンチと15 MCPツール（ライブMock・MMKV・SQLCipher・Flutterセマンティクス・プロセス内 ui_perform_action）を備えます。外部ADB MCPはOS権限ダイアログや他アプリ操作で好相性です。",
       },
     ],
     ctaCallout:
@@ -177,7 +177,7 @@ export const COMPARE_AGENTS = {
     howToSteps: [
       {
         name: "Android DebugビルドにDroidXRayを導入する",
-        text: 'app/build.gradle.kts に debugImplementation("io.github.xuehua-s:droidxray:0.1.2") と releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2") を追加し、OkHttpClient.Builder へ DroidXRayOkHttp.interceptor() を登録します。',
+        text: 'app/build.gradle.kts に debugImplementation("io.github.xuehua-s:droidxray:0.1.3") と releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3") を追加し、OkHttpClient.Builder へ DroidXRayOkHttp.interceptor() を登録します。',
         hash: "#client-setup",
       },
       {
@@ -197,7 +197,7 @@ export const COMPARE_AGENTS = {
       },
     ],
     h1: "Claude Code・Cursor・Windsurf・OpenAI Codex・Claude DesktopによるAndroidデバッグ",
-    lead: "<code>droidxray-mcp-bridge@0.1.2</code>（<code>Node.js &gt;= 22.12.0</code>、ランタイム依存ゼロ）を使い、AIコーディングツールをDroidXRayのMCP Streamable HTTPサーバー（<code>http://127.0.0.1:18080/mcp</code>）へ接続します。<code>adb forward</code> とクラッシュ後の再初期化を自動で行います。",
+    lead: "<code>droidxray-mcp-bridge@0.1.3</code>（<code>Node.js &gt;= 22.12.0</code>、ランタイム依存ゼロ）を使い、AIコーディングツールをDroidXRayのMCP Streamable HTTPサーバー（<code>http://127.0.0.1:18080/mcp</code>）へ接続します。<code>adb forward</code> とクラッシュ後の再初期化を自動で行います。",
     setupHeading: "1. MCPクライアント別設定スニペット",
     setupBlocks: [
       {
@@ -261,11 +261,11 @@ export const COMPARE_AGENTS = {
         steps: [
           "アプリ再起動後、<code>droidxray-mcp-bridge</code> が <code>adb forward</code> とMCP初期化を自動復旧。",
           "<code>logs_query_recent(includeLastCrash=true)</code> で致命スタック・直近20ログ・失敗通信12件を取得。",
-          "修正後に <code>ui_dump_hierarchy</code> で画面復帰とComposeノードを検証。",
+          "修正後に <code>ui_dump_hierarchy</code> と <code>ui_perform_action</code> で画面復帰と操作を検証。",
         ],
       },
     ],
     ctaCallout:
-      "React Native・Expo・Flutter・KMP・Capacitorをお使いの方はクロスプラットフォームガイドへ。全14ツールのスキーマは llms-full.txt に記載しています。",
+      "React Native・Expo・Flutter・KMP・Capacitorをお使いの方はクロスプラットフォームガイドへ。全15ツールのスキーマは llms-full.txt に記載しています。",
   },
 };

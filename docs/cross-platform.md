@@ -45,12 +45,12 @@ In `android/app/build.gradle` (Groovy, standard in RN & Expo):
 
 ```groovy
 dependencies {
-    debugImplementation "io.github.xuehua-s:droidxray:0.1.2"
-    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"
+    debugImplementation "io.github.xuehua-s:droidxray:0.1.3"
+    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.3"
 }
 ```
 
-*(Using Kotlin DSL `android/app/build.gradle.kts`? Use `debugImplementation("io.github.xuehua-s:droidxray:0.1.2")` and `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")`.)*
+*(Using Kotlin DSL `android/app/build.gradle.kts`? Use `debugImplementation("io.github.xuehua-s:droidxray:0.1.3")` and `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")`.)*
 
 ### Step 3: Capture & live-mock all JS `fetch` / `axios` requests (4 lines)
 
@@ -98,7 +98,7 @@ module.exports = function withDroidXRay(config) {
     if (!mod.modResults.contents.includes("io.github.xuehua-s:droidxray:")) {
       mod.modResults.contents = mod.modResults.contents.replace(
         /dependencies\s*\{/,
-        `dependencies {\n    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")\n    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")`,
+        `dependencies {\n    debugImplementation("io.github.xuehua-s:droidxray:0.1.3")\n    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")`,
       );
     }
     return mod;
@@ -156,18 +156,18 @@ Flutter defines **three** Android build types (`debug`, `profile`, and `release`
 ```kotlin
 // android/app/build.gradle.kts
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
-    "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.2")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.3")
+    "profileImplementation"("io.github.xuehua-s:droidxray-noop:0.1.3")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")
 }
 ```
 
 ```groovy
 // Or if your project uses Groovy (android/app/build.gradle):
 dependencies {
-    debugImplementation "io.github.xuehua-s:droidxray:0.1.2"
-    profileImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"
-    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"
+    debugImplementation "io.github.xuehua-s:droidxray:0.1.3"
+    profileImplementation "io.github.xuehua-s:droidxray-noop:0.1.3"
+    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.3"
 }
 ```
 
@@ -252,8 +252,8 @@ kotlin {
 }
 
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.3")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")
 }
 ```
 
@@ -288,8 +288,8 @@ Capacitor and Cordova Android shells are pure Java Android apps by default — a
 
 ```groovy
 dependencies {
-    debugImplementation "io.github.xuehua-s:droidxray:0.1.2"
-    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.2"
+    debugImplementation "io.github.xuehua-s:droidxray:0.1.3"
+    releaseImplementation "io.github.xuehua-s:droidxray-noop:0.1.3"
 }
 ```
 

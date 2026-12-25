@@ -18,7 +18,7 @@ export const COMPARE_AGENTS = {
     matrixHeading: "기능별 나란히 비교 매트릭스",
     matrixCols: [
       "기능",
-      "DroidXRay (v0.1.2)",
+      "DroidXRay (v0.1.3)",
       "외부 ADB MCP",
       "WormaCeptor",
       "Android-Debug-DB",
@@ -29,8 +29,8 @@ export const COMPARE_AGENTS = {
     matrixRows: [
       [
         "<strong>AI MCP 서버</strong>",
-        '<span class="pill">14개 프로세스 내 도구</span> + 자동 adb 포워딩·재연결',
-        "외부 탭·스크린샷·Logcat 전용",
+        '<span class="pill">15개 프로세스 내 도구</span>(<code>ui_perform_action</code> 포함) + 자동 adb 포워딩·재연결',
+        "앱 외부 탭·스크린샷·Logcat 전용",
         "내장 MCP 없음",
         "없음",
         "없음",
@@ -49,7 +49,7 @@ export const COMPARE_AGENTS = {
       ],
       [
         "<strong>SQLite / Room / SQLCipher</strong>",
-        "자동 검색 + SQLCipher + 인라인 편집 + <code>.db</code> 내보내기",
+        "자동 검색(<code>databases/</code>, <code>files/</code>, <code>app_flutter/</code>) + SQLCipher + 인라인 편집 + <code>.db</code> 내보내기",
         "루팅 또는 불안정한 셸 필요",
         "기기 내 DB 인스펙터",
         "비암호화 SQLite 전용(중단됨)",
@@ -68,9 +68,9 @@ export const COMPARE_AGENTS = {
         "SharedPreferences 전용",
       ],
       [
-        "<strong>실시간 화면 및 Compose UI</strong>",
-        "WebP 실시간 화면 + View·<strong>Compose</strong> 시맨틱",
-        "느린 uiautomator XML, Compose 누락",
+        "<strong>실시간 화면, UI 트리 및 액션</strong>",
+        "WebP 실시간 화면 + View·<strong>Compose·Flutter</strong> 시맨틱 + <code>ui_perform_action</code>",
+        "느린 uiautomator XML, Compose/Flutter 누락",
         "기기 내 Compose 오버레이",
         "없음",
         "없음",
@@ -89,7 +89,7 @@ export const COMPARE_AGENTS = {
       ],
       [
         "<strong>UI / 데스크톱 요구사항</strong>",
-        "<strong>113.6 KiB 브라우저 워크벤치</strong> (무설치, 8개 언어)",
+        "<strong>113.7 KiB 브라우저 워크벤치</strong> (무설치, 8개 언어)",
         "CLI / AI 호스트 전용",
         "폰 화면 오버레이 UI",
         "구형 브라우저 UI",
@@ -121,8 +121,8 @@ export const COMPARE_AGENTS = {
       {
         title: "외부 ADB MCP와 병행할 때",
         items: [
-          "AI 에이전트가 화면 좌표 탭, 스와이프, 하드웨어 키, 멀티 앱 APK 설치를 수행해야 할 때.",
-          "최적 조합: 외부 ADB는 UI 조작을 담당하고, DroidXRay는 HTTP·DB·MMKV·Compose·크래시를 즉시 투시합니다.",
+          "OS 권한 대화상자, 시스템 설정, 알림창, 멀티 앱 APK 설치 등 앱 창 밖의 시스템 수준 자동화가 필요할 때.",
+          "최적 조합: 앱 내부에서는 DroidXRay 프로브와 ui_perform_action을 쓰고, OS 다이얼로그나 멀티 앱 흐름에만 외부 ADB를 병행합니다.",
         ],
       },
       {
@@ -144,7 +144,7 @@ export const COMPARE_AGENTS = {
     faq: [
       {
         q: "Android-Debug-Database와 Stetho의 가장 좋은 현대적 대체 도구는 무엇인가요?",
-        a: "DroidXRay입니다. http://localhost:18080에 113 KB 데스크톱 브라우저 워크벤치를 내장하여 Room/SQLite, SQLCipher, 원클릭 .db 내보내기, SharedPreferences, Jetpack DataStore, Tencent MMKV, OkHttp 라이브 Mock, Compose UI, 14개 MCP 도구를 2 KB 미만 Release DEX 영향으로 제공합니다.",
+        a: "DroidXRay입니다. http://localhost:18080에 113 KB 데스크톱 브라우저 워크벤치를 내장하여 Room/SQLite, SQLCipher, 원클릭 .db 내보내기, SharedPreferences, Jetpack DataStore, Tencent MMKV, OkHttp 라이브 Mock, View/Compose/Flutter UI, 15개 MCP 도구를 2 KB 미만 Release DEX 영향으로 제공합니다.",
       },
       {
         q: "Flipper나 Chucker 대신 DroidXRay를 써야 할까요?",
@@ -152,7 +152,7 @@ export const COMPARE_AGENTS = {
       },
       {
         q: "WormaCeptor 및 외부 ADB MCP와는 어떻게 다른가요?",
-        a: "WormaCeptor는 기기 내 Compose 디버그 오버레이에 집중하는 반면, DroidXRay는 UI/SQLite 전이 의존성 없는 데스크톱 브라우저 워크벤치와 14개 MCP 도구, 라이브 Mock, MMKV, SQLCipher를 제공합니다. 외부 ADB MCP는 외부 탭·스크린샷 자동화에 강해 함께 쓰면 시너지가 큽니다.",
+        a: "WormaCeptor는 기기 내 Compose 디버그 오버레이에 집중하는 반면, DroidXRay는 UI/SQLite 전이 의존성 없는 데스크톱 브라우저 워크벤치와 15개 MCP 도구(라이브 Mock, MMKV, SQLCipher, Flutter 시맨틱, 프로세스 내 ui_perform_action)를 제공합니다. 외부 ADB MCP는 OS 권한 대화상자와 앱 간 자동화에 함께 쓰면 좋습니다.",
       },
     ],
     ctaCallout: "실기기 없이 바로 확인하려면 라이브 데모를 열거나 AI 에이전트 가이드를 살펴보세요.",
@@ -176,7 +176,7 @@ export const COMPARE_AGENTS = {
     howToSteps: [
       {
         name: "Android Debug 빌드에 DroidXRay 추가",
-        text: 'app/build.gradle.kts에 debugImplementation("io.github.xuehua-s:droidxray:0.1.2")와 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")를 추가하고 OkHttpClient.Builder에 DroidXRayOkHttp.interceptor()를 연결합니다.',
+        text: 'app/build.gradle.kts에 debugImplementation("io.github.xuehua-s:droidxray:0.1.3")와 releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")를 추가하고 OkHttpClient.Builder에 DroidXRayOkHttp.interceptor()를 연결합니다.',
         hash: "#client-setup",
       },
       {
@@ -196,7 +196,7 @@ export const COMPARE_AGENTS = {
       },
     ],
     h1: "Claude Code, Cursor, Windsurf, OpenAI Codex, Claude Desktop으로 Android 디버깅하기",
-    lead: "<code>droidxray-mcp-bridge@0.1.2</code>(<code>Node.js &gt;= 22.12.0</code>, 런타임 의존성 0)로 AI 코딩 어시스턴트를 DroidXRay 내장 MCP Streamable HTTP 서버(<code>http://127.0.0.1:18080/mcp</code>)에 연결하세요. <code>adb forward</code>와 앱 크래시·재설치 후 세션 복구를 자동 처리합니다.",
+    lead: "<code>droidxray-mcp-bridge@0.1.3</code>(<code>Node.js &gt;= 22.12.0</code>, 런타임 의존성 0)로 AI 코딩 어시스턴트를 DroidXRay 내장 MCP Streamable HTTP 서버(<code>http://127.0.0.1:18080/mcp</code>)에 연결하세요. <code>adb forward</code>와 앱 크래시·재설치 후 세션 복구를 자동 처리합니다.",
     setupHeading: "1. MCP 클라이언트 설정 스니펫",
     setupBlocks: [
       {
@@ -260,11 +260,11 @@ export const COMPARE_AGENTS = {
         steps: [
           "앱 재실행 시 <code>droidxray-mcp-bridge</code>가 <code>adb forward</code>와 MCP 초기화를 자동 복구.",
           "<code>logs_query_recent(includeLastCrash=true)</code>로 치명적 스택, 마지막 20개 단일 PID 로그, 실패 요청 12건 조회.",
-          "<code>ui_dump_hierarchy</code>로 패치 후 화면 계층과 Compose 노드를 최종 검증.",
+          "<code>ui_dump_hierarchy</code>와 <code>ui_perform_action</code>으로 패치 후 화면 계층과 동작을 최종 검증.",
         ],
       },
     ],
     ctaCallout:
-      "React Native, Expo, Flutter, KMP, Capacitor를 사용 중이라면 크로스 플랫폼 가이드를, 14개 도구 스키마는 llms-full.txt를 확인하세요.",
+      "React Native, Expo, Flutter, KMP, Capacitor를 사용 중이라면 크로스 플랫폼 가이드를, 15개 도구 스키마는 llms-full.txt를 확인하세요.",
   },
 };

@@ -71,8 +71,8 @@
 
 ```kotlin
 dependencies {
-    debugImplementation("io.github.xuehua-s:droidxray:0.1.2")
-    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")
+    debugImplementation("io.github.xuehua-s:droidxray:0.1.3")
+    releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")
 }
 ```
 
@@ -186,7 +186,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 ## 会不会影响正式包、拖慢 App 或泄露数据？
 
 - **正式包几乎零体积（`< 2 KB`，实测 `+392 B` / `0 B`）** — `releaseImplementation` 引入的 `droidxray-noop` 是纯空壳：没有任何网络端口、反射、文件读写、后台线程或额外权限；CI 每次都会自动比对正式包 DEX 增量与接口一致性（[实测基准数据](./docs/benchmarks.md) · [验证标准](./docs/07-Golden-Verification.md)）。
-- **不会顶翻你项目的依赖版本** — Debug 核心包实测 `337 KB`（`345,490 B`，红线 `<= 350 KB`，支持 Android 6.0 / `API 23`+），只依赖 `kotlin-stdlib` 和 AndroidX `startup-runtime` —— 不引入 Compose、SQLite、Ktor、Netty 或 Gson，避免与宿主项目产生依赖冲突。
+- **不会顶翻你项目的依赖版本** — Debug 核心包实测 `345 KB`（`353,370 B`，红线 `<= 350 KB`，支持 Android 6.0 / `API 23`+），只依赖 `kotlin-stdlib` 和 AndroidX `startup-runtime` —— 不引入 Compose、SQLite、Ktor、Netty 或 Gson，避免与宿主项目产生依赖冲突。
 - **默认只能通过本机数据线访问** — 默认仅监听手机本地回环地址 `127.0.0.1` 并校验浏览器来源，同一 Wi-Fi 下的其他人无法访问；只有你主动开启局域网模式（`allowLanAccess = true`）时才会放开，并强制要求输入随机一次性口令（详见 [安全说明](./SECURITY.md)）。
 - **密码和 Token 自动打码脱敏** — 接口里的 `Authorization`、`Cookie`、`password`、`access_token`、`refresh_token`（以及你自定义的敏感字段）在存入内存或写入崩溃记录前都会自动打码。
 - **不卡主线程、不撑爆内存** — 冷启动主线程耗时目标 `< 3 ms`；网络抓包缓存严格封顶 `4 MB`；返回给 AI 的单次数据自动控制在 `32 KB` 以内并支持分页读取，不会刷爆大模型上下文。
@@ -213,7 +213,7 @@ npx -y droidxray-mcp-bridge --url http://192.168.1.42:18080/mcp --token <Logcat�
 
 ### 接入 DroidXRay 会增大正式包体积或引发 Gradle 依赖冲突吗？
 
-不会。正式包接入 `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.2")` 后，R8 会剥离全部网络端口、线程、Manifest 声明与内部类 —— CI 实测 `:sample-app` 正式包 DEX 仅增 **`+392 B`**，`:sample-barebone` 为 **`0 B`**（红线 `< 2 KB`，详见 [实测基准数据](./docs/benchmarks.md)）。Debug 包内所有可选三方库（OkHttp、Room/SQLite、DataStore、MMKV、Compose）全部采用 `compileOnly` + 类存在性预检隔离，你项目里没引的库绝不会报错或顶翻版本。
+不会。正式包接入 `releaseImplementation("io.github.xuehua-s:droidxray-noop:0.1.3")` 后，R8 会剥离全部网络端口、线程、Manifest 声明与内部类 —— CI 实测 `:sample-app` 正式包 DEX 仅增 **`+392 B`**，`:sample-barebone` 为 **`0 B`**（红线 `< 2 KB`，详见 [实测基准数据](./docs/benchmarks.md)）。Debug 包内所有可选三方库（OkHttp、Room/SQLite、DataStore、MMKV、Compose）全部采用 `compileOnly` + 类存在性预检隔离，你项目里没引的库绝不会报错或顶翻版本。
 
 ### 调试过程中 App 闪退或重装重启，AI 的 MCP 会话会断开吗？
 

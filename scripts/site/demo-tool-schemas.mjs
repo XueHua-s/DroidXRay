@@ -1,4 +1,4 @@
-// Self-contained browser-executable MCP tool schema catalog (14 built-in + 2 custom tools).
+// Self-contained browser-executable MCP tool schema catalog (15 built-in + 2 custom tools).
 
 export function createDemoToolDescriptors() {
   const tool = (name, description, properties, required) => ({
@@ -142,8 +142,41 @@ export function createDemoToolDescriptors() {
     ),
     tool(
       "ui_dump_hierarchy",
-      "Capture foreground Activity merged Android View + Jetpack Compose semantics tree.",
+      "Capture foreground Activity merged Android View, Jetpack Compose, and Flutter semantics tree.",
       { maxDepth: n(18), onlyVisible: b(true), includeComposeUnmerged: b(false) },
+    ),
+    tool(
+      "ui_perform_action",
+      "Execute in-process UI gestures, text input, or key events across View, Compose, and Flutter without adb.",
+      {
+        action: s({
+          enum: ["tap", "long_press", "swipe", "input_text", "key_event"],
+          default: "tap",
+        }),
+        nodeId: s({ default: "compose_btn_pay_now" }),
+        x: { type: "integer" },
+        y: { type: "integer" },
+        endX: { type: "integer" },
+        endY: { type: "integer" },
+        direction: s({ enum: ["up", "down", "left", "right"] }),
+        durationMs: { type: "integer" },
+        text: s(),
+        key: s({
+          enum: [
+            "back",
+            "enter",
+            "delete",
+            "backspace",
+            "tab",
+            "escape",
+            "dpad_up",
+            "dpad_down",
+            "dpad_left",
+            "dpad_right",
+          ],
+        }),
+      },
+      ["action"],
     ),
     tool(
       "app_switch_env",
