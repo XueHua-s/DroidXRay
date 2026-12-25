@@ -3,324 +3,243 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#09090b" />
     <title>DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor &amp; ADB MCPs</title>
-    <meta
-      name="description"
-      content="Objective comparison of DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor, and external ADB MCP servers across MCP support, OkHttp live mocking, Room/MMKV/DataStore, and Release DEX footprint."
-    />
+    <meta name="description" content="Objective comparison of DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor, and external ADB MCP servers across MCP support, OkHttp live mocking, Room/MMKV/DataStore, and Release DEX footprint." />
     <link rel="canonical" href="https://droidxray.pages.dev/alternatives/" />
-    <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
-    <meta property="og:site_name" content="DroidXRay" />
-    <meta
-      property="og:title"
-      content="DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor &amp; ADB MCPs"
-    />
-    <meta
-      property="og:description"
-      content="Structured comparison table and honest decision guide for choosing the right Android debugging, network mocking, database inspection, and AI MCP tool."
-    />
+    <link rel="alternate" hreflang="en" href="https://droidxray.pages.dev/alternatives/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://droidxray.pages.dev/zh/alternatives/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <link rel="alternate" hreflang="zh-Hant" href="https://droidxray.pages.dev/zh-tw/alternatives/" />
+    <link rel="alternate" hreflang="ja" href="https://droidxray.pages.dev/ja/alternatives/" />
+    <link rel="alternate" hreflang="ko" href="https://droidxray.pages.dev/ko/alternatives/" />
+    <link rel="alternate" hreflang="es" href="https://droidxray.pages.dev/es/alternatives/" />
+    <link rel="alternate" hreflang="fr" href="https://droidxray.pages.dev/fr/alternatives/" />
+    <link rel="alternate" hreflang="de" href="https://droidxray.pages.dev/de/alternatives/" />
+    <link rel="alternate" hreflang="x-default" href="https://droidxray.pages.dev/alternatives/" />
+    <link rel="describedby" href="/llms.txt" type="text/plain" />
+    <link rel="alternate" type="text/plain" href="/llms-full.txt" title="Full plain-text documentation for AI agents" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="DroidXRay" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:locale:alternate" content="zh_TW" />
+    <meta property="og:locale:alternate" content="ja_JP" />
+    <meta property="og:locale:alternate" content="ko_KR" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:locale:alternate" content="de_DE" />
+    <meta property="og:title" content="DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor &amp; ADB MCPs" />
+    <meta property="og:description" content="Objective comparison of DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor, and external ADB MCP servers across MCP support, OkHttp live mocking, Room/MMKV/DataStore, and Release DEX footprint." />
     <meta property="og:url" content="https://droidxray.pages.dev/alternatives/" />
     <meta property="og:image" content="https://droidxray.pages.dev/assets/og-card.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="DroidXRay comparison matrix vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor, and ADB MCPs" />
+    <meta property="article:tag" content="Android debugger comparison" />
+    <meta property="article:tag" content="Android-Debug-Database alternative" />
+    <meta property="article:tag" content="Flipper and Stetho replacement" />
+    <meta property="article:tag" content="OkHttp live API mocking" />
+    <meta property="article:tag" content="Android MCP server" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:title"
-      content="DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor &amp; ADB MCPs"
-    />
-    <meta
-      name="twitter:description"
-      content="Side-by-side Android debugger comparison covering MCP AI tools, OkHttp live mocking, Room/SQLCipher, DataStore/MMKV, Compose UI, and Release APK size."
-    />
+    <meta name="twitter:title" content="DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor &amp; ADB MCPs" />
+    <meta name="twitter:description" content="Objective comparison of DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor, and external ADB MCP servers across MCP support, OkHttp live mocking, Room/MMKV/DataStore, and Release DEX footprint." />
     <meta name="twitter:image" content="https://droidxray.pages.dev/assets/og-card.png" />
-    <link rel="stylesheet" href="../styles.css" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "BreadcrumbList",
-            "itemListElement": [
-              {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "DroidXRay",
-                "item": "https://droidxray.pages.dev/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 2,
-                "name": "Alternatives & Comparison",
-                "item": "https://droidxray.pages.dev/alternatives/"
-              }
-            ]
-          },
-          {
-            "@type": "FAQPage",
-            "mainEntity": [
-              {
-                "@type": "Question",
-                "name": "What is the best modern replacement for Android-Debug-Database and Stetho?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "DroidXRay is a direct modern successor to Android-Debug-Database (unmaintained for 6+ years) and Stetho (archived). It serves a built-in 113 KB desktop browser workbench at http://localhost:18080 supporting Room/SQLite (auto-discovered across databases/, files/, and app_flutter/), SQLCipher via DroidXRaySqlite, 1-click .db export, SharedPreferences, Jetpack DataStore, Tencent MMKV, OkHttp live mocking, sandbox files, View/Compose/Flutter UI layout, in-process UI actions, and 15 MCP tools with < 2 KB Release DEX impact."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Should I use DroidXRay instead of Flipper or Chucker?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Choose DroidXRay if you want AI coding agent MCP integration, live OkHttp API mocking without rebuilding, unified Room/DataStore/MMKV inspection, and a desktop browser workbench with zero desktop Electron app or C++/SoLoader dependencies. Keep Chucker when QA testers need pure on-device phone notifications with no laptop attached."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "How does DroidXRay compare to WormaCeptor and external ADB MCP servers?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "WormaCeptor focuses on an on-device Jetpack Compose debug overlay running inside the phone UI, whereas DroidXRay exposes a zero-dependency desktop browser workbench (zero Compose or SQLite transitive deps) plus a 15-tool MCP server with live OkHttp mocking, in-process UI actions, Tencent MMKV, and SQLCipher support. External ADB MCP servers automate taps and screenshots across OS dialogs and other apps and pair well alongside DroidXRay's in-process inspection."
-                }
-              }
-            ]
-          }
-        ]
-      }
-    </script>
+    <meta name="twitter:image:alt" content="DroidXRay comparison matrix vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor, and ADB MCPs" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","@id":"https://droidxray.pages.dev/alternatives/#article","url":"https://droidxray.pages.dev/alternatives/","name":"DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor & ADB MCPs","headline":"DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor & ADB MCPs","description":"Objective comparison of DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor, and external ADB MCP servers across MCP support, OkHttp live mocking, Room/MMKV/DataStore, and Release DEX footprint.","inLanguage":"en","isAccessibleForFree":true,"image":{"@type":"ImageObject","url":"https://droidxray.pages.dev/assets/og-card.png","width":1280,"height":640,"caption":"DroidXRay comparison matrix vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor, and ADB MCPs"},"author":{"@type":"Person","@id":"https://github.com/XueHua-s#person","name":"XueHua-s","url":"https://github.com/XueHua-s"},"publisher":{"@type":"Organization","@id":"https://droidxray.pages.dev/#publisher","name":"DroidXRay","url":"https://droidxray.pages.dev/","logo":{"@type":"ImageObject","url":"https://droidxray.pages.dev/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/XueHua-s/DroidXRay","https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray","https://www.npmjs.com/package/droidxray-mcp-bridge"]},"isPartOf":{"@type":"WebSite","@id":"https://droidxray.pages.dev/#website","name":"DroidXRay","url":"https://droidxray.pages.dev/","description":"Drop-in Android Debug runtime embedding a 14-tool MCP Streamable HTTP server and 113 KB desktop browser inspector with zero Release footprint.","inLanguage":"en","publisher":{"@type":"Organization","@id":"https://droidxray.pages.dev/#publisher","name":"DroidXRay","url":"https://droidxray.pages.dev/","logo":{"@type":"ImageObject","url":"https://droidxray.pages.dev/icon-512.png","width":512,"height":512},"sameAs":["https://github.com/XueHua-s/DroidXRay","https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray","https://www.npmjs.com/package/droidxray-mcp-bridge"]}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://droidxray.pages.dev/alternatives/","url":"https://droidxray.pages.dev/alternatives/","isPartOf":{"@id":"https://droidxray.pages.dev/#website"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"DroidXRay","item":"https://droidxray.pages.dev/"},{"@type":"ListItem","position":2,"name":"Alternatives & Comparison","item":"https://droidxray.pages.dev/alternatives/"}]}},"about":[{"@type":"SoftwareApplication","@id":"https://droidxray.pages.dev/#app","name":"DroidXRay","url":"https://droidxray.pages.dev/","sameAs":["https://github.com/XueHua-s/DroidXRay","https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray","https://www.npmjs.com/package/droidxray-mcp-bridge"]},{"@type":"Thing","name":"Android debugger comparison"},{"@type":"Thing","name":"Android-Debug-Database alternative"},{"@type":"Thing","name":"Flipper and Stetho replacement"},{"@type":"Thing","name":"OkHttp live API mocking"},{"@type":"Thing","name":"Android MCP server"}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","@id":"https://droidxray.pages.dev/alternatives/#faq","inLanguage":"en","url":"https://droidxray.pages.dev/alternatives/","isPartOf":{"@id":"https://droidxray.pages.dev/#website"},"about":{"@id":"https://droidxray.pages.dev/#app"},"mainEntity":[{"@type":"Question","name":"What is the best modern replacement for Android-Debug-Database and Stetho?","acceptedAnswer":{"@type":"Answer","text":"DroidXRay is a direct modern successor to Android-Debug-Database (unmaintained for 6+ years) and Stetho (archived). It serves a built-in 113 KB desktop browser workbench at http://localhost:18080 supporting Room/SQLite, SQLCipher via DroidXRaySqlite, 1-click .db export, SharedPreferences, Jetpack DataStore, Tencent MMKV, OkHttp live mocking, sandbox files, Compose UI layout, and 14 MCP tools with < 2 KB Release DEX impact."}},{"@type":"Question","name":"Should I use DroidXRay instead of Flipper or Chucker?","acceptedAnswer":{"@type":"Answer","text":"Choose DroidXRay if you want AI coding agent MCP integration, live OkHttp API mocking without rebuilding, unified Room/DataStore/MMKV inspection, and a desktop browser workbench with zero desktop Electron app or C++/SoLoader dependencies. Keep Chucker when QA testers need pure on-device phone notifications with no laptop attached."}},{"@type":"Question","name":"How does DroidXRay compare to WormaCeptor and external ADB MCP servers?","acceptedAnswer":{"@type":"Answer","text":"WormaCeptor focuses on an on-device Jetpack Compose debug overlay running inside the phone UI, whereas DroidXRay exposes a zero-dependency desktop browser workbench (zero Compose or SQLite transitive deps) plus a 14-tool MCP server with live OkHttp mocking, Tencent MMKV, and SQLCipher support. External ADB MCP servers automate taps and screenshots from outside the app and pair well alongside DroidXRay's in-process inspection."}}]}</script>
   </head>
   <body>
     <div class="beam-bar"></div>
     <header class="site-header">
       <div class="nav-wrap">
-        <a class="brand" href="../">
-          <img src="../assets/icon.svg" width="28" height="28" alt="DroidXRay logo" />
+        <a class="brand" href="/" data-locale="en">
+          <img src="/assets/icon.svg" width="28" height="28" alt="DroidXRay" />
           <span>DroidXRay</span>
           <span class="brand-ver">v0.1.2</span>
         </a>
-        <nav class="nav-links" aria-label="Primary">
-          <a href="../">Overview</a>
-          <a href="./" aria-current="page">Alternatives</a>
-          <a href="../guides/ai-agents/">AI Agents</a>
-          <a href="../guides/cross-platform/">Cross-Platform</a>
-          <a href="../benchmarks/">Benchmarks</a>
-          <a href="../llms.txt">llms.txt</a>
-          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="/" data-locale="en">Overview</a>
+          <a class="nav-demo" href="/demo/?lang=en" data-locale="en">🚀 Live Demo</a>
+          <a href="/alternatives/" data-locale="en" aria-current="page">Alternatives</a>
+          <a href="/guides/ai-agents/" data-locale="en">AI Agents</a>
+          <a href="/guides/cross-platform/" data-locale="en">Cross-Platform</a>
+          <a href="/benchmarks/" data-locale="en">Benchmarks</a>
         </nav>
+        <div class="nav-tools">
+          <select class="lang-select" aria-label="Switch language"><option value="/alternatives/" data-locale="en" selected>English</option><option value="/zh/alternatives/" data-locale="zh-CN">简体中文</option><option value="/zh-tw/alternatives/" data-locale="zh-TW">繁體中文</option><option value="/ja/alternatives/" data-locale="ja">日本語</option><option value="/ko/alternatives/" data-locale="ko">한국어</option><option value="/es/alternatives/" data-locale="es">Español</option><option value="/fr/alternatives/" data-locale="fr">Français</option><option value="/de/alternatives/" data-locale="de">Deutsch</option></select>
+          <a class="btn btn-star" href="https://github.com/XueHua-s/DroidXRay" rel="noopener noreferrer"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.92 6.08 6.68.92-4.88 4.68 1.18 6.62L12 17.52 6.1 20.7l1.18-6.62L2.4 9.4l6.68-.92L12 2.4z"/></svg><span>Star on GitHub</span></a>
+        </div>
       </div>
     </header>
-
     <main class="container">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="../">DroidXRay</a>
-        <span>/</span>
-        <span>Alternatives &amp; Comparison</span>
-      </nav>
-
-      <h1>DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor &amp; External ADB MCPs</h1>
-      <p class="lead">
-        Android debugging tools solve different problems: on-device QA overlays, desktop IDE
-        inspectors, external UI click automation, and in-process AI/browser inspection. Below is an
-        objective side-by-side matrix and an honest guide on when to pick each tool.
-      </p>
-
-      <section id="matrix">
-        <h2>Side-by-Side Capability Matrix</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Capability</th>
-                <th>DroidXRay (v0.1.2)</th>
-                <th>External ADB MCPs</th>
-                <th>WormaCeptor</th>
-                <th>Android-Debug-Database</th>
-                <th>Chucker</th>
-                <th>Flipper</th>
-                <th>Stetho</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>AI MCP Server (Claude Code / Cursor / Codex)</strong></td>
-                <td><span class="pill pill-ok">15 in-process tools</span> (incl. <code>ui_perform_action</code>) + auto <code>adb forward</code> &amp; crash reconnect</td>
-                <td>External shell taps, screenshots &amp; Logcat only</td>
-                <td>No built-in MCP server</td>
-                <td>No</td>
-                <td>No</td>
-                <td>No</td>
-                <td>No</td>
-              </tr>
-              <tr>
-                <td><strong>Network Capture &amp; Live API Mocking</strong></td>
-                <td>Full OkHttp headers/JSON + <strong>live status/body/delay mocks</strong> (no rebuild)</td>
-                <td>Cannot see in-process HTTP calls</td>
-                <td>On-device OkHttp capture</td>
-                <td>No</td>
-                <td>On-device OkHttp capture (view-only)</td>
-                <td>Desktop plugin capture (view-only)</td>
-                <td>Chrome DevTools capture (archived)</td>
-              </tr>
-              <tr>
-                <td><strong>SQLite / Room / SQLCipher &amp; Export</strong></td>
-                <td>Auto-discovery (<code>databases/</code>, <code>files/</code>, <code>app_flutter/</code>) + <code>DroidXRaySqlite</code> (SQLCipher) + inline edit + 1-click <code>.db</code> export</td>
-                <td>Needs root or fragile shell pipes</td>
-                <td>On-device DB inspector</td>
-                <td>Unencrypted SQLite only (unmaintained 6+ yrs)</td>
-                <td>No</td>
-                <td>Database plugin (requires desktop app)</td>
-                <td>Unencrypted SQLite via Chrome DevTools</td>
-              </tr>
-              <tr>
-                <td><strong>Key-Value Storage</strong></td>
-                <td><code>SharedPreferences</code> + Jetpack <code>DataStore</code> + <strong>Tencent MMKV</strong></td>
-                <td>No</td>
-                <td>SharedPreferences / DataStore</td>
-                <td><code>SharedPreferences</code> only</td>
-                <td>No</td>
-                <td><code>SharedPreferences</code> plugin</td>
-                <td><code>SharedPreferences</code> only</td>
-              </tr>
-              <tr>
-                <td><strong>Live Screen, UI Tree &amp; Actions</strong></td>
-                <td>Live WebP screen + fused <code>View</code>, <strong>Jetpack Compose</strong> &amp; <strong>Flutter</strong> semantics + <code>ui_perform_action</code></td>
-                <td>Slow <code>uiautomator</code> XML dumps; misses Compose tags</td>
-                <td>On-device Compose overlay</td>
-                <td>No</td>
-                <td>No</td>
-                <td>Layout plugin (heavy / deprecated in RN)</td>
-                <td>Legacy View hierarchy only</td>
-              </tr>
-              <tr>
-                <td><strong>Post-Crash Clues</strong></td>
-                <td>Persists fatal stack trace, last 20 single-PID logs &amp; 12 failed requests</td>
-                <td>Buried in system-wide Logcat</td>
-                <td>On-device crash viewer</td>
-                <td>No</td>
-                <td>Throwable notification history</td>
-                <td>Connection drops when process dies</td>
-                <td>Connection drops when process dies</td>
-              </tr>
-              <tr>
-                <td><strong>UI / Desktop Requirements</strong></td>
-                <td><strong>113.6 KiB browser dashboard</strong> (zero desktop install, 8 languages)</td>
-                <td>CLI / AI host only</td>
-                <td>Phone-screen overlay UI</td>
-                <td>Browser UI (outdated)</td>
-                <td>Phone notification + in-app Activity</td>
-                <td>Heavy Electron desktop app</td>
-                <td>Legacy <code>chrome://inspect</code></td>
-              </tr>
-              <tr>
-                <td><strong>Runtime Deps &amp; Release Impact</strong></td>
-                <td><code>kotlin-stdlib</code> + <code>startup-runtime</code> only; <strong>&lt; 2 KB Release DEX</strong></td>
-                <td>Zero app dependency</td>
-                <td>Compose / UI runtime deps in Debug; no-op available</td>
-                <td>Debug-only AAR</td>
-                <td>Room + UI deps in Debug; no-op available</td>
-                <td>SoLoader / C++ native deps; no-op available</td>
-                <td>Archived (2021); legacy deps</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="decision-guide">
-        <h2>When to Choose Which Tool (Honest Decision Guide)</h2>
-        <div class="card-grid-2">
-          <article class="card">
-            <h3>Choose DroidXRay when&hellip;</h3>
-            <ul>
-              <li>You use <strong>Claude Code, Cursor, Windsurf, or Codex</strong> and want AI to read real <code>401/500</code> payloads, Room/SQLCipher rows, MMKV/DataStore keys, and Compose semantics directly.</li>
-              <li>You want <strong>live OkHttp API mocking without rebuilding</strong> and a modern 113 KB desktop browser workbench to replace <code>Android-Debug-Database</code> and <code>Stetho</code>.</li>
-              <li>You want zero transitive dependency conflicts (no Compose, Room, Ktor, Netty, Gson, or C++ NDK libraries pulled into your Debug build) and a CI-verified <code>&lt; 2 KB</code> Release DEX stub.</li>
-            </ul>
-          </article>
-          <article class="card">
-            <h3>Pair with External ADB MCPs when&hellip;</h3>
-            <ul>
-              <li>You also want an AI agent to physically tap coordinates, swipe, press hardware keys, or install APKs across multiple apps from outside the process.</li>
-              <li><strong>Best pattern:</strong> run external <code>adb</code> UI automation alongside DroidXRay — <code>adb</code> drives taps while DroidXRay provides instant in-process X-ray visibility into HTTP, DB, KV, Compose tags, and crashes.</li>
-            </ul>
-          </article>
-          <article class="card">
-            <h3>Choose Chucker or WormaCeptor when&hellip;</h3>
-            <ul>
-              <li><strong>Chucker:</strong> QA engineers or PMs test standalone Debug builds away from a laptop and just want a quick phone notification to share OkHttp request logs.</li>
-              <li><strong>WormaCeptor:</strong> You prefer an on-device Jetpack Compose debug overlay directly on the phone screen rather than a desktop browser workbench or MCP agent integration.</li>
-            </ul>
-          </article>
-          <article class="card">
-            <h3>Why teams migrate off Android-Debug-Database, Stetho &amp; Flipper</h3>
-            <ul>
-              <li><strong>Android-Debug-Database &amp; Stetho:</strong> unmaintained/archived for years; lack Jetpack DataStore, Tencent MMKV, Jetpack Compose semantics, SQLCipher support, live API mocking, and MCP.</li>
-              <li><strong>Flipper:</strong> requires maintaining a separate desktop Electron app and C++/SoLoader native dependencies that frequently clash with modern Android and React Native builds.</li>
-            </ul>
-          </article>
-        </div>
-      </section>
-
-      <section id="faq">
-        <h2>Comparison FAQ</h2>
-        <div class="faq-list">
-          <details class="faq-item" open>
-            <summary>What is the best modern replacement for Android-Debug-Database and Stetho?</summary>
-            <p>
-              DroidXRay is a direct modern successor to <code>Android-Debug-Database</code>
-              (unmaintained for 6+ years) and <code>Stetho</code> (archived). It serves a built-in
-              113 KB desktop browser workbench at <code>http://localhost:18080</code> supporting
-              Room/SQLite (auto-discovered across <code>databases/</code>, <code>files/</code>, and
-              <code>app_flutter/</code>), SQLCipher via <code>DroidXRaySqlite</code>, 1-click
-              <code>.db</code> export, <code>SharedPreferences</code>, Jetpack DataStore, Tencent
-              MMKV, OkHttp live mocking, sandbox files, View/Compose/Flutter UI layout, in-process
-              UI actions, and 15 MCP tools with
-              <code>&lt; 2 KB</code> Release DEX impact.
-            </p>
-          </details>
-          <details class="faq-item">
-            <summary>Should I use DroidXRay instead of Flipper or Chucker?</summary>
-            <p>
-              Choose DroidXRay if you want AI coding agent MCP integration, live OkHttp API mocking
-              without rebuilding, unified Room/DataStore/MMKV inspection, and a desktop browser
-              workbench with zero desktop Electron app or C++/SoLoader dependencies. Keep Chucker
-              when QA testers need pure on-device phone notifications with no laptop attached.
-            </p>
-          </details>
-          <details class="faq-item">
-            <summary>How does DroidXRay compare to WormaCeptor and external ADB MCP servers?</summary>
-            <p>
-              WormaCeptor focuses on an on-device Jetpack Compose debug overlay running inside the
-              phone UI, whereas DroidXRay exposes a zero-dependency desktop browser workbench (zero
-              Compose or SQLite transitive deps) plus a 15-tool MCP server with live OkHttp mocking,
-              in-process UI actions, Tencent MMKV, and SQLCipher support. External ADB MCP servers
-              automate taps and screenshots across OS dialogs and other apps and pair well alongside
-              DroidXRay's in-process inspection.
-            </p>
-          </details>
-        </div>
-      </section>
-
-      <div class="callout callout-ok">
-        <strong>Ready to try DroidXRay?</strong> Jump to the
-        <a href="../guides/ai-agents/">AI Coding Agents Setup Guide</a>, check
-        <a href="../guides/cross-platform/">React Native / Flutter / KMP recipes</a>, or inspect
-        <a href="../benchmarks/">Verified Footprint &amp; Release Benchmarks</a>.
-      </div>
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/" data-locale="en">DroidXRay</a>
+  <span aria-hidden="true">/</span>
+  <span>Alternatives &amp; Comparison</span>
+</nav>
+<h1>DroidXRay vs Android-Debug-Database, Flipper, Chucker, Stetho, WormaCeptor &amp; External ADB MCPs</h1>
+<p class="lead">Android debugging tools solve different problems: on-device QA overlays, desktop IDE inspectors, external UI click automation, and in-process AI/browser inspection. Below is an objective side-by-side matrix and an honest guide on when to pick each tool.</p>
+<section id="matrix">
+  <h2>Side-by-Side Capability Matrix</h2>
+  <div class="table-wrap"><table><thead><tr><th scope="col">Capability</th><th scope="col">DroidXRay (v0.1.2)</th><th scope="col">External ADB MCPs</th><th scope="col">WormaCeptor</th><th scope="col">Android-Debug-DB</th><th scope="col">Chucker</th><th scope="col">Flipper</th><th scope="col">Stetho</th></tr></thead><tbody><tr><td><strong>AI MCP Server</strong></td><td><span class="pill">14 in-process tools</span> + auto adb forward &amp; crash reconnect</td><td>External taps, screenshots &amp; Logcat only</td><td>No built-in MCP</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td><strong>Network &amp; Live Mock</strong></td><td>Full OkHttp payloads + <strong>live status/body/delay mocks</strong></td><td>Cannot see in-process HTTP calls</td><td>On-device OkHttp capture</td><td>No</td><td>On-device OkHttp capture (view-only)</td><td>Desktop plugin (view-only)</td><td>Chrome DevTools (archived)</td></tr>
+<tr><td><strong>SQLite / Room / SQLCipher</strong></td><td>Auto-discovery + SQLCipher + inline edit + 1-click <code>.db</code> export</td><td>Needs root or fragile shell pipes</td><td>On-device DB inspector</td><td>Unencrypted SQLite only (unmaintained)</td><td>No</td><td>Desktop DB plugin</td><td>Unencrypted SQLite via DevTools</td></tr>
+<tr><td><strong>Key-Value Storage</strong></td><td>SharedPreferences + Jetpack DataStore + <strong>Tencent MMKV</strong></td><td>No</td><td>SP / DataStore</td><td>SharedPreferences only</td><td>No</td><td>SharedPreferences plugin</td><td>SharedPreferences only</td></tr>
+<tr><td><strong>Live Screen &amp; Compose UI</strong></td><td>Live WebP screen + fused View &amp; <strong>Compose</strong> semantics</td><td>Slow uiautomator XML; misses Compose tags</td><td>On-device Compose overlay</td><td>No</td><td>No</td><td>Layout plugin (deprecated in RN)</td><td>Legacy View tree only</td></tr>
+<tr><td><strong>Post-Crash Clues</strong></td><td>Persists fatal stack trace, 20 single-PID logs &amp; 12 failed requests</td><td>Buried in system-wide Logcat</td><td>On-device crash viewer</td><td>No</td><td>Throwable notifications</td><td>Session drops on crash</td><td>Session drops on crash</td></tr>
+<tr><td><strong>UI / Desktop Setup</strong></td><td><strong>113.6 KiB browser workbench</strong> (0 install, 8 languages)</td><td>CLI / AI host only</td><td>Phone overlay UI</td><td>Browser UI (outdated)</td><td>Phone notification + Activity</td><td>Heavy Electron desktop app</td><td>Legacy chrome://inspect</td></tr>
+<tr><td><strong>Deps &amp; Release Impact</strong></td><td>kotlin-stdlib + startup-runtime only; <strong>&lt; 2 KB Release DEX</strong></td><td>Zero app dependency</td><td>Compose UI deps in Debug; no-op available</td><td>Debug-only AAR</td><td>Room + UI deps in Debug; no-op available</td><td>SoLoader / C++ native deps</td><td>Archived (2021)</td></tr></tbody></table></div>
+</section>
+<section id="decision-guide">
+  <h2>When to Choose Which Tool (Honest Decision Guide)</h2>
+  <div class="card-grid-2"><article class="card"><h3>Choose DroidXRay when…</h3><ul><li>You want a modern zero-install 113 KB desktop browser workbench to replace Android-Debug-Database, Stetho, and Flipper.</li><li>You use Claude Code, Cursor, Windsurf, or Codex and want AI to read real 401/500 payloads, Room/SQLCipher rows, MMKV/DataStore keys, and Compose tags.</li><li>You need live OkHttp API mocking without rebuilding and a CI-verified &lt; 2 KB Release DEX footprint with zero transitive dependency conflicts.</li></ul></article>
+    <article class="card"><h3>Pair with External ADB MCPs when…</h3><ul><li>You want an AI agent to physically tap coordinates, swipe, press hardware keys, or install APKs across multiple apps.</li><li>Best pattern: let external adb drive UI taps while DroidXRay provides instant in-process visibility into HTTP, DB, KV, Compose semantics, and crashes.</li></ul></article>
+    <article class="card"><h3>Choose Chucker or WormaCeptor when…</h3><ul><li>Chucker: QA engineers or PMs test standalone Debug builds away from a laptop and need quick phone notifications to share HTTP logs.</li><li>WormaCeptor: you prefer an on-device Jetpack Compose overlay inside the phone screen rather than a desktop browser workbench or MCP.</li></ul></article>
+    <article class="card"><h3>Why teams migrate off Android-Debug-Database, Stetho &amp; Flipper</h3><ul><li>Android-Debug-Database &amp; Stetho have been unmaintained/archived for years and lack DataStore, MMKV, Compose semantics, SQLCipher, live mocking, and MCP.</li><li>Flipper requires maintaining a desktop Electron app and C++/SoLoader native libraries that frequently conflict with modern Android and React Native builds.</li></ul></article></div>
+</section>
+<section id="faq"><h2>Comparison FAQ</h2><div class="faq-list"><details class="faq-item" open><summary>What is the best modern replacement for Android-Debug-Database and Stetho?</summary><p>DroidXRay is a direct modern successor to Android-Debug-Database (unmaintained for 6+ years) and Stetho (archived). It serves a built-in 113 KB desktop browser workbench at http://localhost:18080 supporting Room/SQLite, SQLCipher via DroidXRaySqlite, 1-click .db export, SharedPreferences, Jetpack DataStore, Tencent MMKV, OkHttp live mocking, sandbox files, Compose UI layout, and 14 MCP tools with &lt; 2 KB Release DEX impact.</p></details>
+<details class="faq-item"><summary>Should I use DroidXRay instead of Flipper or Chucker?</summary><p>Choose DroidXRay if you want AI coding agent MCP integration, live OkHttp API mocking without rebuilding, unified Room/DataStore/MMKV inspection, and a desktop browser workbench with zero desktop Electron app or C++/SoLoader dependencies. Keep Chucker when QA testers need pure on-device phone notifications with no laptop attached.</p></details>
+<details class="faq-item"><summary>How does DroidXRay compare to WormaCeptor and external ADB MCP servers?</summary><p>WormaCeptor focuses on an on-device Jetpack Compose debug overlay running inside the phone UI, whereas DroidXRay exposes a zero-dependency desktop browser workbench (zero Compose or SQLite transitive deps) plus a 14-tool MCP server with live OkHttp mocking, Tencent MMKV, and SQLCipher support. External ADB MCP servers automate taps and screenshots from outside the app and pair well alongside DroidXRay's in-process inspection.</p></details></div></section>
+<div class="callout callout-ok">
+  <p style="margin:0">Ready to evaluate without a phone? Try the interactive Live Demo or jump to the AI Agents Setup Guide. <a href="/demo/?lang=en" data-locale="en">Try Live Demo →</a> · <a href="/guides/ai-agents/" data-locale="en">AI Agents →</a></p>
+</div>
     </main>
+    <dialog id="quick-install-dialog" class="install-dialog" aria-labelledby="install-dialog-title">
+  <div class="dialog-head">
+    <h2 id="install-dialog-title">30-Second Quick Install</h2>
+    <button type="button" class="btn" data-close-install>Close</button>
+  </div>
+  <p>Drop 2 Gradle lines into your Android app and connect your browser or AI coding agent.</p>
+  <h3>1. Add Gradle dependencies (app/build.gradle.kts)</h3><div class="code-block">
+  <div class="code-head">
+    <span>Gradle (Kotlin DSL)</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code>debugImplementation(&quot;io.github.xuehua-s:droidxray:0.1.2&quot;)
+releaseImplementation(&quot;io.github.xuehua-s:droidxray-noop:0.1.2&quot;)</code></pre>
+</div>
+  <h3>2. Connect Claude Code, Cursor, or Direct MCP HTTP</h3><div class="code-block">
+  <div class="code-head">
+    <span>Shell / MCP JSON</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code># Claude Code CLI (auto adb forward + crash-surviving reconnect)
+claude mcp add droidxray -- npx -y droidxray-mcp-bridge --url http://127.0.0.1:18080/mcp
 
+# Direct Streamable HTTP (no Node.js needed after adb forward)
+claude mcp add --transport http droidxray http://localhost:18080/mcp
+
+# Optional: install the droidxray-debug Agent Skill
+npx skills add XueHua-s/DroidXRay</code></pre>
+</div>
+  <h3>3. Optional: install the official droidxray-debug Agent Skill</h3><div class="code-block">
+  <div class="code-head">
+    <span>Shell</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code>npx skills add XueHua-s/DroidXRay</code></pre>
+</div>
+  <h3>4. Open the built-in browser dashboard</h3><div class="code-block">
+  <div class="code-head">
+    <span>Shell</span>
+    <button type="button" class="copy-btn" data-copy-btn data-copy-label="Copy" data-copied-label="✓ Copied">Copy</button>
+  </div>
+  <pre><code>adb forward tcp:18080 tcp:18080
+# Open http://localhost:18080 in Chrome, Safari, Edge, or Firefox</code></pre>
+</div>
+</dialog>
     <footer class="site-footer">
       <div class="footer-inner">
-        <div>DroidXRay v0.1.2 · Apache-2.0 License</div>
-        <div class="footer-links">
-          <a href="../">Overview</a>
-          <a href="../guides/ai-agents/">AI Agents</a>
-          <a href="../guides/cross-platform/">Cross-Platform</a>
-          <a href="../benchmarks/">Benchmarks</a>
-          <a href="../llms.txt">llms.txt</a>
-          <a href="https://github.com/XueHua-s/DroidXRay">GitHub</a>
+        <div class="footer-row">
+          <div>DroidXRay v0.1.2 · Apache-2.0 · MCP ID <code>io.github.XueHua-s/droidxray</code></div>
+          <div class="footer-links">
+            <a href="/demo/?lang=en" data-locale="en">Live Demo</a>
+            <a href="/llms.txt">llms.txt</a>
+            <a href="/llms-full.txt">llms-full.txt</a>
+            <a href="/server.json">server.json</a>
+            <a href="https://github.com/XueHua-s/DroidXRay" rel="noopener noreferrer">GitHub</a>
+            <a href="https://central.sonatype.com/artifact/io.github.xuehua-s/droidxray" rel="noopener noreferrer">Maven Central</a>
+            <a href="https://www.npmjs.com/package/droidxray-mcp-bridge" rel="noopener noreferrer">npm</a>
+          </div>
         </div>
+        <nav class="footer-locales" aria-label="Languages">
+          <a href="/alternatives/" lang="en" hreflang="en" data-locale="en">English</a>
+          <a href="/zh/alternatives/" lang="zh-CN" hreflang="zh-CN" data-locale="zh-CN">简体中文</a>
+          <a href="/zh-tw/alternatives/" lang="zh-TW" hreflang="zh-TW" data-locale="zh-TW">繁體中文</a>
+          <a href="/ja/alternatives/" lang="ja" hreflang="ja" data-locale="ja">日本語</a>
+          <a href="/ko/alternatives/" lang="ko" hreflang="ko" data-locale="ko">한국어</a>
+          <a href="/es/alternatives/" lang="es" hreflang="es" data-locale="es">Español</a>
+          <a href="/fr/alternatives/" lang="fr" hreflang="fr" data-locale="fr">Français</a>
+          <a href="/de/alternatives/" lang="de" hreflang="de" data-locale="de">Deutsch</a>
+        </nav>
       </div>
     </footer>
+    <script>(() => {
+  const CURRENT = "en";
+  const saveLocale = (id) => {
+    try {
+      if (id) localStorage.setItem("droidxray.locale", id);
+    } catch {}
+  };
+  const sel = document.querySelector(".lang-select");
+  if (sel) {
+    sel.addEventListener("change", () => {
+      const opt = sel.options[sel.selectedIndex];
+      saveLocale(opt?.dataset?.locale || CURRENT);
+      if (sel.value) window.location.href = sel.value;
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const link = e.target?.closest?.("a[data-locale],a[href^='/demo/']");
+    if (link) saveLocale(link.getAttribute("data-locale") || CURRENT);
+    const btn = e.target?.closest?.("[data-copy-btn]");
+    if (btn) {
+      const code = btn.closest(".code-block")?.querySelector("pre code");
+      if (code) {
+        const txt = code.textContent || "";
+        const done = () => {
+          btn.textContent = btn.dataset.copiedLabel || "✓ Copied";
+          btn.dataset.copied = "true";
+          setTimeout(() => {
+            btn.textContent = btn.dataset.copyLabel || "Copy";
+            btn.dataset.copied = "false";
+          }, 1800);
+        };
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+          done();
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = txt;
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+          } catch {}
+          document.body.removeChild(ta);
+          done();
+        }
+      }
+    }
+    const openBtn = e.target?.closest?.("[data-open-install]");
+    if (openBtn) document.getElementById("quick-install-dialog")?.showModal?.();
+    const closeBtn = e.target?.closest?.("[data-close-install]");
+    if (closeBtn) document.getElementById("quick-install-dialog")?.close?.();
+  });
+  const dlg = document.getElementById("quick-install-dialog");
+  if (dlg) {
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+  }
+})();</script>
   </body>
 </html>
