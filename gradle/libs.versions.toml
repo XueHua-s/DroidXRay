@@ -23,7 +23,7 @@ kotlinxCoroutines = "1.9.0"
 
 # Testing
 junit4 = "4.13.2"
-orgJson = "20251224"
+orgJson = "20261213"
 
 [libraries]
 # Build-logic plugin artifacts
